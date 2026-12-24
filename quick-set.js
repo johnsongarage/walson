@@ -24,6 +24,7 @@
 //     onPalette(prev, next),       // 화면 색을 바꾼 뒤(벡터 지도 다시 칠하기 등)
 //     more: { href, label },       // 판 맨 아래 다른 설정으로 가는 링크(예: 프로필) — 없으면 안 보임. app이면 쓰지 않는다
 //     app: true,                   // 위 앱 링크·시연용 칸(산책 중 화면처럼 다른 화면으로 나가면 안 되는 곳엔 안 씀)
+//     tab: '산책 탭', walk: true, slot, extra,   // 12/24 이 탭 설정 칸의 이름 · [산책] 전용 두 줄 · 그 칸에 넣을 요소 · [더 보기] 맨 아래 요소([아지트] 운영자)
 //     demo: [{ label, onClick, id }],  // 시연용 칸에 더할 것(예: [기록] 데모 기록 지우기)
 //     toggles: { title, items: [{ label, get(), set(on) }] }   // 켜기·끄기 줄 묶음(12/10 [동네] '지도에 더 보기' — 화장실·병원)
 //     picks: [{ label, value(), open(), on }]   // 누르면 고르는 창을 여는 줄(12/22 [산책] '하루 목표') — 판은 닫힘. on = 값이 바뀌면 window에 오는 이벤트 이름
@@ -34,7 +35,7 @@
   var CSS =
     '.quick-set{position:fixed;z-index:10001;width:min(296px,calc(100vw - 32px));padding:10px 12px 12px;background:var(--panel);color:var(--ink);overflow-y:auto;overscroll-behavior:contain;' +
       'border:1.5px solid var(--panel-border);border-radius:16px;box-shadow:0 8px 24px rgba(var(--shadow-rgb),0.22);font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;text-align:left;}' +
-    '.quick-set[hidden]{display:none;}' +
+    '.quick-set[hidden],.qs-back[hidden]{display:none;}.qs-back{position:fixed;inset:0;z-index:10000;}' +
     '.qs-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 2px;}' +
     '.qs-head b{font-size:15px;font-weight:800;}' +
     '.qs-close{width:30px;height:30px;margin-right:-6px;border:none;border-radius:50%;background:transparent;color:var(--ink-soft);font:inherit;font-size:22px;line-height:1;cursor:pointer;}' +
@@ -54,12 +55,14 @@
     '.qs-more::after{content:"›";font-size:18px;line-height:1;color:var(--ink-soft);}' +
     // 앱 링크·시연용(app: true)
     '.qs-links{margin-top:10px;border-top:1px dashed var(--panel-border);}' +
-    '.qs-links a{display:flex;align-items:center;justify-content:space-between;min-height:38px;padding:0 2px;border-bottom:1px solid var(--panel-border);' +
+    '.qs-links a{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 2px;border-bottom:1px solid var(--panel-border);' +
       'font-size:14px;font-weight:800;color:var(--ink);text-decoration:none;}' +
     '.qs-links a[hidden]{display:none;}' +
     '.qs-links a::after{content:"›";font-size:18px;line-height:1;color:var(--ink-soft);}' +
     '.qs-foot{margin:8px 2px 0;font-size:13px;line-height:1.6;font-weight:700;color:var(--ink-soft);}' +
     '.qs-foot a{white-space:nowrap;color:var(--ink-soft);}' +
+    '.qs-tab{margin-top:4px;padding-top:8px;border-top:1px dashed var(--panel-border);}.qs-tab[hidden]{display:none;}.qs-tab>.qs-label+.qs-sec{margin-top:0;padding-top:0;border-top:0;}' +
+    '.quick-set .qs-fold>summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;list-style:none;font-size:14px;color:var(--ink);}.qs-fold>summary::-webkit-details-marker{display:none;}.qs-fold>summary::after{content:"▾";color:var(--ink-soft);}.qs-fold[open]>summary::after{content:"▴";}.qs-fold>.qs-links{margin-top:0;}' +
     '.qs-demo{margin-top:8px;}' +
     '.qs-demo>summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--ink-soft);padding:4px 2px;}' +
     '.qs-dl{display:block;width:100%;margin-top:6px;padding:9px 10px;border:1px dashed var(--ink-soft);border-radius:999px;background:transparent;color:var(--ink-soft);' +
@@ -110,20 +113,27 @@
       var head = el('div', 'qs-head'); head.appendChild(el('b', '', '설정'));
       var x = el('button', 'qs-close', '×'); x.type = 'button'; x.setAttribute('aria-label', '설정 닫기'); head.appendChild(x);
       box.appendChild(head);
-      if (opt.app && window.WalsonAccountRow) box.appendChild(WalsonAccountRow(btn));   // 12/24 로그인·로그아웃(account-row.js)
+      // 12/24 가르시아 "같은 톱니로 만들어줘" — 세 탭([산책]·[동네]·[아지트])이 같은 판·같은 차례: 로그인 · 이 탭 설정(tab) · 우리 개 정보·화면 색·기록 옮기기·공지·문의 · 더 보기(접음).
+      //   탭마다 다른 것은 '이 탭 설정' 한 칸뿐. app이 아니면(산책 중 지도) 예전처럼 화면 색 · 지도만
+      if (opt.app && window.WalsonAccountRow) box.appendChild(WalsonAccountRow(btn));   // 로그인·로그아웃(account-row.js)
+      var tabBox = box;
+      if (opt.app) { tabBox = el('div', 'qs-tab'); if (opt.tab) tabBox.appendChild(el('p', 'qs-label', opt.tab)); box.appendChild(tabBox); }
 
       // 화면 색 — 색 세트마다 바탕 · 포인트 · 글씨 세 칸 묶음 + [내 색](theme-pick.js, 프로필과 같이). 누르면 바로 바뀌고 "✓ … 저장됐어요" 한 줄
       var picker = null;
       // 심플 비교판(12/14): 화면 색은 왈슨 모노 하나 — 고르는 칸·기록 속 낮 하늘 줄을 뺌
       var simple = false;
       try { simple = (window.WalsonSimple && WalsonSimple.on()) || sessionStorage.getItem('walson_simple') === '1'; } catch (e) { simple = false; }
-      if (hasPal && !simple) {
-        var lab = el('p', 'qs-label', '화면 색'); lab.appendChild(el('small', '', '바탕 · 포인트 · 글씨'));
-        box.appendChild(lab);
-        var pbox = el('div', 'qs-pick'); box.appendChild(pbox);
-        picker = WalsonThemePick.mount(pbox, { small: true, onChange: opt.onPalette });
-        if (!picker) { lab.hidden = true; pbox.hidden = true; }
+      function addPalette() {
+        if (hasPal && !simple) {
+          var lab = el('p', 'qs-label', '화면 색'); lab.appendChild(el('small', '', '바탕 · 포인트 · 글씨'));
+          box.appendChild(lab);
+          var pbox = el('div', 'qs-pick'); box.appendChild(pbox);
+          picker = WalsonThemePick.mount(pbox, { small: true, onChange: opt.onPalette });
+          if (!picker) { lab.hidden = true; pbox.hidden = true; }
+        }
       }
+      if (!opt.app) addPalette();
 
       // 지도 모양·이름
       var styleSeg = null, labelSeg = null, labelRow = null;
@@ -139,7 +149,7 @@
           if (p && p.then) p.then(paint, paint);   // 이름 데이터를 못 받으면 꺼진 모양으로 돌아온다
         });
         labelRow.appendChild(labelSeg); sec.appendChild(labelRow);
-        box.appendChild(sec);
+        tabBox.appendChild(sec);
       }
 
       if (opt.picks && opt.picks.length) {
@@ -151,7 +161,7 @@
           if (t.on) window.addEventListener(t.on, function () { b.textContent = t.value(); });
           row.appendChild(b); psec.appendChild(row);
         });
-        box.appendChild(psec);
+        tabBox.appendChild(psec);
       }
 
       // 켜기·끄기 줄 묶음(12/10 — [동네] 지도에 더 보기: 화장실·병원, 기본 꺼짐)
@@ -164,18 +174,19 @@
           sg.paint(t.get() ? '1' : '0');
           row.appendChild(sg); tsec.appendChild(row);
         });
-        box.appendChild(tsec);
+        tabBox.appendChild(tsec);
       }
 
       if (opt.app) {
         // 기록 속 낮 하늘(12/02 가르시아 "이거를 설정에서 온오프하게") — 별 하나를 열 때 낮 산책의 뒤 하늘. 켜기 = 낮처럼 진짜 하늘색(기본, day-sky.js PAINT),
         // 끄기 = 밤하늘 위에 그날 색만 비치게. 이 휴대폰에만(walson_day_paint)
+        if (opt.walk) {   // [산책] 탭 전용
         var DP = 'walson_day_paint', dpSec = el('div', 'qs-sec'), dpRow = el('div', 'qs-row');
         dpRow.appendChild(el('span', '', '기록 속 낮 하늘'));
         var dpSeg = seg('기록 속 낮 하늘', [['on', '낮처럼'], ['off', '밤하늘에']], function (v) { try { localStorage.setItem(DP, v); } catch (e) { /* 이번만 */ } dpSeg.paint(v); });
         var dpNow = 'on'; try { dpNow = localStorage.getItem(DP) === 'off' ? 'off' : 'on'; } catch (e) { dpNow = 'on'; }
         dpSeg.paint(dpNow);
-        dpRow.appendChild(dpSeg); dpSec.appendChild(dpRow); if (!simple) box.appendChild(dpSec);
+        dpRow.appendChild(dpSeg); dpSec.appendChild(dpRow); if (!simple) tabBox.appendChild(dpSec);
         // 산책 중 화면(12/08 가르시아 "검정 어두운 톤 산책 모드를 선택 옵션으로") — 기본은 화면 색, 밤 화면은 고른 사람만(walk.html walson_walk_night)
         var WN = 'walson_walk_night', wnRow = el('div', 'qs-row');
         wnRow.appendChild(el('span', '', '산책 중 화면'));
@@ -183,11 +194,15 @@
         var wnNow = '0'; try { wnNow = localStorage.getItem(WN) === '1' ? '1' : '0'; } catch (e) { wnNow = '0'; }
         wnSeg.paint(wnNow);
         wnRow.appendChild(wnSeg); dpSec.appendChild(wnRow);
-        // 앱 링크(2026-11-23 탭 정리) — [오늘] 맨 아래 링크 줄에 있던 것
-        var links = el('div', 'qs-links');
-        var link = function (href, label) { var a = el('a', '', label); a.href = href; links.appendChild(a); return a; };
+        }
+        if (opt.slot) tabBox.appendChild(opt.slot);
+        if (!opt.tab) tabBox.hidden = true;
+        // 공통 — 세 탭이 똑같다. 자주 쓰는 것만 줄로, 가끔 쓰는 것은 [더 보기]에 접음
+        var links = el('div', 'qs-links'), more = el('details', 'qs-demo qs-fold'), mlinks = el('div', 'qs-links');
+        var link = function (href, label, to) { var a = el('a', '', label); a.href = href; (to || links).appendChild(a); return a; };
+        var com = el('div', 'qs-sec'); box.appendChild(com);
+        var keep = box; box = com; addPalette(); box = keep;
         link('my-card.html#dog-edit', '우리 개 정보');   // 12/09 프로필 고치기는 [워킹패스] 아래로
-        link('location-guide.html', '정확한 위치 켜는 법');   // 12/21 핀 자리가 엉뚱하게 찍힐 때
         link('profile.html#backup', '기록 옮기기');
         var inst = link('#', '홈 화면에 추가'); inst.hidden = true;
         var I = window.WalsonInstall;
@@ -198,17 +213,22 @@
         var ch = window.WALSON_CONFIG && WALSON_CONFIG.kakaoChannel;
         link('notice.html', '공지사항');   // 12/23 공지 게시판
         if (ch && window.WalsonCare) link('#', '문의하기').addEventListener('click', function (e) { e.preventDefault(); open(false); WalsonCare.contact(); });   // 12/23 care.js
-        if (ch) { var ca = link(ch, '새 소식 받기 · 카톡 채널'); ca.target = '_blank'; ca.rel = 'noopener'; }
-        if (window.WalsonDrawer && WalsonDrawer.on()) link('walk-type.html', '산책 유형 테스트');   // 12/09 서랍(drawer.html)
         // 12/23 가르시아 "산책탭 샘플 둘러보기 첫화면 다시보기는 빼줘" — 두 줄 뺌. 켜는 길은 주소 sample/ 하나.
         // 샘플을 보는 중일 때만 끄는 줄이 보인다(탭 위 띠와 같은 곳으로)
         var sOn = false;
         try { sOn = localStorage.getItem('petwalk_sample_mode') === '1'; } catch (e) { sOn = false; }
         if (sOn) link('index.html?sample=off', '샘플 끄기 · 내 기록으로').id = 'qs-sample';
         box.appendChild(links);
+        more.appendChild(el('summary', '', '더 보기'));
+        link('location-guide.html', '정확한 위치 켜는 법', mlinks);   // 12/21 핀 자리가 엉뚱하게 찍힐 때
+        if (ch) { var ca = link(ch, '새 소식 받기 · 카톡 채널', mlinks); ca.target = '_blank'; ca.rel = 'noopener'; }
+        if (window.WalsonDrawer && WalsonDrawer.on()) link('walk-type.html', '산책 유형 테스트', mlinks);   // 12/09 서랍(drawer.html)
+        link('about.html', '왈슨 소개', mlinks); link('news.html', '새로 생긴 것', mlinks); link('rewards.html', '보상 받는 법', mlinks);
+        more.appendChild(mlinks); box.appendChild(more);
+        btn.addEventListener('click', function () { more.open = false; });
         addNotes();
         var foot = el('p', 'qs-foot');
-        foot.innerHTML = '<a href="about.html">왈슨 소개</a> · <a href="news.html">새로 생긴 것</a> · <a href="rewards.html">보상 받는 법</a> · <a href="privacy.html">개인정보 안내</a> · <a href="terms.html">이용약관</a>';   // 보상 받는 법 11/27
+        foot.innerHTML = '<a href="privacy.html">개인정보 안내</a> · <a href="terms.html">이용약관</a>';   // 늘 보이게 — 접지 않는다
         box.appendChild(foot);
         // 시연용(접어 둠) — 공원에서 보여 주거나 시험할 때만 쓰는 것
         var demo = el('details', 'qs-demo'), sum = el('summary', '', '시연용');
@@ -240,13 +260,17 @@
           b.addEventListener('click', function () { open(false); if (d.onClick) d.onClick(); });
           demo.appendChild(b);
         });
-        box.appendChild(demo);
+        more.appendChild(demo);
+        if (opt.extra) more.appendChild(opt.extra);   // [아지트] 운영자 칸
       } else if (opt.more && opt.more.href) {
         addNotes();
-        var more = el('a', 'qs-more', opt.more.label || '다른 설정'); more.href = opt.more.href;
-        box.appendChild(more);
+        var mo = el('a', 'qs-more', opt.more.label || '다른 설정'); mo.href = opt.more.href;
+        box.appendChild(mo);
       }
 
+      // 판 밖을 누르면 닫히기만 — 뒤의 방·지도가 같이 눌리지 않게 투명한 막(12/24)
+      var back = null;
+      if (opt.app) { back = el('div', 'qs-back'); back.hidden = true; back.addEventListener('click', function () { open(false); }); document.body.appendChild(back); }
       document.body.appendChild(box);
       function paint() {
         if (picker) picker.paint();
@@ -259,16 +283,17 @@
       }
       // 판 자리 — 오른쪽 버튼 줄이면 버튼 왼쪽에, 위쪽 띠면 버튼 아래에. 화면 밖으로 안 나가게
       function place() {
-        var r = btn.getBoundingClientRect(), W = window.innerWidth, top;
+        var r = btn.getBoundingClientRect(), W = document.documentElement.clientWidth || window.innerWidth, top;
         box.style.left = 'auto';
         if (opt.side === 'below') { top = Math.round(r.bottom + 8); box.style.right = Math.max(8, Math.round(W - r.right)) + 'px'; }
         else { top = Math.round(r.top); box.style.right = Math.max(8, Math.round(W - r.left + 10)) + 'px'; box.style.maxWidth = Math.max(200, Math.round(r.left - 18)) + 'px'; }   // 12/23 좁은 폰에서 왼쪽으로 넘치지 않게
+        var over = 8 - box.getBoundingClientRect().left; if (over > 0) box.style.right = Math.max(8, parseFloat(box.style.right) - over) + 'px';   // 좁은 폰에서 왼쪽으로 넘치면 그만큼 오른쪽으로
         top = Math.max(8, top);
         box.style.top = top + 'px';
         box.style.maxHeight = Math.max(180, window.innerHeight - top - 12) + 'px';   // 낮은 화면에선 판 안에서 스크롤
       }
       function open(on) {
-        box.hidden = !on;
+        box.hidden = !on; if (back) back.hidden = !on;
         btn.setAttribute('aria-expanded', on ? 'true' : 'false');
         if (on) { if (picker) picker.quiet(); paint(); place(); }
       }
@@ -276,7 +301,7 @@
       x.addEventListener('click', function () { open(false); btn.focus(); });
       // 판 밖(지도 등)을 누르면 닫는다
       document.addEventListener('pointerdown', function (e) {
-        if (!box.hidden && !box.contains(e.target) && !btn.contains(e.target)) open(false);
+        if (!box.hidden && e.target !== back && !box.contains(e.target) && !btn.contains(e.target)) open(false);
       });
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden) { open(false); btn.focus(); } });
       window.addEventListener('resize', function () { if (!box.hidden) place(); });
