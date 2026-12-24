@@ -127,7 +127,19 @@
     visits: function () { return list(K.visits); },
     saveVisits: function (arr) { return setJSON(K.visits, arr); },
     pins: function () { return list(K.pins); },
-    savePins: function (arr) { return setJSON(K.pins, arr); },
+    // 지운 핀·고친 핀을 표시해 둔다(12/24) — 다른 곳과 이어 볼 때(loc-sync.js) 지운 핀이 되살아나거나 고친 글이 옛것으로 돌아가지 않게. 표시엔 핀 번호만(좌표 없음)
+    savePins: function (arr) {
+      var was = {}, now = {};
+      list(K.pins).forEach(function (p) { if (p && p.id) was[p.id] = p; });
+      arr = (arr || []).map(function (p) {
+        if (!p || !p.id) return p;
+        now[p.id] = 1;
+        return was[p.id] && JSON.stringify(was[p.id]) !== JSON.stringify(p) ? Object.assign({}, p, { edited: Date.now() }) : p;
+      });
+      var ok = setJSON(K.pins, arr), gone = Object.keys(was).filter(function (id) { return !now[id]; });
+      if (ok && gone.length && get('petwalk_sample_mode') !== '1') setJSON('walson_pin_gone', list('walson_pin_gone').concat(gone).slice(-300));
+      return ok;
+    },
     dex: function () { return list(K.dex); },
     saveDex: function (arr) { return setJSON(K.dex, arr); },
     // 샘플 보기
