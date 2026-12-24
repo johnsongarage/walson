@@ -200,7 +200,7 @@
 <script src="backup.js?v=32"></script>
 <script src="cloud-backup.js?v=30"></script>
 <script src="move-code.js?v=2"></script>
-<script src="account.js?v=15"></script>
+<script src="account.js?v=16"></script>
 <script src="sample-data.js?v=11"></script>
 <script src="dogs.js?v=1"></script>
 </head>
@@ -220,6 +220,8 @@
     <div class="fold-in">
     <!-- 카카오로 기록 지키기(가입, 2026-12-01 — account.js, docs/supabase-account.sql). site-config.js account가 꺼져 있으면 숨는다.
        [산책] 5일 판의 [카카오로 시작하기]는 #account-start로 와서 동의 내용을 펼친 채 연다. 만 14세·동의 체크는 미리 하지 않는다 -->
+  <!-- 이 휴대폰에 카카오 칸이 안 열려 있을 때만(12/24) — 이미 가입한 사람이 들어오는 길 -->
+  <div class="sec" id="ac-login" hidden><p class="ac-lead">카카오로 가입했다면 로그인해 주세요.</p><a class="ac-kakao" href="login.html" style="background:#FEE500;color:rgba(0,0,0,.85);text-decoration:none;">카카오로 로그인</a></div>
   <div class="sec" id="account" hidden>
     <h3 id="ac-title">카카오로 기록 지키기</h3>
     <p class="ac-lead" id="ac-sub">폰을 바꿔도 기록이 그대로예요.</p>
@@ -686,7 +688,7 @@ window.openKeep = function (id) {
 // 카카오로 기록 지키기(가입, 12/01) — account.js. 카카오에서 돌아오면 여기서 마무리한다(돌아오는 곳이 늘 이 화면)
 (function () {
   var A = window.WalsonAccount, B = window.WalsonBackup;
-  if (!A || !A.available()) return;
+  if (!A || !A.available()) { var L = document.getElementById('ac-login'); if (L) L.hidden = !((window.WALSON_CONFIG || {}).account === 'admin'); return; }
   function $(id) { return document.getElementById(id); }
   $('account').hidden = false;
   var phOk = !!(A.photoAllowed && A.photoAllowed());
@@ -762,16 +764,18 @@ window.openKeep = function (id) {
   if (A.returning()) {
     // 서버에 맡긴 기록이 없으면 이 휴대폰 기록을 맡기고, 있으면 되찾거나(이 휴대폰에 산책이 없을 때) 합친다(있을 때 — 산책·핀은 겹치는 것 하나로)
     busy('카카오 로그인 마무리하는 중…');
+    // 운영자 화면에서 로그인하러 왔으면(login.html ?to=) 마치고 그 화면으로
+    var go = function (u) { var t = ''; try { t = sessionStorage.getItem('walson_login_to') || ''; sessionStorage.removeItem('walson_login_to'); } catch (e) { /* 그대로 */ } location.replace(/^(invite-admin|message-admin|care-admin|message)$/.test(t) ? t + '.html' : u); };
     var settle = function (r) {
       if (r.other) { ask(r.other); return; }
       var fromFirst = false;
       try { fromFirst = sessionStorage.getItem('walson_ac_from') === 'first'; sessionStorage.removeItem('walson_ac_from'); } catch (e) { /* 그대로 */ }
       // 첫 별 화면 로그인에서 왔고 맡긴 기록이 없으면(새 가입) 별 장면으로 돌아가 이어서 — 이름이 이미 있으면 그 화면이 아지트로 보낸다
-      if (!r.remote && fromFirst) return A.save().then(function () { location.replace('message.html?joined=1&from=first'); });
-      if (!r.remote && r.back) return A.save().then(function (x) { alert('이 휴대폰에 따로 둔 기록이 돌아왔어요(산책 ' + x.walks + '개). 처음 화면으로 갈게요.'); location.replace('index.html'); });
+      if (!r.remote && fromFirst) return A.save().then(function () { go('message.html?joined=1&from=first'); });
+      if (!r.remote && r.back) return A.save().then(function (x) { alert('이 휴대폰에 따로 둔 기록이 돌아왔어요(산책 ' + x.walks + '개).'); go('index.html'); });
       if (!r.remote) return A.save().then(function () {   // 12/24 초대 링크로 바로 가입해 우리 개가 아직 없으면 첫 만남으로 이어서
         var p = (window.WalsonStore && WalsonStore.profile()) || {};
-        location.replace('message.html?joined=1' + (p.name ? '' : '&from=first'));
+        go('message.html?joined=1' + (p.name ? '' : '&from=first'));
       });   // 12/23 가입 직후 화면(카톡 채널 · 이벤트 소식)
       var mine = (window.WalsonStore && WalsonStore.walks()) || [], merge = mine.length > 0 || r.back > 0, needPw = false;
       // 잠긴 지도 기록(12/04)은 이 휴대폰 열쇠로 풀리면 바로 합치고, 아니면 비밀번호를 기다린다(그동안 저장해도 잠긴 채 그대로 다시 보냄)
@@ -779,8 +783,8 @@ window.openKeep = function (id) {
         .then(function (p) { needPw = p; return A.save(); }).then(function (x) {
         var t = (merge ? '카카오 계정에 맡긴 기록과 이 휴대폰 기록을 합쳤어요' : '카카오 계정에 맡긴 기록을 되찾았어요') + '(산책 ' + x.walks + '개' + (r.remote.photos ? ' · 사진 ' + r.remote.photos + '장' : '') + (x.pics ? ' · 우리 개 그림·사진 ' + x.pics + '장' : '') + ').' + (x.picFail ? '\n우리 개 그림은 다 받지 못했어요 — 다음에 앱을 열 때 이어서 받아요.' : '');
         if (needPw) { busy(''); paint(); alert(t + '\n지도 기록은 잠겨 있어요. 아래에 비밀번호를 넣어 주세요.'); openKeep('locbk'); $('lb-upw').focus(); return; }
-        alert(t + ' 처음 화면으로 갈게요.');
-        location.replace('index.html');
+        alert(t + '');
+        go('index.html');
       });
     };
     var ask = function (o) {
@@ -801,7 +805,10 @@ window.openKeep = function (id) {
         };
       });
     };
-    A.finish().then(settle).catch(function (e) { busy(e.message); paint(); });
+    A.finish().then(settle).catch(function (e) {
+      if (e.login) { try { sessionStorage.setItem('walson_login_why', e.message); } catch (x) { /* 그대로 */ } location.replace('login.html'); return; }   // 로그인 화면에서 왔으면 그리로
+      busy(e.message); paint();
+    });
   } else if (location.hash === '#account-start' && !A.signedIn()) {
     // [산책]의 5일 판에서 [카카오로 시작하기]로 왔으면 동의 내용을 펼쳐 바로 보이게 — 체크·[동의하고 카카오로 시작]은 본인이
     openConsent();

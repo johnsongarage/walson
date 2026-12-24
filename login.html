@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>로그인 — 왈슨</title>
+<!-- 로그인만 하는 화면(2026-12-24 가르시아 "로그인 버튼이 달린 화면이 없어 만들어줘"). 이미 가입한 사람만 들어온다 —
+     새 가입은 초대 링크(profile.html 동의 칸)에서만. 카카오에서는 profile.html로 돌아와 마무리하고(account.js finish), ?to=에 적힌 운영자 화면이면 그리로 간다. -->
+<script src="care.js?v=3"></script>
+<link rel="stylesheet" href="message.css?v=4">
+<script src="store.js?v=5"></script>
+<link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=48"></script>
+<script src="site-config.js?v=23"></script>
+<script src="inapp.js?v=7"></script>
+</head>
+<body>
+<div class="mg">
+  <div class="mg-head"><a class="mg-back" href="index.html" id="back" aria-label="돌아가기">←</a><h1>로그인</h1></div>
+  <p id="lead">가입한 카카오로 들어오면 맡겨 둔 기록이 돌아와요.</p>
+  <button type="button" class="mg-btn kakao" id="go">카카오로 로그인</button>
+  <a class="mg-btn" id="next" href="index.html" hidden>산책하러 가기</a>
+  <p class="mg-soft mg-say" id="say" role="status"></p>
+  <p class="mg-soft" id="first" style="margin-top:20px">처음이면 받은 초대 링크로 가입해 주세요.</p>
+</div>
+<script src="account.js?v=16"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); }, A = window.WalsonAccount;
+  if ((window.WALSON_CONFIG || {}).account === true) { location.replace('profile.html#account-start'); return; }   // 모두에게 열면 가입·로그인이 한 곳
+  var to = (/^(invite-admin|message-admin|care-admin|message)$/.exec(new URLSearchParams(location.search).get('to') || '') || [])[1];
+  try {
+    var why = sessionStorage.getItem('walson_login_why'); sessionStorage.removeItem('walson_login_why');
+    if (why) { $('say').textContent = why; $('first').hidden = true; }
+    if (!to && why) to = sessionStorage.getItem('walson_login_to') || '';
+    if (to) sessionStorage.setItem('walson_login_to', to); else sessionStorage.removeItem('walson_login_to');
+  } catch (e) { /* 그대로 */ }
+  if (A.signedIn()) {
+    $('lead').textContent = ((A.state() || {}).name || '카카오') + ' 계정으로 로그인돼 있어요.';
+    $('go').hidden = $('first').hidden = true; $('next').hidden = false;
+    if (to) { $('next').href = to + '.html'; $('next').textContent = '이어서 하기'; }
+    return;
+  }
+  $('go').addEventListener('click', function () {
+    $('go').disabled = true; $('say').textContent = '카카오로 가는 중…';
+    A.start(true).catch(function (e) { $('say').textContent = e.message; $('go').disabled = false; });
+  });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { $('go').disabled = false; $('say').textContent = ''; } });
+})();
+</script>
+</body>
+</html>
