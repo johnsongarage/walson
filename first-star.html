@@ -107,6 +107,23 @@
   @keyframes cTilt { 0%, 100% { rotate: 0deg; } 25% { rotate: -9deg; } 55% { rotate: -9deg; } 75% { rotate: 5deg; } }
   .dust { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
   /* 12/15 풍선 강아지 — 견종 장면에 먼저 떠 있다가 견종을 고르면 펑(그 자리에 별가루 견종), 안 고르면 그대로 남아 콩콩 */
+  /* 12/24 가르시아 "사진 한 장이면 돼요 하고 그걸 예시로 보여주는 건 어떤데" — 첫 장면엔 풍선 대신 예시: 사진이 길 가운데 놓였다 왼쪽으로 비키고, 그 옆에 캐릭터 */
+  .ex { --h: min(26vh, 240px, 54vw); position: absolute; z-index: 2; left: 50%; bottom: 9%; height: var(--h); display: flex; align-items: flex-end; transform: translateX(-50%); pointer-events: none; transition: opacity .45s ease, transform .45s ease; }
+  .ex.out { opacity: 0; transform: translateX(-50%) translateY(10px); }
+  .ex .ph { box-sizing: border-box; height: calc(var(--h) * .9); aspect-ratio: 340/470; padding: calc(var(--h) * .03); border-radius: calc(var(--h) * .05); background: #fff; box-shadow: 0 6px 18px rgba(40,22,10,.32); opacity: 0; }
+  .ex .ph img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: calc(var(--h) * .03); }
+  .ex .ar { flex: none; width: calc(var(--h) * .19); height: calc(var(--h) * .19); margin: 0 calc(var(--h) * -.03) calc(var(--h) * .34); z-index: 1; border-radius: 50%; background: #d9730d; border: 2px solid #fff; box-sizing: border-box; opacity: 0; }
+  .ex .ar svg { display: block; width: 100%; height: 100%; }
+  .ex .ch2 { position: relative; height: 100%; opacity: 0; transform-origin: 50% 100%; }
+  .ex .ch2 img { display: block; height: 100%; width: auto; }
+  .ex .ch2::after { content: ""; position: absolute; z-index: -1; left: 14%; right: 14%; bottom: -3%; height: 9%; border-radius: 50%; background: rgba(70,35,20,.22); }
+  .ex.on .ph { animation: exPh 2.1s cubic-bezier(.3,.8,.3,1) forwards; }
+  .ex.on .ch2 { animation: exCh .8s cubic-bezier(.2,1.6,.4,1) 1.65s forwards; }
+  .ex.on .ar { animation: exAr .4s ease 2.1s forwards; }
+  .ex.still .ph { opacity: 1; transform: rotate(-4deg); } .ex.still .ch2, .ex.still .ar { opacity: 1; }
+  @keyframes exPh { 0% { opacity: 0; transform: translate(calc(var(--h) * .5), -36px) rotate(9deg) scale(.9); animation-timing-function: cubic-bezier(.2,1.4,.4,1); } 24% { opacity: 1; transform: translate(calc(var(--h) * .5), 0) rotate(3deg) scale(1.06); } 66% { opacity: 1; transform: translate(calc(var(--h) * .5), 0) rotate(3deg) scale(1.06); } 100% { opacity: 1; transform: rotate(-4deg); } }
+  @keyframes exCh { from { opacity: 0; transform: scale(.2); } 45% { opacity: 1; } to { opacity: 1; transform: scale(1); } }
+  @keyframes exAr { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
   .bdog { position: absolute; z-index: 2; left: 50%; pointer-events: none; transform: translate(-50%, 0) scale(.2); opacity: 0;
     filter: drop-shadow(0 0 10px hsla(0, 0%, 100%, .45)); transition: opacity .5s ease, top .45s ease; }
   .bdog.lift { }   /* 12/15 예전엔 믹스 칸이 열리면 34px 위로 — 이제 글 묶음 위 비운 자리를 따라가서(ResizeObserver) 필요 없음, 작은 폰에서 위가 잘렸음 */
@@ -321,7 +338,7 @@
   var DAY = !!window.FirstDay;
   if (DAY && q.get('home') !== 'a') document.getElementById('stage').classList.add('homeb');
   if (DAY) SCENES = [
-    { label: '① 산책길', kick: BRAND, main: ['우리 강아지가', '캐릭터가 돼요'], tail: '사진 한 장이면 돼요', photo: true, hero: !!FirstDay.sky, hold: !FirstDay.sky ? 2000 : FirstDay.landAt ? 1700 : 3000 },
+    { label: '① 산책길', kick: BRAND, main: ['우리 강아지가', '캐릭터가 돼요'], tail: '사진 한 장이면 돼요', photo: true, hero: !!FirstDay.sky, hold: !FirstDay.sky ? 4200 : FirstDay.landAt ? 4000 : 3400 },
     { label: '② 이름', main: ['우리 강아지', '이름이 뭐예요?'], input: 'name' },
     { label: '③ 견종', main: ['{name}, 어떤 강아지예요?'], input: 'breed' },
     { label: '④ 반가워요', main: ['{name}, 반가워요!'], stand: true, hold: 3000 },
@@ -560,6 +577,16 @@
     var im = bdog.querySelector('img'); if (im) im.src = dogImg(id).src;
     balloonPick('');
   }
+  // 첫 장면 예시 — 사진 한 장 → 캐릭터(왈슨이 실제로 그린 것). 넘어가면 걷히고 풍선이 옴
+  var exEl = null;
+  function exShow(at) {
+    if (exEl) return;
+    var el = exEl = document.createElement('div'); el.className = 'ex'; el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<div class="ph"><img alt="" src="icons/first-star/ex_photo.webp"></div><div class="ar"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 12h10M13 8l4 4-4 4"/></svg></div><div class="ch2"><img alt="" src="icons/first-star/ex_char.webp"></div>';
+    stage.appendChild(el);
+    setTimeout(function () { el.classList.add(REDUCE ? 'still' : 'on'); }, REDUCE ? 0 : Math.round(at * 1000));
+  }
+  function exHide() { if (!exEl) return; var el = exEl; exEl = null; el.classList.add('out'); setTimeout(function () { el.remove(); }, 500); }
   function balloonHide() { if (!bdog) return; var el = bdog; bdog = null; el.classList.add('out'); setTimeout(function () { el.remove(); }, 700); }
   var dustCv = null, dustRaf = 0;
   function dust(id) {
@@ -936,7 +963,7 @@
       o.classList.add('out'); setTimeout(function () { o.remove(); }, 800);
     });
     if (az) stopAzit();
-    if (DAY && !sc.azit) { if (i && FirstDay.sky) FirstDay.drop(); balloonShow(i ? (FirstDay.sky && !window.__landed ? 2.2 : 0.2) : FirstDay.sky ? Math.max(0.2, (FirstDay.landAt - 300 - (startAt ? 0 : FirstDay.heroAt)) / 1000) : 2.2, null); }   // 낮 — 길이 다 만들어지면 풍선 강아지가 길 위에, 아지트 전까지 그대로
+    if (DAY && !sc.azit) { if (i && FirstDay.sky) FirstDay.drop(); var bAt = i ? (FirstDay.sky && !window.__landed ? 2.2 : 0.2) : FirstDay.sky ? Math.max(0.2, (FirstDay.landAt - 300 - (startAt ? 0 : FirstDay.heroAt)) / 1000) : 2.2; if (sc.photo && !breedBack()) { balloonHide(); exShow(bAt); } else { var had = !!exEl; exHide(); balloonShow(had ? Math.max(bAt, 0.4) : bAt, null); } } else exHide();   // 낮 — 길이 다 만들어지면 풍선 강아지가 길 위에, 아지트 전까지 그대로
     if (bdog && !(SCENES[i] && SCENES[i].input === 'breed') && !(DAY && !sc.azit) && !(HOME_B && sc.azit)) balloonHide();   // 견종 장면을 떠나면 풍선 강아지는 걷힘
     if (faceEl) { var fe = faceEl; faceEl = null; fe.classList.add('go'); setTimeout(function () { fe.remove(); }, 900); }
     if (!sc.constel && !sc.azit && F.demo) F.demo = null;   // 앞으로 되돌아가면 별자리를 거둠(⑦ 방 창밖엔 남김)
