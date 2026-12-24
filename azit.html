@@ -728,6 +728,8 @@
   .box-title span { flex: none; }
   .box-title small { flex: 1 1 150px; font-family: Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; font-size: 14px; color: var(--ink-soft); text-align: right; word-break: keep-all; }
   .dogs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  #dogs { grid-template-columns: repeat(3, minmax(0, 1fr)); }   /* 12/24 기존 강아지 모두 — 긴 견종 이름이 좁은 폰에서 넘치지 않게 셋씩(풍선은 두 칸) */
+  #dogs .dogpick { overflow-wrap: anywhere; }
   .dogs .dgrp { grid-column: 1 / -1; font-size: 14px; font-weight: 800; color: var(--ink-soft); margin: 6px 0 0; }
   .dogs .dgrp:first-child { margin-top: 0; }
   #dog-photo > .dgrp { font-size: 14px; font-weight: 800; color: var(--ink-soft); margin: 0 0 6px; }
@@ -6021,7 +6023,7 @@
   // 12/15 가르시아 "아지트 강아지 탭 시안" → "아이도 그림 다 고르게, 풍선 여섯, 꺼지면 맡기기로 앱에 넣어줘 · 견종 바꿔서 목록에서 사라지면 확인 알림"
   //   (시안 azit-dogtab-sian.html): ① 사진으로 그린 ○○ — 이 휴대폰이 받은 그림 모두(대표·같이 사는 아이 누구나) + [사진으로 그리기 · N번 남음]
   //   (바로 그리기를 꺼 둔 동안은 [사진 맡겨 두기]) ② 기본 강아지 — 워킹패스 견종 강아지 · 쓰던 강아지(견종과 다르면, 떠나면 목록에서 사라져서 물어봄) · 풍선 강아지 여섯 색.
-  //   견종을 바꾸는 건 워킹패스에서. 모든 견종 목록은 서랍 보기·관리자 모드에만
+  //   · (12/24부터) 기존 강아지 모두. 견종을 바꾸는 건 워킹패스에서. 옷 입은 그림까지 다 나오는 목록은 서랍 보기·관리자 모드에만
   function dogTab() {
     var t = $('dogs'), box = $('dog-photo'); t.innerHTML = ''; box.innerHTML = '';
     $('dog-note').textContent = ''; $('dog-note').hidden = true; $('dog-msg').hidden = true;
@@ -6031,10 +6033,13 @@
     var artNow = kst ? (kst.art && kst.png ? kst.png : '') : (usingPhoto() && state.photoDog.art ? state.photoDog.png : '');
     var curDog = artNow ? null : (kst ? kst.dog : (usingPhoto() ? null : state.dog));
     var prof = (kst ? kk.prof : profile) || {};
-    var hasBreed = !!AZ.dogFromBreed(prof.breed || ''), breedDog = AZ.starter() ? null : AZ.dogFromBreed(prof.breed || '') || null;   // 12/23 풍선으로 시작한 사람에겐 완성된 견종 강아지를 안 보임
+    var hasBreed = !!AZ.dogFromBreed(prof.breed || ''), breedDog = AZ.dogFromBreed(prof.breed || '') || null;
     var isBal = function (id) { return /^balloon/.test(id || ''); };
+    // 12/24 가르시아 "초기엔 개 선택 열어 두는 게 어떠냐, 너무 아쉬운데 기존 에셋 개들" → "꾸미기에 모두 고를 수 있게 열어줘" — 시작은 그대로 풍선, 여기서 직접 고르는 것만 엶(12/23 '견종 강아지 안 보임' 번복).
+    //   옷 입은 그림·파란 니트(fur 없음)는 빼고, 적은 견종이 맨 앞. 나중에 닫아도 고른 강아지는 남음(state.dogAuto false · '쓰던 강아지' 칸)
+    var breeds = AZ.DOGS.filter(function (d) { return d.fur; }).map(function (d) { return d.id; }).filter(function (id) { return id !== breedDog; });
     var lastDog = kst ? kst.dog : state.dog;   // 그림을 쓰는 동안에도 고르기 전 강아지는 남아 있다(단짝 휴대폰용 닮은 강아지)
-    var kept = lastDog && lastDog !== breedDog && !isBal(lastDog) && !(!kst && state.dogAuto && !breedDog) ? lastDog : null;
+    var kept = lastDog && lastDog !== breedDog && breeds.indexOf(lastDog) < 0 && !isBal(lastDog) && !(!kst && state.dogAuto && !breedDog) ? lastDog : null;
     function leave(next) {
       if (!kept || next === kept || curDog !== kept) return true;
       var d = AZ.byId(AZ.DOGS, kept);
@@ -6116,6 +6121,7 @@
     });
     bal.appendChild(dots);
     t.appendChild(bal);
+    breeds.forEach(function (id) { card(id); });
     var ln = el('a', 'dog-link', hasBreed ? '견종이 다르면 우리 개 정보에서 바꿔요 ›' : '견종은 우리 개 정보에서 적어요 ›');
     ln.href = 'my-card.html' + (kst ? '?dog=' + encodeURIComponent(editKid) : '') + '#dog-edit';
     t.appendChild(ln);
