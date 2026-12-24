@@ -181,8 +181,10 @@
   .breeds button[aria-pressed="true"] { border-color: hsla(0, 0%, 100%, .9); color: var(--birth); background-color: hsla(0, 0%, 100%, .1);
     box-shadow: 0 0 18px hsla(0, 0%, 100%, .35), inset 0 0 10px hsla(0, 0%, 100%, .12); }
   .breeds button.more { border-style: dashed; color: hsla(225, 60%, 90%, .75); }
-  .say .form.breeds.wide { max-width: 360px; max-height: 46vh; overflow-y: auto; }
-  .breeds .own { flex-basis: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 6px; }
+  .say .form.breeds.wide { max-width: 360px; max-height: 46vh; overflow-y: auto; padding-bottom: 22px; -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent); mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
+  .breeds .gl { flex-basis: 100%; margin-top: 10px; font-size: 15px; font-weight: 700; color: var(--ink); }
+  .breeds.mixing > .gl { display: none; }
+  .breeds .own { scroll-margin-bottom: 26px; flex-basis: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 6px; }
   .breeds .own .go { min-height: 44px; margin: 4px auto 0; padding: 10px 18px; border: 0; border-radius: 0; background: none; box-shadow: none; animation: none;
     font-size: 15px; font-weight: 700; color: var(--birth); opacity: 0; pointer-events: none; }
   .breeds .own .go.on { opacity: 1; pointer-events: auto; }
@@ -313,9 +315,17 @@
   // 12/04 가르시아 "강아지 목록이 좀 더 늘어나야 해 · 없으면 적을 수 있게" — 많이 키우는 아홉 + [더 보기](도트 있는 견종 모두) + [직접 적기]
   var BREEDS = [['포메', 'pom'], ['말티즈', 'maltese'], ['푸들', 'poodle'], ['비숑', 'bichon'], ['치와와', 'chihuahua'], ['시츄', 'shihtzu'], ['웰시코기', 'corgi'], ['진돗개', 'jindo'], ['골든 리트리버', 'golden'], ['믹스', '', 1]];
   // 12/08 가르시아 "현실에는 믹스견 견주가 많아 처음 고르는 목록에 믹스견 항목" — 첫 줄에 [믹스](프로필 견종 '믹스', 도트는 기본 강아지 — 닮은 그림은 사진으로 그리기에서)
-  var BREEDS_MORE = [['말티푸', 'maltipoo'], ['닥스훈트', 'dachs'], ['시바', 'shiba'], ['스피츠', 'spitz'], ['요크셔테리어', 'yorkie'], ['슈나우저', 'schnauzer'], ['비글', 'beagle'],
-    ['프렌치불독', 'frenchie'], ['미니핀', 'minpin'], ['장모 치와와', 'chihuahua_long'], ['코카스파니엘', 'cocker'], ['보더콜리', 'bordercollie'], ['셔틀랜드 쉽독', 'sheltie'],
-    ['베들링턴 테리어', 'bedlington'], ['그레이하운드', 'greyhound'], ['시베리안 허스키', 'husky'], ['잘 몰라요', '']];
+  // 12/24 가르시아 "선택할 견종에 좀더 추가를 해줘" — 크기별로 묶음. 둘째 값이 없으면 견종 그림이 아직 없는 아이(풍선 강아지, 프로필엔 이름 그대로).
+  //   견종을 더할 땐 my-card.html(목록·BREED_SIZE)·start.html 목록도 같이
+  var BREEDS_MORE = [
+    ['작은 아이', [['말티푸', 'maltipoo'], ['요크셔테리어', 'yorkie'], ['닥스훈트', 'dachs'], ['슈나우저', 'schnauzer'], ['프렌치불독', 'frenchie'], ['미니핀', 'minpin'], ['장모 치와와', 'chihuahua_long'],
+      ['퍼그'], ['페키니즈'], ['파피용'], ['보스턴 테리어'], ['잭 러셀 테리어'], ['웨스티'], ['꼬똥 드 툴레아'], ['캐벌리어'], ['하바니즈'], ['라사압소'], ['재패니즈 친'],
+      ['이탈리안 그레이하운드', 'greyhound'], ['말티숑', 'maltese'], ['푸숑'], ['폼피츠']]],
+    ['중간 아이', [['시바', 'shiba'], ['진도 믹스', 'jindo'], ['스피츠', 'spitz'], ['비글', 'beagle'], ['코카스파니엘', 'cocker'], ['보더콜리', 'bordercollie'], ['셔틀랜드 쉽독', 'sheltie'], ['베들링턴 테리어', 'bedlington'],
+      ['동경이'], ['잉글리시 불독', 'frenchie'], ['아메리칸 불리'], ['바셋하운드'], ['휘핏', 'greyhound'], ['차우차우'], ['샤페이'], ['오스트레일리안 셰퍼드'], ['오스트레일리안 캐틀독']]],
+    ['큰 아이', [['래브라도 리트리버', 'golden'], ['시베리안 허스키', 'husky'], ['사모예드', 'spitz'], ['알래스칸 말라뮤트', 'husky'], ['풍산개'], ['삽살개'], ['아키타'], ['저먼 셰퍼드'], ['말리노이즈'], ['도베르만'], ['로트와일러'],
+      ['케인코르소'], ['달마시안'], ['스탠다드 푸들', 'poodle'], ['골든두들', 'golden'], ['그레이하운드', 'greyhound'], ['버니즈 마운틴독'], ['그레이트 피레니즈'], ['비즐라'], ['바이마라너']]]
+  ];
   // 장면 — kick(위 작은 글씨) · main(큰 글씨 줄들) · tail(아래 흐린 글씨). {name}은 이름(흰빛)
   // star: 새 별이 떠 있음 · through: 글자 없이 별똥별만, 박히면 바로 다음 · input: 답해야 넘어감 · focus: 이 장면에서 맞출 초점(없으면 고른 흐림) · hold: 다 나타난 뒤 머무는 시간
   var SCENES = [
@@ -367,6 +377,8 @@
   var stage = $('stage'), words = $('words'), hint = $('hint'), seq = 0, timer = 0, hintT = 0, fallSeq = 0;
   // 12/23 가르시아 "풍선으로 만들기" — 견종은 정보로만 받고 우리 개는 풍선(사진을 올리면 진짜 우리 개). 사진 그리기가 꺼져 있으면(walson_breed_back) 예전처럼 고른 견종
   function breedBack() { try { return localStorage.getItem('walson_breed_back') === '1'; } catch (e) { return false; } }
+  // 12/24 가르시아 "룰렛 연출은 견종 고르고 나면, 견종을 물을 때는 강아지 안 보여주게" — 견종 장면은 길만, 고른 뒤 '반가워요'에서 룰렛 → 풍선(믹스·잘 몰라요는 풍선 색을 고를 때)
+  function quiet() { return DAY && !breedBack(); }
   function look() { return breedBack() ? st.breed : ''; }
   function nameText() { return st.name || '우리 개'; }
   function blurBase() { return BLURS[st.blur].v; }
@@ -405,7 +417,7 @@
     var f = document.createElement('div'), pickT = 0, n = 0;
     f.className = 'form breeds'; f.setAttribute('role', 'group'); f.setAttribute('aria-label', '견종 고르기');
     function mark(bt) { Array.prototype.forEach.call(f.querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x === bt)); x.classList.toggle('dim', !!bt && x !== bt); }); }
-    function next() { clearTimeout(pickT); if (look()) dust(look()); pickT = setTimeout(function () { if (my === seq) show(st.cur + 1); }, REDUCE ? 650 : 1500); }
+    function next() { clearTimeout(pickT); if (look()) dust(look()); pickT = setTimeout(function () { if (my === seq) show(st.cur + 1); }, quiet() ? 450 : REDUCE ? 650 : 1500); }
     function chip(label, cls, d) {
       var bt = document.createElement('button');
       bt.type = 'button'; bt.textContent = label; bt.setAttribute('aria-pressed', 'false'); if (cls) bt.className = cls;
@@ -417,11 +429,12 @@
       bt.addEventListener('click', function (e) {
         e.stopPropagation();
         if (b[2]) { mixOpen(bt); return; }   // 12/15 믹스 — 크기·털 색으로 닮은 견종
-        if (!b[1]) { st.breed = ''; st.breedName = ''; st.size = ''; st.fur = ''; colorOpen(bt); return; }   // 잘 몰라요 — 풍선 색 고르기
+        if (b.length === 1 && breedBack()) { st.breed = ''; st.breedName = b[0]; st.size = ''; st.fur = ''; colorOpen(bt); return; }   // 견종 그림이 없는 아이 — 직접 적기의 모르는 견종과 같게
+        if (b.length > 1 && !b[1]) { st.breed = ''; st.breedName = ''; st.size = ''; st.fur = ''; colorOpen(bt); return; }   // 잘 몰라요 — 풍선 색 고르기
         var mx = f.querySelector('.mix'); if (mx) { mx.remove(); f.classList.remove('mixing'); }
         st.mixDog = ''; st.fur = ''; st.size = '';
-        st.breed = b[1]; st.breedName = b[1] || b[2] ? b[0] : '';   // b[2] — 도트는 없어도 견종 이름은 남김(믹스)
-        mark(bt); balloonPick(look()); next();
+        st.breed = b[1] || ''; st.breedName = b[0];
+        mark(bt); if (quiet()) balloonHide(); else balloonPick(look()); next();
       });
     }
     // 12/15 가르시아 "믹스예요 누르면 크기랑 털색으로 비슷한 견종 고르게" → 12/21 "믹스만 풍선으로": 닮은 견종을 고르면 우리 개와 안 닮아서(12/18 말티푸·닥스 어긋남)
@@ -430,11 +443,11 @@
       clearTimeout(pickT); mark(bt);
       var old = f.querySelector('.own'); if (old) old.remove();
       var open0 = f.querySelector('.mix');
-      if (open0 && !open0.classList.contains('bcolor')) { open0.remove(); f.classList.remove('mixing'); if (bdog) bdog.classList.remove('lift'); mark(null); st.mixDog = ''; balloonTint('balloon'); return; }   // 다시 누르면 접고 견종 목록으로
+      if (open0 && !open0.classList.contains('bcolor')) { open0.remove(); f.classList.remove('mixing'); if (bdog) bdog.classList.remove('lift'); mark(null); st.mixDog = ''; if (quiet()) balloonHide(); else balloonTint('balloon'); return; }   // 다시 누르면 접고 견종 목록으로
       if (open0) open0.remove();
       var AZ = window.WalsonAzit, box = document.createElement('div');
       box.className = 'mix'; box.addEventListener('click', function (e) { e.stopPropagation(); });
-      st.breed = ''; st.breedName = '믹스'; st.size = ''; st.fur = ''; st.mixDog = 'balloon'; balloonPick('');
+      st.breed = ''; st.breedName = '믹스'; st.size = ''; st.fur = ''; st.mixDog = 'balloon'; if (quiet() && !bdog) balloonShow(0.15, null, true); else balloonPick('');
       function row(label, items, kind) {
         var l = document.createElement('div'), r = document.createElement('div');
         l.className = 'lab'; l.textContent = label; r.className = 'row';
@@ -464,13 +477,13 @@
       clearTimeout(pickT);
       var o = f.querySelector('.mix');
       if (o && o.classList.contains('bcolor') && bt.getAttribute('aria-pressed') === 'true') {   // 다시 누르면 접고 견종 목록으로
-        o.remove(); f.classList.remove('mixing'); if (bdog) bdog.classList.remove('lift'); mark(null); st.mixDog = ''; balloonTint('balloon'); return;
+        o.remove(); f.classList.remove('mixing'); if (bdog) bdog.classList.remove('lift'); mark(null); st.mixDog = ''; if (quiet()) balloonHide(); else balloonTint('balloon'); return;
       }
       mark(bt); if (o) o.remove();
       var AZ = window.WalsonAzit, box = document.createElement('div'), r = document.createElement('div'), l = document.createElement('div');
       box.className = 'mix bcolor'; box.addEventListener('click', function (e) { e.stopPropagation(); });
       l.className = 'lab'; l.textContent = '풍선 색'; r.className = 'row';
-      st.mixDog = 'balloon'; balloonPick('');
+      st.mixDog = 'balloon'; if (quiet() && !bdog) balloonShow(0.15, null, true); else balloonPick('');
       ((AZ && AZ.BALLOON_COLORS) || [['balloon', '흰색', '#f4f1ea']]).forEach(function (c, i) {
         var x = document.createElement('button'); x.type = 'button'; x.className = 'fur'; x.style.setProperty('--c', c[2]);
         x.setAttribute('aria-label', c[1]); x.title = c[1]; x.setAttribute('aria-pressed', String(i === 0));
@@ -491,8 +504,14 @@
     var more = chip('더 보기 ›', 'more', at + (n++) * 0.07), own = chip('직접 적기', 'more', at + (n++) * 0.07);
     more.addEventListener('click', function (e) {
       e.stopPropagation(); f.removeChild(more);
-      BREEDS_MORE.forEach(function (b, i) { add(b, i * 0.03); });
-      own.style.setProperty('--d', (BREEDS_MORE.length * 0.03).toFixed(2) + 's'); f.appendChild(own); f.classList.add('wide');
+      add(['잘 몰라요', ''], 0);   // 목록이 길어서 [직접 적기]·[잘 몰라요]는 맨 위(찾는 견종이 없을 때 끝까지 안 내려가게)
+      var k = 0;
+      BREEDS_MORE.forEach(function (g) {
+        var l = document.createElement('div'); l.className = 'gl'; l.textContent = g[0]; f.appendChild(l);
+        g[1].forEach(function (b) { add(b, Math.min(0.6, (k++) * 0.03)); });
+      });
+      f.classList.add('wide');
+      try { own.scrollIntoView({ block: 'nearest' }); } catch (e2) { /* 무시 */ }
     });
     // 직접 적기 — 이름 칸과 같은 밑줄 한 줄. 적은 글자로 비슷한 도트 강아지(없으면 포메), 프로필엔 적은 그대로
     own.addEventListener('click', function (e) {
@@ -513,13 +532,14 @@
         st.breed = id || ''; st.breedName = v; st.mixDog = ''; st.fur = ''; st.size = '';
         inp.blur();
         if (!id) { box.remove(); colorOpen(own); return; }   // 모르는 견종 — 풍선 강아지 색 고르기
-        balloonPick(look()); if (look()) dust(look()); if (my === seq) setTimeout(function () { if (my === seq) show(st.cur + 1); }, REDUCE ? 0 : 1300);
+        if (quiet()) balloonHide(); else balloonPick(look());
+        if (look()) dust(look()); if (my === seq) setTimeout(function () { if (my === seq) show(st.cur + 1); }, REDUCE ? 0 : quiet() ? 300 : 1300);
       }
       inp.addEventListener('input', sync);
       inp.addEventListener('click', function (e2) { e2.stopPropagation(); });
       inp.addEventListener('keydown', function (e2) { if (e2.key === 'Enter' && !e2.isComposing && e2.keyCode !== 229) { e2.preventDefault(); submit(); } });
       go.addEventListener('click', function (e2) { e2.stopPropagation(); submit(); });
-      box.appendChild(inp); box.appendChild(go); f.appendChild(box); sync();
+      box.appendChild(inp); box.appendChild(go); f.insertBefore(box, own.nextSibling); sync();
       try { inp.focus({ preventScroll: true }); box.scrollIntoView({ block: 'end' }); } catch (e3) { /* 무시 */ }
     });
     return f;
@@ -539,8 +559,8 @@
     if (sy && sy.isConnected) return { top: Math.max(4, sy.getBoundingClientRect().top - stage.getBoundingClientRect().top), h: hh };
     return { top: H * 0.2 - hh / 2, h: hh };
   }
-  // 그림자 룰렛(12/24) — 견종 장면에서 풍선 강아지가 처음 나올 때 한 번: 그림자 열둘이 점점 느려지며(약 1.7초) 지나가다 풍선이 뿅.
-  //   도는 사이 견종을 고르면 바로 풍선(el._stop). 그림자를 못 받았거나 움직임 줄이기면 룰렛 없이 풍선. 그림은 _dev/first-shadows.py
+  // 그림자 룰렛(12/24) — 견종을 고른 뒤 풍선 강아지가 처음 나올 때 한 번: 그림자 열둘이 점점 느려지며(약 1.7초) 지나가다 풍선이 뿅.
+  //   도는 사이 풍선 색을 고르거나 다음으로 넘기면 바로 풍선(el._stop). 그림자를 못 받았거나 움직임 줄이기면 룰렛 없이 풍선. 그림은 _dev/first-shadows.py
   var SHN = 12, shImg = null;
   function shLoad() { if (!shImg && !REDUCE) { shImg = new Image(); shImg.src = 'icons/first-star/shadows.webp?v=1'; } }
   function roulette(el) {
@@ -561,7 +581,7 @@
     bdog = document.createElement('div'); bdog.className = 'bdog'; bdog.setAttribute('aria-hidden', 'true');
     if (sy && !DAY) { bdog._say = sy; sy.style.paddingTop = (balloonH() + 6) + 'px'; }
     function place() { var b = balloonBox(); el.style.top = b.top + 'px'; el.style.height = b.h + 'px'; }
-    im.src = dogImg('balloon').src; im.alt = ''; bdog.appendChild(im); stage.appendChild(bdog);
+    im.src = dogImg(quiet() && st.mixDog || 'balloon').src; im.alt = ''; bdog.appendChild(im); stage.appendChild(bdog);
     var el = bdog; place(); requestAnimationFrame(place);   // 글 묶음이 붙은 뒤 자리를 다시 잼
     if (sy && window.ResizeObserver) new ResizeObserver(function () { if (bdog === el) place(); }).observe(sy);   // 믹스 칸이 열리고 닫혀 묶음 키가 바뀌면 따라감
     setTimeout(function () { if (bdog !== el || el.classList.contains('on')) return; place(); if (roul && shImg && shImg.naturalWidth) roulette(el); else el.classList.add('on'); }, REDUCE ? 0 : Math.round(at * 1000));
@@ -678,11 +698,12 @@
       else main.appendChild(piece('span', 'ln', line, t + i * step));
     });
     el.appendChild(main);
+    if (sc.stand && quiet() && !(bdog && bdog.classList.contains('on')) && !REDUCE) last = Math.max(last, 1.75);   // 룰렛이 멈춘 뒤에 '지금은 풍선이지만'
     if (sc.tail) el.appendChild(piece('p', 'tail', sc.tail, (s === 'b' ? last + 0.35 : last + (s === 'c' ? 1.1 : 0.5))));
     if (sc.input) {
       var at = last + (s === 'c' ? 1.0 : 0.45);
       if (sc.input === 'name') { el.appendChild(nameForm(at, my)); last = at; }
-      else { el.appendChild(breedForm(at, my)); balloonShow(Math.max(0.2, at - 0.3), el); last = at + (BREEDS.length + 1) * 0.07; }
+      else { el.appendChild(breedForm(at, my)); if (!quiet()) balloonShow(Math.max(0.2, at - 0.3), el); last = at + (BREEDS.length + 1) * 0.07; }
     }
     var sr = document.createElement('span'); sr.className = 'sr'; sr.textContent = full.join(' '); el.appendChild(sr);
     el._dur = Math.round((last + (sc.tail && s === 'b' && !sc.input ? 1.4 : inDur)) * 1000);
@@ -987,9 +1008,9 @@
     });
     if (az) stopAzit();
     if (DAY && !sc.azit) { if (i && FirstDay.sky) FirstDay.drop(); var bAt = i ? (FirstDay.sky && !window.__landed ? 2.2 : 0.2) : FirstDay.sky ? Math.max(0.2, (FirstDay.landAt - 300 - (startAt ? 0 : FirstDay.heroAt)) / 1000) : 2.2; if (sc.photo && !breedBack()) { balloonHide(); exShow(bAt); } else { var had = !!exEl; exHide(); shLoad();
-      if (sc.input !== 'name' || breedBack()) balloonShow(had ? Math.max(bAt, 0.4) : bAt, null, sc.input === 'breed' && !breedBack());   // 12/24 이름 장면은 길만 — 풍선은 견종 장면에서 그림자 룰렛 뒤에
+      if (sc.input && quiet()) balloonHide(); else balloonShow(had ? Math.max(bAt, 0.4) : sc.stand && quiet() ? 0.6 : bAt, null, !!sc.stand && quiet());   // 12/24 이름·견종 장면은 길만 — 풍선은 '반가워요'에서 그림자 룰렛 뒤에
     } } else exHide();   // 낮 — 길이 다 만들어지면 풍선 강아지가 길 위에, 아지트 전까지 그대로
-    if (bdog && bdog._stop && sc.input !== 'breed') bdog._stop();
+    if (bdog && bdog._stop) bdog._stop();
     if (bdog && !(SCENES[i] && SCENES[i].input === 'breed') && !(DAY && !sc.azit) && !(HOME_B && sc.azit)) balloonHide();   // 견종 장면을 떠나면 풍선 강아지는 걷힘
     if (faceEl) { var fe = faceEl; faceEl = null; fe.classList.add('go'); setTimeout(function () { fe.remove(); }, 900); }
     if (!sc.constel && !sc.azit && F.demo) F.demo = null;   // 앞으로 되돌아가면 별자리를 거둠(⑦ 방 창밖엔 남김)
