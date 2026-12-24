@@ -64,6 +64,10 @@
     { id: 'balloon_mint',      breed: '풍선 강아지 · 민트', fur: '', sizes: '' },
     { id: 'balloon_lavender',  breed: '풍선 강아지 · 보라', fur: '', sizes: '' }
   ];
+  // 12/24 스케치 강아지(가르시아 "처음엔 덜갖춰진 아바타를준다는 의미였어" → "스케치로 앱에 넣어" · "견종에 맞는 스케치가 들어가지?") — 새로 시작한 사람(프로필 starter 2)의 우리 개.
+  //   견종 그림에서 색만 뺀 선 그림(_dev/starter-sketch.py), 견종마다 하나(sketch_<견종>). 견종을 모르거나 믹스·그림 없는 견종은 처진 귀(골든). 사진을 올리면 색이 칠해져 진짜 우리 개로
+  DOGS.filter(function (d) { return d.fur; }).forEach(function (d) { DOGS.push({ id: 'sketch_' + d.id, breed: '스케치 강아지', fur: '', sizes: '' }); });
+  function sketchOf(breed) { return 'sketch_' + (dogFromBreed(breed) || 'golden'); }
   var BALLOON_COLORS = [['balloon', '흰색', '#f4f1ea'], ['balloon_pink', '분홍', '#f4a9c0'], ['balloon_sky', '하늘', '#9fcdf0'],
     ['balloon_yellow', '노랑', '#f5d77a'], ['balloon_mint', '민트', '#9edcc4'], ['balloon_lavender', '보라', '#c4b0ec']];   // 첫 별 화면 풍선 색 고르기
   // 프로필 견종 글자 → 도트 강아지(처음 한 번 — 아지트에서 언제든 바꿀 수 있다). 위에서부터 먼저 맞는 것
@@ -1159,6 +1163,7 @@
     var p = WalsonStore.profile() || {};
     if (!p.starter) return '';
     try { if (localStorage.getItem('walson_breed_back') === '1') return ''; } catch (e) { /* 풍선으로 */ }
+    if (p.starter === 2 && !/^balloon(_[a-z]+)?$/.test(p.mixDog || '')) return sketchOf(p.breed);   // 12/24부터 새로 온 사람은 스케치(풍선 색을 직접 골랐으면 풍선)
     return mixBalloon(p.mixDog);
   }
   function myDog(st, color) { return st && st.dog && st.dogAuto === false ? liveDog(st.dog) : starter() || liveDog(myDog0(st, color)); }
@@ -1457,6 +1462,7 @@
       w[k >> 5] = (w[k >> 5] | (1 << (k & 31))) >>> 0;
     });
     var di = indexOf(DOGS, myDog(st, color)), ai = indexOf(ACCS, accOn(st, p));
+    if (di > 35) di = indexOf(DOGS, 'balloon');   // 번호가 한 글자라 뒤쪽 강아지(색 풍선·스케치)는 흰 풍선으로
     var tail = w[2] ? '.' + w[1].toString(16) + '.' + w[2].toString(16) : w[1] ? '.' + w[1].toString(16) : '';
     return (di < 0 ? 0 : di).toString(36) + themeLetter(st) + (ai + 1).toString(36) + String(Math.max(0, Math.min(3, p.level))) +
       w[0].toString(16) + tail;
@@ -1481,7 +1487,7 @@
     KEY: KEY, DOGS: DOGS, ITEMS: ITEMS, ACCS: ACCS, THEMES: THEMES, SKIES: SKIES, CURTAINS: CURTAINS, CURTAIN_PATS: CURTAIN_PATS, MOODS: MOODS, SHELVES: SHELVES, FLOOR_MATS: FLOOR_MATS, DYES: DYES,
     STAR_ED_ON: STAR_ED_ON, byId: byId, progress: progress, met: met, needText: needText, howText: howText, wantText: wantText, closedNeed: closedNeed, rankName: rankName,
     SHOWROOMS: SHOWROOMS, sampleState: sampleState, copyRoom: copyRoom, undoCopy: undoCopy,
-    guessDog: guessDog, dogFromBreed: dogFromBreed, myDog: myDog, starDog: starDog, starter: starter, MIX_FUR: MIX_FUR, mixDog: mixDog, BALLOON_COLORS: BALLOON_COLORS,
+    guessDog: guessDog, dogFromBreed: dogFromBreed, myDog: myDog, starDog: starDog, starter: starter, sketchOf: sketchOf, MIX_FUR: MIX_FUR, mixDog: mixDog, BALLOON_COLORS: BALLOON_COLORS,
     VIBES: VIBES, cleanVibe: cleanVibe, loadState: loadState, saveState: saveState, unlockedItems: unlockedItems, hasItem: hasItem,
     variantGroup: variantGroup, giftMode: giftMode, isGiftItem: isGiftItem, giftPending: giftPending, giftDeal: giftDeal, giftDraw: giftDraw, giftPick: giftPick, giftBox: giftBox, giftBonus: giftBonus, giftTreat: giftTreat, giftFxToday: giftFxToday, giftBoxesToday: giftBoxesToday, MILESTONES: MILESTONES, nextMile: nextMile, EXPAND: EXPAND, expandOpen: expandOpen, jarMonths: jarMonths, GIFT_BONUS: GIFT_BONUS, walkThemes: walkThemes, giftLeft: giftLeft, giveItem: giveItem, giftState: giftState, isLive: isLive, placedItems: placedItems, accOn: accOn,
     snapshot: snapshot, mySnapshot: mySnapshot, parseRoom: parseRoom, todayKey: todayKey,
