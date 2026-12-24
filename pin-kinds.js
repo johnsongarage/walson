@@ -15,7 +15,7 @@
   function of(k) { return BY[k || ''] || BY['']; }
   // 핀 모양 그림(물방울 핀 + 흰 글자) — color가 비면 화면 포인트 색
   function icon(k, size) {
-    var o = of(k), s = size || 24, c = o.color || 'var(--accent, #33427a)';
+    var o = of(k), s = size || 24, c = o.color || 'var(--accent, #6e2f38)';
     return '<svg class="pk-kind-ic" viewBox="0 0 24 24" width="' + s + '" height="' + s + '" aria-hidden="true">' +
       '<path d="M12 22s-7-6.6-7-12a7 7 0 0 1 14 0c0 5.4-7 12-7 12z" fill="' + c + '" stroke="#fff" stroke-width="1.4"/>' + o.glyph + '</svg>';
   }

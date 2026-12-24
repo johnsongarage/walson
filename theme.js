@@ -51,13 +51,14 @@
       bg: '#f6eedb', panel: '#fffdf8', panelBorder: '#e7dbc3', ink: '#2c2018', inkSoft: '#6b5a46',
       // 포인트(--accent)는 밤하늘 남색(12/10 가르시아 "남아 있는 갈색도 바꿔줘 — 어울리는 톤 추천": 예전 녹슨 갈색 #8a4a1c는 글씨 진갈색과 겹쳐 묻힘 →
       // 별·하늘 화면의 남색 계열로 — 크림 위 8.6:1, 흰 글씨 9:1, 노랑 면과 보색이라 또렷)
-      accent: '#33427a', accentTint: '#fbe7b0', hl: '#f2b52f', hlInk: '#2c2018', line: '#2c2018', shadowRgb: '60, 40, 20' },
+      // 12/25 가르시아 "그러면 와인색은?" → "와인색으로 넣어": 남색 #33427a → 와인색(남색은 크림·노랑 사이에서 혼자 차가움, 크림 위 8.5:1). 넓은 면엔 안 씀 — 누르는 글씨·작은 단추만. 하늘은 그대로
+      accent: '#6e2f38', accentTint: '#fbe7b0', hl: '#f2b52f', hlInk: '#2c2018', line: '#2c2018', shadowRgb: '60, 40, 20' },
     // 왈슨 카툰(12/12 가르시아 "지금은 너무 단순 모던 — 아기자기함이 드러나게" → 시안 ui-cartoon-sian.html → "다른 테마로 올려놔봐"):
     // 방 그림체(소프트 카툰)에 맞춘 틀 — 진갈색 2px 테 · 둥근 모서리 · 눌리는 버튼(아래 그림자) · 종이 결 바탕 · 제목은 주아(Jua, OFL) · 탭 아이콘 꽉 채움.
     // 색은 왈슨 모노와 같은 계열(크림 · 노랑 · 진갈색). 모양 규칙은 아래 T 블록
     toon: { label: '왈슨 카툰', desc: '크림 · 노랑 · 진갈색 테', flat: true,
       bg: '#f6eedb', panel: '#fffaf0', panelBorder: '#e2cfae', ink: '#3b2a1e', inkSoft: '#6e5945',
-      accent: '#33427a', accentTint: '#fdeec2', hl: '#f6c34a', hlInk: '#3b2a1e', line: '#4a3426', shadowRgb: '74, 52, 38' }
+      accent: '#6e2f38', accentTint: '#fdeec2', hl: '#f6c34a', hlInk: '#3b2a1e', line: '#4a3426', shadowRgb: '74, 52, 38' }
   };
 
   // ── 내 색 — 바탕 · 포인트 · 글씨 셋만 고른다(11/30). 고를 수 있는 색(이름은 고르는 칸의 읽어 주기·설명 글).
