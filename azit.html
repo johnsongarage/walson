@@ -647,7 +647,8 @@
   .lent-box b { display: block; font-size: 16px; line-height: 1.4; }
   .lent-box small { display: block; font-size: 14px; line-height: 1.4; color: var(--ink-soft); }
   .lent-box .pbtn { flex: none; min-height: 48px; }
-  .stage .minebtn.lentgo { bottom: 60px; background: var(--hl); color: var(--hl-ink); font-weight: 700; }
+  .stage .minebtn.lentgo:not(.home) { background: var(--hl); color: var(--hl-ink); font-weight: 700; }
+  .stage .minebtn.lentgo.up { bottom: 60px; }
   .rooms { display: flex; gap: 6px; flex-wrap: wrap; }
   .room-chip { flex: 1 1 28%; min-width: 0;   /* 여섯 채(11/24) — 한 줄에 셋 */ font: inherit; font-size: 14px; color: var(--ink); background: var(--panel); border: 2px solid var(--line);
     padding: 6px 4px; cursor: pointer; line-height: 1.25; word-break: keep-all;
@@ -1305,7 +1306,7 @@
     <!-- 모델하우스에서만: 방 고르기 + [이 방처럼 놓기](11/23 2단계) -->
     <div class="show-bar" id="show-bar" hidden>
       <!-- 크리스마스 방 빌리기(12/24) — 지내는 동안은 방 고르기 대신 이 칸 -->
-      <div class="lent-box" id="lent-box" hidden><p><b>크리스마스 방에서 지내는 중</b><small id="lent-t"></small></p><button type="button" class="pbtn" id="lent-shot">사진 찍기</button></div>
+      <div class="lent-box" id="lent-box" hidden><p><b>크리스마스 방에 놀러 왔어요</b><small id="lent-t"></small></p><button type="button" class="pbtn" id="lent-shot">사진 찍기</button></div>
       <!-- 12/10 가르시아 "좌우로 이동할 때 스크롤 · 좌우 버튼 작게 · 방별로 버튼 짤리지 않게 딱딱 끊기게": 한 화면에 세 칸 꼭 맞게, 칸 단위로 멈춤 -->
       <div class="rooms-nav"><button type="button" class="rn-btn" id="rooms-prev" aria-label="앞 방들"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2 2 8l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="rooms px" id="rooms" role="group" aria-label="모델하우스 방 고르기"></div><button type="button" class="rn-btn" id="rooms-next" aria-label="다음 방들"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
       <!-- [이 방처럼 놓기]는 숨김(12/1 가르시아 "잘못 누르면 되돌릴 수도 없어") — 코드는 남겨 둠 -->
@@ -4466,9 +4467,9 @@
   // 왈슨 모델하우스(11/23) — 왈슨이 손으로 꾸민 예시 방(azit-room.js SHOWROOMS). 구경만, 우리 개는 손님으로
   // ── 크리스마스 방 일주일 빌리기(12/24 가르시아 "크리스마스 마지막 조차 붙여놓기로 체험을 해보게 — 다 주진 않더라도" → "하루만은 너무 야박하니까") ──
   // 모델하우스 '크리스마스 맞이방'에 집주인 없이 우리 개만 들어가 지낸다. 내 방 저장(petwalk_azit)은 건드리지 않아 [내 방으로]면 그대로.
-  // 기간은 아래 두 날짜(to는 그 날부터 끝). 이 휴대폰에만 적음 — on = 지내는 중(열면 그 방부터) · home = 내 방으로 돌아옴 · no = 나중에 · end = 끝 인사까지 함
-  var XR = { id: 'roomaf39g', from: '2026-12-25', to: '2027-01-01', till: '12월 31일', key: 'walson_xmas_room' }, LENT = false,
-    XR_VIA = !!(location.search || location.hash);   // 할 일이 있어 들어온 주소(?place= 소품 놓기 등)면 내 방부터 — 아래에서 주소를 지우기 전에 봐 둠
+  // 기간은 아래 두 날짜(to는 그 날부터 끝). 이 휴대폰에만 적음 — on = 가 봄 · no = 나중에 · end = 끝 인사까지 함
+  // 아지트는 늘 내 방부터 열리고(12/24 가르시아 "내 방부터로 바꿔"), 카드를 본 뒤로는 내 방 왼쪽 아래 [크리스마스 방 가기]로 놀러 간다
+  var XR = { id: 'roomaf39g', from: '2026-12-25', to: '2027-01-01', till: '12월 31일', key: 'walson_xmas_room' }, LENT = false;
   function xrGet() { try { return localStorage.getItem(XR.key) || ''; } catch (e) { return ''; } }
   function xrSet(v) { try { localStorage.setItem(XR.key, v); } catch (e) { /* 다음에 또 권함 */ } }   // 카드는 이사 상자를 다 연 뒤에(giftWatch — 처음 온 사람은 내 방부터)
   function xrDay() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
@@ -4476,7 +4477,13 @@
   function xrOpen() { var d = xrDay(); return !HE && !SHOP && !TOUR_ON && d >= XR.from && d < XR.to && xrView() !== 0 && !(WalsonStore.sampleOn && WalsonStore.sampleOn()); }
   function lent() { return LENT && view <= -2; }
   function xrGo() { xrSet('on'); LENT = true; goTo(xrView(), true); }
-  function xrBye() { if (xrDay() < XR.to || !/^(on|home)$/.test(xrGet())) return; xrSet('end'); toast('크리스마스 방은 돌아갔어요. 트리와 리스는 내 소품에 있어요'); }
+  function xrBtn() {   // 내 방 = [크리스마스 방 가기] · 집 구경의 그 방 = [이 방에서 지내보기]
+    var b = $('lent-go'), mine = view === -1 && !!cur && cur.me, cafe = $('cafebtn');
+    b.hidden = !xrOpen() || lent() || !(mine ? xrGet() : view === xrView());
+    b.textContent = mine ? '크리스마스 방 가기' : '이 방에서 지내보기';
+    b.classList.toggle('home', mine); b.classList.toggle('up', !mine || !!(cafe && !cafe.hidden));
+  }
+  function xrBye() { if (xrDay() < XR.to || xrGet() !== 'on') return; xrSet('end'); toast('크리스마스 방은 돌아갔어요. 트리와 리스는 내 소품에 있어요'); }
   function showModel(k) {
     var s = AZ.SHOWROOMS[k];
     if (s.shop) return { me: false, show: true, shop: true, sr: s, name: myName || '', dog: myDogId(), theme: s.theme, acc: AZ.accOn(state, prog), level: 0, rank: '',
@@ -6251,7 +6258,7 @@
     var q = D.pending().motion, day = (artPing && artPing.giftDays) || 1, late = day <= 1 ? '하루 안에' : day === 2 ? '모레까지' : day + '일 안에';
     var A = window.WalsonAccount, canKeep = !!(A && A.open && A.open() && !(A.signedIn && A.signedIn()));
     var one = (myName ? nmi : '우리 개') + '를';
-    var X = xmas ? ['크리스마스 방을 잠깐 빌려 드려요', XR.till + '까지 ' + (myName ? nmi : '우리 개') + '랑 이 방에서 지내보세요. 내 방은 그대로 있어요.', '들어가 보기', '나중에']
+    var X = xmas ? ['크리스마스 방을 잠깐 빌려 드려요', XR.till + '까지 ' + (myName ? nmi : '우리 개') + '랑 언제든 놀러 가세요. 내 방은 그대로 있어요.', '들어가 보기', '나중에']
       : photo ? ['사진으로 진짜 ' + one + ' 데려올까요?', '사진 한 장이면 20~40초 만에 ' + one + ' 닮은 그림을 그려 드려요.', '사진으로 그리기', '나중에']
       : mode === 'ask' ? ['첫 산책 선물이에요', g1 + ' 걷는 모습도 그려 드릴까요? 지금 이 모습으로 그려서, 늦어도 ' + late + ' 방에서 걸어 다녀요.', '네, 그려 주세요', '나중에']
       : mode === 'wait' ? [(myName ? nmi : '우리 개') + '는' + ' 걷기 연습 중이에요', '늦어도 ' + D.dueText(q ? q.due : Date.now() + 864e5) + ' 그려서 보내 드려요. 그때 보러 와 주세요.', '알겠어요', '']
@@ -6272,7 +6279,7 @@
     no.onclick = $('gc-x').onclick = function () {
       if (mode === 'ask' && !D.walkGiftState()) { D.setWalkGift('later'); toast('꾸미기 [강아지]에서 언제든 받을 수 있어요'); dogPicker(); }
       if (photo) toast('꾸미기 [강아지]에서 언제든 그릴 수 있어요');
-      if (xmas) { xrSet('no'); toast('집 구경에서 ' + XR.till + '까지 들어갈 수 있어요'); }
+      if (xmas) { xrSet('no'); xrBtn(); toast(XR.till + '까지 [크리스마스 방 가기]로 갈 수 있어요'); }
       giftClose();
     };
     if (mode === 'came') { D.setWalkGift('done'); sayFor(host, '나 봐, 나 걷는다!', 4); }
@@ -6650,7 +6657,7 @@
   // 모델하우스 아래 — 세 채 고르기 + [이 방처럼 놓기](11/23 2단계)
   function showBar() {
     var o = cur, bar = $('show-bar');
-    $('lent-go').hidden = !o.show || lent() || !xrOpen() || view !== xrView();
+    xrBtn();
     if (bar.hidden !== !o.show) setTimeout(function () { fit(); staticDirty = true; kick(); }, 0);   // 방 칸 높이 다시(모델하우스도 키운 방)
     bar.hidden = !o.show;
     if (!o.show) return;
@@ -13006,6 +13013,7 @@
     b.hidden = true; b.textContent = '선물 ' + n;   // 12/09 — 방 위 [선물 n] 대신 방 아래 한 줄 [열기](walkLine)
     walkLine(n);
     var cb = $('cafebtn'); if (cb) cb.hidden = view !== -1 || !!HE || !cafeSeen() || /[?&](first|tour|meme|play|house)=/.test(location.search);
+    xrBtn();
   }
   // 방 아래 한 줄(12/09) — 안 연 선물 · 다음 산책에 오는 것 · 모은 소품 · [집 구경 ›]
   function walkLine(n) {
@@ -13146,13 +13154,11 @@
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 주소 그대로 */ }
     toMine(false); setTimeout(function () { openEdit('dog'); }, 120);
   }, 400);
-  $('minebtn').addEventListener('click', function () { if (lent()) xrSet('home'); toMine(false); window.scrollTo({ top: 0 }); });
-  // 크리스마스 방(12/24) — 지내는 중이면 열 때 그 방부터. 안 연 산책 선물이나 도착한 그림이 있으면 내 방부터(이사 상자는 새로 온 사람에게 늘 있어 안 따짐)
+  $('minebtn').addEventListener('click', function () { toMine(false); window.scrollTo({ top: 0 }); });
+  // 크리스마스 방(12/24)
   $('lent-t').textContent = XR.till + '까지 · 내 방은 그대로 있어요';
   $('lent-go').addEventListener('click', function () { if (xrOpen()) { xrGo(); window.scrollTo({ top: 0 }); } });
   $('lent-shot').addEventListener('click', openShot);
-  if (xrOpen() && xrGet() === 'on' && view === -1 && !XR_VIA && !(window.WalsonGift && WalsonGift.pending()) &&
-    !(window.WalsonDogArt && WalsonDogArt.walkGiftState && WalsonDogArt.walkGiftState() === 'came')) xrGo();
   setTimeout(xrBye, 4000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden && lent() && !xrOpen()) { toMine(false); xrBye(); } });   // 켜 둔 채 기간이 끝났으면
   $('sn-deco').addEventListener('click', function () { toMine(true); });
