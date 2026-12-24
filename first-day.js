@@ -4,6 +4,17 @@
 (function () {
   'use strict';
   if (new URLSearchParams(location.search).has('night')) return;   // ?night=1 — 예전 밤하늘(비교용)
+  // ── 하늘에서 산책로로(12/24 가르시아 "밤하늘·노을진 하늘·맑은 하늘 넣고 2초 후 산책로로 내려오게") — 지금은 시안(?sky=)에서만 ──
+  // sky=auto 여는 시각에 맞는 하늘(day·dusk·night로 고정해 볼 수도) · sky=flow 노을 → 밤 → 맑은 하늘이 흐른 뒤 낮 산책로. 별이 떨어지는 장면은 없음(추모처럼 읽히던 것)
+  var SKY = new URLSearchParams(location.search).get('sky') || '', REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function todNow() {   // 해 뜨고 지는 시각(달마다 어림, 분) 앞뒤로 노을
+    var d = new Date(), m = d.getHours() * 60 + d.getMinutes(), k = d.getMonth();
+    var up = [465, 440, 400, 355, 325, 310, 325, 350, 375, 400, 430, 460][k], dn = [1055, 1085, 1115, 1140, 1165, 1190, 1190, 1160, 1120, 1075, 1040, 1035][k];
+    return m > up + 30 && m < dn - 50 ? 'day' : (m >= up - 40 && m <= up + 30) || (m >= dn - 50 && m <= dn + 40) ? 'dusk' : 'night';
+  }
+  if (!/^(auto|flow|day|dusk|night)$/.test(SKY)) SKY = '';
+  var TOD = SKY === 'auto' ? todNow() : /^(dusk|night)$/.test(SKY) ? SKY : 'day', FLOW = SKY === 'flow' && !REDUCE, SKIES = FLOW ? ['dusk', 'night', 'day'] : [TOD];
+  var HOLD = REDUCE ? 0 : FLOW ? 4100 : 2000, DROP = 2800;   // 하늘에 머무는 시간 · 내려오는 시간(ms)
   var css = [
     'html, body { background: #cfeaf6; }',
     '.stage.day { --ink: #2c2018; --soft: #55473a; --birth: #8a4f06; --glow: transparent; background: linear-gradient(#c9e7f5, #e9f5f6 45%, #fbf1dd); }',
@@ -44,15 +55,34 @@
     '.stage.day .bpop { color: #b0680c; text-shadow: 0 0 4px #fff, 0 0 4px #fff; }',
     '.stage.day .skip { color: #3d3027; opacity: .85; }',
     '.stage.day .hint { color: #3d3027; font-weight: 600; }'
-  ].join('\n');
+  ].concat(SKY ? [
+    '.dst .cam { position: absolute; inset: 0; } .dst .cam.up { transform: translate3d(0, var(--up), 0); } .dst .cam.mv { transition: transform ' + DROP / 1000 + 's cubic-bezier(.5,0,.16,1); will-change: transform; }',
+    '.dst.pre .lay { transform: none; } .dst.pre .lp { opacity: 1; }',
+    '.sk { position: absolute; inset: 0; } .sk + .sk { opacity: 0; } .sk.fade { opacity: 1; transition: opacity 1.25s ease-in-out; }',
+    '.dst.flow .sk.dusk { transform: translateY(-17%); }',   // 차례로 흐를 때 노을은 주황빛이 보이게 조금 올려 둠
+    '.sk .ext { position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 75%; }',
+    '.sk.day .ext { background: linear-gradient(#6fb4e6, #a3d3f1 45%, #cfebf8); } .sk.dusk .ext { background: linear-gradient(#3d4680, #4f5990 45%, #636c9b); } .sk.night .ext { background: linear-gradient(#0a0e28, #0e1330 45%, #121733); }',
+    '.sk .cl { position: absolute; height: auto; animation: skDrift 14s linear infinite alternate; } .sk.dusk .cl { opacity: .95; } .sk.night .cl { opacity: .1; }',
+    '@keyframes skDrift { from { transform: translateX(-2.5%); } to { transform: translateX(5%); } }',
+    '.sk canvas { position: absolute; left: 0; width: 100%; top: -75%; height: 105%; } .sk canvas.tw { animation: skTw 2.6s ease-in-out infinite alternate; } @keyframes skTw { from { opacity: .25; } to { opacity: 1; } }',
+    '.stage.day .say, .stage.day .skip, .stage.day .hint { transition: color .9s ease; }',
+    // 어두운 하늘 — 글자만 밝게(크림 칸 안 글자는 그대로 짙게)
+    '.stage.day.dark { --ink: #fff; --soft: #f1ebe2; --birth: #ffdf8a; } .stage.day.dark .say { text-shadow: 0 1px 8px rgba(20,16,44,.45); } .stage.day.dark .skip, .stage.day.dark .hint { color: #fff; opacity: .92; text-shadow: 0 1px 6px rgba(20,16,44,.6); }',
+    '.stage.day.dark .name-in { background-image: linear-gradient(#fff, #fff); } .stage.day.dark .name-in::placeholder { color: rgba(255,255,255,.7); } .stage.day.dark .name-in:focus { background-image: linear-gradient(#ffdf8a, #ffdf8a); }',
+    '.stage.day.dark .breeds > button, .stage.day.dark .breeds .row button:not(.fur) { color: #2c2018; text-shadow: none; } .stage.day.dark .breeds > button.more { color: #55473a; }',
+    '.stage.day.dark .breeds .mix .fur[aria-pressed="true"] { border-color: #fff; }',
+    '.stage.day.t-dusk { background: linear-gradient(#5b6598, #b98a93 52%, #f0bd86); } .stage.day.t-night { background: linear-gradient(#10152f, #1f2550 52%, #3c4378); }',
+    '@media (prefers-reduced-motion: reduce) { .sk .cl, .sk canvas.tw { animation: none; } }'
+  ] : []).join('\n');
   var s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
-  var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = '#cfeaf6';
+  var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = SKY ? { day: '#7fbdea', dusk: '#454e86', night: '#0c102b' }[SKIES[0]] : '#cfeaf6';
   var stage = document.getElementById('stage'); stage.classList.add('day');
+  if (SKY) { stage.classList.add('t-' + TOD); stage.classList.toggle('dark', SKIES[0] !== 'day'); document.documentElement.style.background = document.body.style.background = { day: '#6fb4e6', dusk: '#3d4680', night: '#0a0e28' }[SKIES[0]]; }
 
   var box = document.createElement('div'); box.className = 'dst pre'; box.setAttribute('aria-hidden', 'true');
   stage.insertBefore(box, stage.firstChild);
-  var D = null, back, front;
-  function src(k) { return 'icons/walk-scene/v1/' + k + '_day.webp?v=1'; }
+  var D = null, back, front, cam = null, sks = [], tm = [], dropped = false;
+  function src(k) { return 'icons/walk-scene/v1/' + k + '_' + TOD + '.webp?v=1'; }
   function put(el, b, r) {   // b 네모를 r 네모 안 퍼센트로
     var w = r[2] - r[0], h = r[3] - r[1];
     el.style.left = (b[0] - r[0]) / w * 100 + '%'; el.style.top = (b[1] - r[1]) / h * 100 + '%';
@@ -68,12 +98,54 @@
   function fit() {
     if (!D) return;
     var w = stage.clientWidth, h = stage.clientHeight, k = Math.max(w / D.W, h / D.H);
+    if (cam) cam.style.setProperty('--up', Math.round(D.H * k * (FLOW ? 0.57 : { day: 0.6, dusk: 0.46, night: 0.6 }[TOD])) + 'px');
     [back, front].forEach(function (el) { el.style.width = D.W * k + 'px'; el.style.height = D.H * k + 'px'; el.style.left = (w - D.W * k) / 2 + 'px'; el.style.top = h - D.H * k + 'px'; });
   }
+  // 하늘 한 장 = 산책로 하늘 그림(아래) + 그 위로 이어 그린 하늘(구름 — icons/first-star/cloud1~3, 노을 그림에서 떼어 냄 · 밤은 별과 달)
+  function skyLayer(tod) {
+    var el = document.createElement('div'), ext = document.createElement('div'), lp = new Image(); el.className = 'sk ' + tod; ext.className = 'ext';
+    [[1, 44, 14, 62], [2, tod === 'dusk' ? -24 : -8, tod === 'dusk' ? 46 : 40, 66], [3, 50, 62, 54], [1, -14, 74, 40]].forEach(function (c, i) {
+      var im = new Image(); im.className = 'cl'; im.alt = ''; im.src = 'icons/first-star/cloud' + c[0] + (tod === 'dusk' ? 'd' : '') + '.webp?v=1';
+      im.style.cssText = 'left:' + c[1] + '%;top:' + c[2] + '%;width:' + c[3] + '%;animation-duration:' + (26 + i * 7) + 's'; ext.appendChild(im);
+    });
+    lp.className = 'lp'; lp.alt = ''; lp.src = 'icons/walk-scene/v1/sky_' + tod + '.webp?v=1';
+    el.appendChild(ext); el.appendChild(lp);
+    if (tod === 'night') { el.appendChild(stars(0)); el.appendChild(stars(1)); }
+    return el;
+  }
+  function stars(tw) {
+    var c = document.createElement('canvas'), g = c.getContext('2d'), W = c.width = 900, H = c.height = 1680, n = tw ? 34 : 130, sd = tw ? 77 : 5;
+    function rnd() { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }
+    c.className = tw ? 'tw' : ''; rnd(); rnd();
+    for (var i = 0; i < n; i++) {
+      var x = rnd() * W, y = rnd() * H, a = Math.min(1, (H - y) / (H * 0.45)) * (tw ? 1 : 0.35 + rnd() * 0.5), z = tw ? 2.4 + rnd() * 1.8 : 1 + rnd() * 1.5;
+      g.globalAlpha = a; g.fillStyle = rnd() < 0.3 ? '#ffe9b8' : '#fff';
+      if (tw) { var h = g.createRadialGradient(x, y, 0, x, y, z * 4); h.addColorStop(0, 'rgba(255,240,205,.55)'); h.addColorStop(1, 'rgba(255,240,205,0)'); g.fillStyle = h; g.beginPath(); g.arc(x, y, z * 4, 0, 7); g.fill(); g.fillStyle = '#fffaf0'; }
+      g.beginPath(); g.arc(x, y, z, 0, 7); g.fill();
+    }
+    if (!tw) {   // 따뜻한 초승달
+      var mx = 640, my = FLOW ? 850 : 760, R = 44, h2 = g.createRadialGradient(mx, my, 10, mx, my, 190); g.globalAlpha = 1;
+      h2.addColorStop(0, 'rgba(255,232,170,.34)'); h2.addColorStop(1, 'rgba(255,232,170,0)'); g.fillStyle = h2; g.fillRect(mx - 200, my - 200, 400, 400);
+      g.fillStyle = '#ffeeb8'; g.beginPath(); g.arc(mx, my, R, Math.PI * 0.62, Math.PI * 1.62, true); g.arc(mx - 17, my - 11, R * 0.86, Math.PI * 1.55, Math.PI * 0.69, false); g.closePath(); g.fill();
+    }
+    return c;
+  }
+  function look(tod) { stage.classList.toggle('dark', tod !== 'day'); if (tc) tc.content = { day: '#a3d3f1', dusk: '#4f5990', night: '#0e1330' }[tod]; }
+  function drop() {   // 산책로로 내려오기(길은 다 만들어진 채 — 움직임은 카메라 하나만). 하늘이 흐르는 중에 넘기면 바로 맑은 하늘로
+    if (dropped || !cam) return; dropped = true; tm.forEach(clearTimeout);
+    if (FLOW) { sks[sks.length - 1].classList.add('fade'); look(TOD); }
+    cam.classList.add('mv'); cam.classList.remove('up');
+      }
   function build() {
     back = document.createElement('div'); back.className = 'lay'; front = document.createElement('div'); front.className = 'lay';
-    var lp = new Image(); lp.className = 'lp'; lp.alt = ''; lp.src = src('sky'); back.appendChild(lp);
-    box.appendChild(back); box.appendChild(front);
+    if (SKY) {
+      box.className = 'dst' + (FLOW ? ' flow' : '');
+      cam = document.createElement('div'); cam.className = 'cam' + (REDUCE ? '' : ' up'); cam.appendChild(back); cam.appendChild(front); box.appendChild(cam);
+      sks = SKIES.map(function (t) { var e = skyLayer(t); back.appendChild(e); return e; });
+    } else {
+      var lp = new Image(); lp.className = 'lp'; lp.alt = ''; lp.src = src('sky'); back.appendChild(lp);
+      box.appendChild(back); box.appendChild(front);
+    }
     var c = D.W / 2, G = D.ground, end = [];
     function off(x) { return Math.abs((x[0] + x[1]) / 2 - c); }
     D.strips.map(function (x, i) { return i; }).sort(function (a, b) { return off(D.strips[a]) - off(D.strips[b]); }).forEach(function (i, r) {   // 길 끝 먼 건물부터
@@ -87,11 +159,20 @@
     });
     D.beds.slice().sort(function (a, b) { return a[3] - b[3]; }).forEach(function (b, j) { piece('bd', b, 'fg', 1.2 + j * 0.13); });
     fit();
-    return Promise.all(['sky', 'bld', 'tree', 'fg'].map(function (k) { var im = new Image(); im.src = src(k); return im.decode ? im.decode().catch(function () {}) : null; }));
+    var more = SKY ? SKIES.map(function (t) { return 'icons/walk-scene/v1/sky_' + t + '.webp?v=1'; }).concat((SKIES[0] === 'dusk' ? ['1d', '2d', '3d'] : [1, 2, 3]).map(function (n) { return 'icons/first-star/cloud' + n + '.webp?v=1'; })) : [];
+    return Promise.all(['sky', 'bld', 'tree', 'fg'].map(src).concat(more).map(function (u) { var im = new Image(); im.src = u; return im.decode ? im.decode().catch(function () {}) : null; }));
   }
   window.addEventListener('resize', fit);
   window.FirstDay = {
+    sky: SKY, tod: TOD, drop: drop, landAt: SKY ? HOLD + (REDUCE ? 0 : DROP) : 0,   // 길에 닿는 때(play부터 ms)
     ready: fetch('icons/walk-scene/v1/lay.json?v=1').then(function (r) { return r.json(); }).then(function (d) { D = d; return build(); }).catch(function () { /* 그림을 못 받으면 하늘색 바탕 그대로 */ }),
-    play: function () { requestAnimationFrame(function () { requestAnimationFrame(function () { box.classList.add('rise'); box.classList.remove('pre'); }); }); }
+    play: function () {
+      if (SKY) {
+        if (dropped) return;
+        if (FLOW) [1, 2].forEach(function (i) { tm.push(setTimeout(function () { sks[i].classList.add('fade'); look(SKIES[i]); }, [0, 900, 2350][i])); });
+        tm.push(setTimeout(drop, HOLD)); return;
+      }
+      requestAnimationFrame(function () { requestAnimationFrame(function () { box.classList.add('rise'); box.classList.remove('pre'); }); });
+    }
   };
 })();

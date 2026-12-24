@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>시안 — 하늘에서 산책로로</title>
+<!-- 12/24 가르시아 "하늘을 버리지 말고 밤하늘·노을진 하늘·맑은 하늘 세 가지 넣고 거기서 2초 후 산책로로 내려오게" → "시각 맞춤 시안" + "2번도 좋네".
+     실제 첫 화면(first-star.html)을 ?sky=로 튼다(통계에 안 셈). 1번 = 여는 시각에 맞는 하늘 하나 · 2번 = 세 하늘이 차례로. 폰 안에서 이름·견종을 직접 눌러 끝까지 볼 수 있음. -->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f6eddb; color: #2c2018; font-family: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; }
+  main { max-width: 860px; margin: 0 auto; padding: 16px 16px 32px; }
+  h1 { font-size: 20px; margin: 0 0 4px; } p { margin: 0 0 12px; font-size: 15px; line-height: 1.5; color: #55473a; }
+  .bar { display: flex; gap: 8px; margin-bottom: 12px; }
+  button { font: inherit; font-size: 16px; font-weight: 700; min-height: 46px; padding: 0 16px; border-radius: 999px; border: 1.5px solid #2c2018; background: #fffaf0; color: #2c2018; cursor: pointer; }
+  button[aria-pressed="true"], #again { background: #ffd66e; } .bar button { flex: 1; }
+  .bar[hidden] { display: none; }
+  .bar button { padding: 0 8px; }
+  .two { display: flex; gap: 20px; justify-content: center; }
+  figure { margin: 0; } figcaption { text-align: center; font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+  .ph { position: relative; overflow: hidden; border-radius: 26px; border: 1.5px solid #2c2018; background: #cfeaf6; }
+  iframe { position: absolute; left: 0; top: 0; width: 375px; height: 740px; border: 0; transform-origin: 0 0; }
+  @media (min-width: 760px) { #pick { display: none; } }
+  @media (max-width: 759px) { figcaption { display: none; } figure[hidden] { display: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>하늘에서 산책로로</h1>
+  <p id="desc"></p>
+  <div class="bar" id="way"><button type="button" data-w="1">1번 시각 맞춤</button><button type="button" data-w="2">2번 차례로</button></div>
+  <div class="bar" id="tod"><button type="button" data-t="day">맑은 하늘</button><button type="button" data-t="dusk">노을</button><button type="button" data-t="night">밤하늘</button></div>
+  <div class="two"><div class="ph"><iframe id="f" title="첫 화면 시안"></iframe></div></div>
+  <div class="bar" style="margin-top:12px"><button type="button" id="again">다시 보기</button></div>
+</main>
+<script>
+(function () {
+  var w = '1', t = 'day', $ = function (i) { return document.getElementById(i); };
+  function size() {
+    var x = Math.min(375, innerWidth - 32, Math.max(210, (innerHeight - 350) * 375 / 740)), p = document.querySelector('.ph');
+    p.style.width = x + 'px'; p.style.height = x * 740 / 375 + 'px'; $('f').style.transform = 'scale(' + x / 375 + ')';
+  }
+  function play() {
+    [].forEach.call($('way').children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.w === w)); });
+    [].forEach.call($('tod').children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.t === t)); });
+    $('tod').hidden = w === '2';
+    $('desc').textContent = w === '1' ? '여는 시각에 맞는 하늘에서 2초 뒤 같은 시간대 산책로로 내려와요. 아래에서 하늘을 골라 보세요.' : '노을, 밤, 맑은 하늘이 4초 동안 흐른 뒤 낮 산책로로 내려와요.';
+    $('f').contentWindow.location.replace('first-star.html?again=1&home=b&sky=' + (w === '2' ? 'flow' : t)); size();
+  }
+  $('way').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { w = b.dataset.w; play(); } });
+  $('tod').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { t = b.dataset.t; play(); } });
+  $('again').addEventListener('click', play); addEventListener('resize', size); play();
+})();
+</script>
+</body>
+</html>
