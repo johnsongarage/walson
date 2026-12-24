@@ -4469,7 +4469,7 @@
   // 기간은 아래 두 날짜(to는 그 날부터 끝). 이 휴대폰에만 적음 — on = 지내는 중(열면 그 방부터) · home = 내 방으로 돌아옴 · no = 나중에 · end = 끝 인사까지 함
   var XR = { id: 'roomaf39g', from: '2026-12-25', to: '2027-01-01', till: '12월 31일', key: 'walson_xmas_room' }, LENT = false;
   function xrGet() { try { return localStorage.getItem(XR.key) || ''; } catch (e) { return ''; } }
-  function xrSet(v) { try { localStorage.setItem(XR.key, v); } catch (e) { /* 다음에 또 권함 */ } }
+  function xrSet(v) { try { localStorage.setItem(XR.key, v); } catch (e) { /* 다음에 또 권함 */ } }   // 카드는 이사 상자를 다 연 뒤에(giftWatch — 처음 온 사람은 내 방부터)
   function xrDay() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function xrView() { for (var k = 0; k < AZ.SHOWROOMS.length; k++) if (AZ.SHOWROOMS[k].id === XR.id) return -2 - k; return 0; }
   function xrOpen() { var d = xrDay(); return !HE && !SHOP && !TOUR_ON && d >= XR.from && d < XR.to && xrView() !== 0 && !(WalsonStore.sampleOn && WalsonStore.sampleOn()); }
@@ -5216,7 +5216,8 @@
     if (cozyC.width !== cw || cozyC.height !== ch) { cozyC.width = cw; cozyC.height = ch; }
     var g = cozyC.getContext('2d');
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over';
-    g.fillStyle = 'rgb(88, 60, 54)'; g.fillRect(0, 0, cw, ch);   // 어두운 코코아(빛이 안 닿는 곳)
+    // 12/24 가르시아 "조금은 살짝 밝게 해줘 어두운 덴 너무 어둡네" — 크리스마스 맞이방만 빛이 안 닿는 곳을 살짝 밝게(다른 '포근한 밤' 방은 그대로)
+    g.fillStyle = o.sr && o.sr.id === XR.id ? 'rgb(128, 102, 94)' : 'rgb(88, 60, 54)'; g.fillRect(0, 0, cw, ch);   // 어두운 코코아(빛이 안 닿는 곳)
     g.setTransform(m); g.globalCompositeOperation = 'lighter';
     function blob(x, y, r, col, a, sy) {
       g.save(); g.translate(x, y); g.scale(1, sy || 1);
@@ -6249,7 +6250,7 @@
     var q = D.pending().motion, day = (artPing && artPing.giftDays) || 1, late = day <= 1 ? '하루 안에' : day === 2 ? '모레까지' : day + '일 안에';
     var A = window.WalsonAccount, canKeep = !!(A && A.open && A.open() && !(A.signedIn && A.signedIn()));
     var one = (myName ? nmi : '우리 개') + '를';
-    var X = xmas ? ['크리스마스 방을 빌려 드려요', XR.till + '까지 ' + (myName ? nmi : '우리 개') + '랑 이 방에서 지내보세요. 내 방은 그대로 있어요.', '들어가 보기', '나중에']
+    var X = xmas ? ['크리스마스 방을 잠깐 빌려 드려요', XR.till + '까지 ' + (myName ? nmi : '우리 개') + '랑 이 방에서 지내보세요. 내 방은 그대로 있어요.', '들어가 보기', '나중에']
       : photo ? ['사진으로 진짜 ' + one + ' 데려올까요?', '사진 한 장이면 20~40초 만에 ' + one + ' 닮은 그림을 그려 드려요.', '사진으로 그리기', '나중에']
       : mode === 'ask' ? ['첫 산책 선물이에요', g1 + ' 걷는 모습도 그려 드릴까요? 지금 이 모습으로 그려서, 늦어도 ' + late + ' 방에서 걸어 다녀요.', '네, 그려 주세요', '나중에']
       : mode === 'wait' ? [(myName ? nmi : '우리 개') + '는' + ' 걷기 연습 중이에요', '늦어도 ' + D.dueText(q ? q.due : Date.now() + 864e5) + ' 그려서 보내 드려요. 그때 보러 와 주세요.', '알겠어요', '']
@@ -6313,12 +6314,12 @@
     clearTimeout(gwT);
     var tries = 0, calm = 0;
     (function look() {
-      var st = D.walkGiftState(), mode = photoOp ? 'photo' : st === 'came' && D.motion() ? 'came' : giftOp && D.load() && !D.pending().motion ? 'ask' : (!st || (giftUrl && st === 'later')) && giftWalked() && D.walkGift(artPing) === 'ready' ? 'ask' : xrOpen() && !xrGet() ? 'xmas' : photoAsk() ? 'photo' : '';
+      var st = D.walkGiftState(), mode = photoOp ? 'photo' : st === 'came' && D.motion() ? 'came' : giftOp && D.load() && !D.pending().motion ? 'ask' : (!st || (giftUrl && st === 'later')) && giftWalked() && D.walkGift(artPing) === 'ready' ? 'ask' : xrOpen() && !xrGet() && !(MI && MI.boxes()) ? 'xmas' : photoAsk() ? 'photo' : '';
       if (!mode) return;
       var busy = document.hidden || veilUp() || full || !playOnly() || !!$('giftcard') && !$('giftcard').hidden || !$('firstcard').hidden || !!document.querySelector('.itemcard:not([hidden]), .azset:not([hidden]), .wg-rv, .wg-back, .mi-back, .toast, .wh-hand') || !!DEV || !!PLAY || !!enterReveal || enterBusy;   // .wg-* = 산책 선물 상자·새 소품 연출(walk-gift.js) · .mi-back = 이사 상자·집들이 할 일 창 — 다 보고 나서 · .toast·.wh-hand = 카드 단추를 가리는 알림·처음 한 번 손가락이 걷힌 뒤(12/23)
       calm = busy ? 0 : calm + 1;
       var box = window.WalsonGift && WalsonGift.pending() || MI && MI.boxes();
-      if (calm > (box && mode === 'photo' ? 13 : box && mode === 'xmas' ? 3 : 1)) { giftOp = false; giftUrl = false; photoOp = false; giftCard(mode); return; }   // 안 연 선물 상자·이사 상자가 있으면 먼저 열게 20초쯤 더 기다림
+      if (calm > (box && mode === 'photo' ? 13 : 1)) { giftOp = false; giftUrl = false; photoOp = false; giftCard(mode); return; }   // 안 연 선물 상자·이사 상자가 있으면 먼저 열게 20초쯤 더 기다림
       if (++tries < 40) gwT = setTimeout(look, 1500);
     })();
   }
