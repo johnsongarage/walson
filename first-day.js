@@ -9,7 +9,7 @@
     '.stage.day { --ink: #2c2018; --soft: #55473a; --birth: #8a4f06; --glow: transparent; background: linear-gradient(#c9e7f5, #e9f5f6 45%, #fbf1dd); }',
     '.stage.day #c2d, .stage.day #c3d, .stage.day .veil { display: none; }',
     '.dst { position: absolute; inset: 0; overflow: hidden; pointer-events: none; transition: opacity 1.4s ease .7s; }',
-    '.stage.azit .dst { opacity: 0; }',
+    '.stage.azit .dst { opacity: 0; }', '.stage.homeb .dst { transition: opacity 1.7s ease-in-out .2s; }',   // homeb = 집이 둘레에 생기기(시안 ?home=b)
     '.dst .lay { position: absolute; transform-origin: 56.9% 64.5%; }',
     '.dst img { position: absolute; display: block; max-width: none; }',
     '.dst .lp { left: 0; top: 0; width: 100%; height: 100%; }',
