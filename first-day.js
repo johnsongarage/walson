@@ -1,12 +1,12 @@
 // 첫 화면 낮 산책길(12/23 가르시아 "첫 화면 시안 만들기" → "일단 낮산책으로할게") — first-star.html 기본. 예전 밤하늘은 ?night=1.
 // 캄캄한 밤하늘에 별이 내려오며 이름을 묻는 장면이 추모처럼 읽혀서, 밝은 산책길이 숑숑 만들어지고 그 길 위에서 이름·견종을 묻는다(별은 첫 산책 끝에서 처음 뜸).
-// 길 그림·숑숑 차례는 first-flow-sian.html(12/15)과 같은 층(icons/walk-scene/v1). 밤에 열어도 늘 낮.
+// 길 그림·숑숑 차례는 first-flow-sian.html(12/15)과 같은 층(icons/walk-scene/v1). 12/24부터 여는 시각에 맞는 하늘(맑은 낮·노을·밤)에서 산책로로 내려온다.
 (function () {
   'use strict';
   if (new URLSearchParams(location.search).has('night')) return;   // ?night=1 — 예전 밤하늘(비교용)
-  // ── 하늘에서 산책로로(12/24 가르시아 "밤하늘·노을진 하늘·맑은 하늘 넣고 2초 후 산책로로 내려오게") — 지금은 시안(?sky=)에서만 ──
-  // sky=auto 여는 시각에 맞는 하늘(day·dusk·night로 고정해 볼 수도) · sky=flow 노을 → 밤 → 맑은 하늘이 흐른 뒤 낮 산책로. 별이 떨어지는 장면은 없음(추모처럼 읽히던 것)
-  var SKY = new URLSearchParams(location.search).get('sky') || '', REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // ── 하늘에서 산책로로(12/24 가르시아 "밤하늘·노을진 하늘·맑은 하늘 넣고 2초 후 산책로로 내려오게") — 같은 날 "시각 맞춤 하늘로 앱에 넣기": 기본 auto ──
+  // 기본(auto) 여는 시각에 맞는 하늘(day·dusk·night로 고정해 볼 수도) · sky=flow 노을 → 밤 → 맑은 하늘이 흐른 뒤 낮 산책로(시안) · sky=0 예전 낮 산책로(숑숑). 별이 떨어지는 장면은 없음(추모처럼 읽히던 것)
+  var SKY = new URLSearchParams(location.search).get('sky') || 'auto', REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   function todNow() {   // 해 뜨고 지는 시각(달마다 어림, 분) 앞뒤로 노을
     var d = new Date(), m = d.getHours() * 60 + d.getMinutes(), k = d.getMonth();
     var up = [465, 440, 400, 355, 325, 310, 325, 350, 375, 400, 430, 460][k], dn = [1055, 1085, 1115, 1140, 1165, 1190, 1190, 1160, 1120, 1075, 1040, 1035][k];
@@ -20,7 +20,7 @@
     '.stage.day { --ink: #2c2018; --soft: #55473a; --birth: #8a4f06; --glow: transparent; background: linear-gradient(#c9e7f5, #e9f5f6 45%, #fbf1dd); }',
     '.stage.day #c2d, .stage.day #c3d, .stage.day .veil { display: none; }',
     '.dst { position: absolute; inset: 0; overflow: hidden; pointer-events: none; transition: opacity 1.4s ease .7s; }',
-    '.stage.azit .dst { opacity: 0; }', '.stage.homeb .dst { transition: opacity 1.7s ease-in-out .2s; }',   // homeb = 집이 둘레에 생기기(시안 ?home=b)
+    '.stage.azit .dst { opacity: 0; }', '.stage.homeb .dst { transition: opacity 1.7s ease-in-out .2s; }',   // homeb = 집이 둘레에 생기기
     '.dst .lay { position: absolute; transform-origin: 56.9% 64.5%; }',
     '.dst img { position: absolute; display: block; max-width: none; }',
     '.dst .lp { left: 0; top: 0; width: 100%; height: 100%; }',
@@ -65,9 +65,9 @@
     '.sk .cl { position: absolute; height: auto; animation: skDrift 14s linear infinite alternate; } .sk.dusk .cl { opacity: .95; } .sk.night .cl { opacity: .1; }',
     '@keyframes skDrift { from { transform: translateX(-2.5%); } to { transform: translateX(5%); } }',
     '.sk canvas { position: absolute; left: 0; width: 100%; top: -75%; height: 105%; } .sk canvas.tw { animation: skTw 2.6s ease-in-out infinite alternate; } @keyframes skTw { from { opacity: .25; } to { opacity: 1; } }',
-    '.stage.day .say, .stage.day .skip, .stage.day .hint { transition: color .9s ease; }',
+    '.stage.day .say, .stage.day .skip { transition: color .9s ease; }',
     // 어두운 하늘 — 글자만 밝게(크림 칸 안 글자는 그대로 짙게)
-    '.stage.day.dark { --ink: #fff; --soft: #f1ebe2; --birth: #ffdf8a; } .stage.day.dark .say { text-shadow: 0 1px 8px rgba(20,16,44,.45); } .stage.day.dark .skip, .stage.day.dark .hint { color: #fff; opacity: .92; text-shadow: 0 1px 6px rgba(20,16,44,.6); }',
+    '.stage.day.dark { --ink: #fff; --soft: #f1ebe2; --birth: #ffdf8a; } .stage.day.dark .say { text-shadow: 0 1px 8px rgba(20,16,44,.45); } .stage.day.dark .skip, .stage.day.dark .hint { color: #fff; text-shadow: 0 1px 6px rgba(20,16,44,.6); } .stage.day.dark .skip { opacity: .92; }',
     '.stage.day.dark .name-in { background-image: linear-gradient(#fff, #fff); } .stage.day.dark .name-in::placeholder { color: rgba(255,255,255,.7); } .stage.day.dark .name-in:focus { background-image: linear-gradient(#ffdf8a, #ffdf8a); }',
     '.stage.day.dark .breeds > button, .stage.day.dark .breeds .row button:not(.fur) { color: #2c2018; text-shadow: none; } .stage.day.dark .breeds > button.more { color: #55473a; }',
     '.stage.day.dark .breeds .mix .fur[aria-pressed="true"] { border-color: #fff; }',
