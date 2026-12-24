@@ -132,6 +132,12 @@
   .bdog.yay { animation: bYay .7s ease; transform: translate(-50%, 0) scale(1); opacity: 1; }
   .bdog.pop { animation: bPop .32s ease-out forwards; }
   .bdog.out { opacity: 0; transition: opacity .6s ease; }
+  /* 12/24 가르시아 "풍선개를 바로 띄우지 말고 강아지 에셋이 룰렛처럼 돌아가다 풍선개로" → "B 그림자로" */
+  .bdog.roul { opacity: 1; transform: translate(-50%, 0) scale(1); transition: top .45s ease; }
+  .bdog.roul img { visibility: hidden; }
+  .bdog .sh { position: absolute; left: 50%; bottom: 0; height: 100%; aspect-ratio: 1; margin: 0; translate: -50% 0; background: url("icons/first-star/shadows.webp?v=1") 0 0 / auto 100% no-repeat; opacity: .6; }
+  .bdog .sh.t { animation: shT .13s ease-out; }
+  @keyframes shT { from { transform: translateY(-9%) scale(.94); } }
   @keyframes bIn { 0% { transform: translate(-50%, 0) scale(.2); } 60% { transform: translate(-50%, 0) scale(1.12, .92); } 100% { transform: translate(-50%, 0) scale(1); } }
   @keyframes bBob { 0%, 100% { transform: translate(-50%, 0) scale(1); } 50% { transform: translate(-50%, -6px) scale(1.02, .99); } }
   @keyframes bYay { 0%, 100% { transform: translate(-50%, 0) scale(1); } 30% { transform: translate(-50%, -14px) scale(.94, 1.08); } 60% { transform: translate(-50%, 0) scale(1.08, .92); } }
@@ -533,7 +539,23 @@
     if (sy && sy.isConnected) return { top: Math.max(4, sy.getBoundingClientRect().top - stage.getBoundingClientRect().top), h: hh };
     return { top: H * 0.2 - hh / 2, h: hh };
   }
-  function balloonShow(at, sy) {
+  // 그림자 룰렛(12/24) — 견종 장면에서 풍선 강아지가 처음 나올 때 한 번: 그림자 열둘이 점점 느려지며(약 1.7초) 지나가다 풍선이 뿅.
+  //   도는 사이 견종을 고르면 바로 풍선(el._stop). 그림자를 못 받았거나 움직임 줄이기면 룰렛 없이 풍선. 그림은 _dev/first-shadows.py
+  var SHN = 12, shImg = null;
+  function shLoad() { if (!shImg && !REDUCE) { shImg = new Image(); shImg.src = 'icons/first-star/shadows.webp?v=1'; } }
+  function roulette(el) {
+    var sh = document.createElement('div'), k = 0, off = Math.floor(Math.random() * SHN), T = [70, 70, 75, 80, 90, 105, 125, 150, 180, 220, 260, 300], tm = 0;
+    sh.className = 'sh'; el.appendChild(sh); el.classList.add('roul');
+    el._stop = function () { clearTimeout(tm); el._stop = null; sh.remove(); el.classList.remove('roul'); void el.offsetWidth; el.classList.add('on'); };
+    (function f() {
+      if (!el._stop) return;
+      if (bdog !== el || k >= T.length) { el._stop(); return; }
+      sh.style.backgroundPosition = ((off + k) % SHN) / (SHN - 1) * 100 + '% 0';
+      sh.classList.remove('t'); void sh.offsetWidth; sh.classList.add('t');
+      tm = setTimeout(f, T[k++]);
+    })();
+  }
+  function balloonShow(at, sy, roul) {
     if (bdog) return;
     var im = document.createElement('img');
     bdog = document.createElement('div'); bdog.className = 'bdog'; bdog.setAttribute('aria-hidden', 'true');
@@ -542,11 +564,12 @@
     im.src = dogImg('balloon').src; im.alt = ''; bdog.appendChild(im); stage.appendChild(bdog);
     var el = bdog; place(); requestAnimationFrame(place);   // 글 묶음이 붙은 뒤 자리를 다시 잼
     if (sy && window.ResizeObserver) new ResizeObserver(function () { if (bdog === el) place(); }).observe(sy);   // 믹스 칸이 열리고 닫혀 묶음 키가 바뀌면 따라감
-    setTimeout(function () { if (bdog === el) { place(); el.classList.add('on'); } }, REDUCE ? 0 : Math.round(at * 1000));
+    setTimeout(function () { if (bdog !== el || el.classList.contains('on')) return; place(); if (roul && shImg && shImg.naturalWidth) roulette(el); else el.classList.add('on'); }, REDUCE ? 0 : Math.round(at * 1000));
   }
   function balloonPick(id) {
     if (!bdog) return;
     var el = bdog;
+    if (el._stop) el._stop();
     if (DAY && el._breed) {   // 낮 — 이미 우리 개가 나와 있으면 터뜨리지 않고 그림만 바꿈
       el.querySelector('img').src = dogImg(id || st.mixDog).src; el._breed = id;
       if (id) { balloonPick(''); return; }
@@ -963,7 +986,10 @@
       o.classList.add('out'); setTimeout(function () { o.remove(); }, 800);
     });
     if (az) stopAzit();
-    if (DAY && !sc.azit) { if (i && FirstDay.sky) FirstDay.drop(); var bAt = i ? (FirstDay.sky && !window.__landed ? 2.2 : 0.2) : FirstDay.sky ? Math.max(0.2, (FirstDay.landAt - 300 - (startAt ? 0 : FirstDay.heroAt)) / 1000) : 2.2; if (sc.photo && !breedBack()) { balloonHide(); exShow(bAt); } else { var had = !!exEl; exHide(); balloonShow(had ? Math.max(bAt, 0.4) : bAt, null); } } else exHide();   // 낮 — 길이 다 만들어지면 풍선 강아지가 길 위에, 아지트 전까지 그대로
+    if (DAY && !sc.azit) { if (i && FirstDay.sky) FirstDay.drop(); var bAt = i ? (FirstDay.sky && !window.__landed ? 2.2 : 0.2) : FirstDay.sky ? Math.max(0.2, (FirstDay.landAt - 300 - (startAt ? 0 : FirstDay.heroAt)) / 1000) : 2.2; if (sc.photo && !breedBack()) { balloonHide(); exShow(bAt); } else { var had = !!exEl; exHide(); shLoad();
+      if (sc.input !== 'name' || breedBack()) balloonShow(had ? Math.max(bAt, 0.4) : bAt, null, sc.input === 'breed' && !breedBack());   // 12/24 이름 장면은 길만 — 풍선은 견종 장면에서 그림자 룰렛 뒤에
+    } } else exHide();   // 낮 — 길이 다 만들어지면 풍선 강아지가 길 위에, 아지트 전까지 그대로
+    if (bdog && bdog._stop && sc.input !== 'breed') bdog._stop();
     if (bdog && !(SCENES[i] && SCENES[i].input === 'breed') && !(DAY && !sc.azit) && !(HOME_B && sc.azit)) balloonHide();   // 견종 장면을 떠나면 풍선 강아지는 걷힘
     if (faceEl) { var fe = faceEl; faceEl = null; fe.classList.add('go'); setTimeout(function () { fe.remove(); }, 900); }
     if (!sc.constel && !sc.azit && F.demo) F.demo = null;   // 앞으로 되돌아가면 별자리를 거둠(⑦ 방 창밖엔 남김)
