@@ -72,11 +72,12 @@
     '.stage.day.dark .breeds > button, .stage.day.dark .breeds .row button:not(.fur) { color: #2c2018; text-shadow: none; } .stage.day.dark .breeds > button.more { color: #55473a; }',
     '.stage.day.dark .breeds .mix .fur[aria-pressed="true"] { border-color: #fff; }',
     '.stage.day.t-dusk { background: linear-gradient(#5b6598, #b98a93 52%, #f0bd86); } .stage.day.t-night { background: linear-gradient(#10152f, #1f2550 52%, #3c4378); }',
-    // PC·가로 화면(12/24 가르시아 "피씨에서 이렇게 뜨는데 너무 별로다" — 세로 그림을 폭에 맞춰 키워 바닥만 보였음): 양옆 풍경까지 이어 그린 넓은 산책길(icons/first-star/wide_*.webp — _dev/first-wide-bg.py)을 깔고 가운데는 원래 그림
-    '.sk .wd { display: none; } .dst.wide .sk .wd { display: block; position: absolute; top: 0; height: 100%; overflow: hidden; } .sk.day .wd { background: #cfebf8; } .sk.dusk .wd { background: #636c9b; } .sk.night .wd { background: #121733; }',
-    '.sk .wd img { left: 50%; top: 0; height: 100%; width: auto; transform: translateX(-50%); }',
-    '.dst.wide .sk .ext, .dst.wide .sk .wd, .dst.wide .sk canvas { left: var(--wx); right: auto; width: var(--ww); } .dst.wide .sk .cl { max-width: min(34%, 560px); }',
-    '.dst.wide .sk .lp, .dst.wide .lay.fr { -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }',
+    // PC·가로 화면(12/24 가르시아 "피씨에서 이렇게 뜨는데 너무 별로다" — 세로 그림을 폭에 맞춰 키워 바닥만 보였음): 가르시아가 준 가로 산책길 석 장(icons/first-star/wide_*.webp 2000×1125).
+    //   back = 그 그림 네모(fit), 위로는 하늘을 이어 붙이고 그림 윗부분은 서서히 섞음. 그림 아래 11%는 화면 밖
+    '.sk .wd { display: none; } .dst.wide .sk .wd { display: block; position: absolute; inset: 0; z-index: 1; -webkit-mask-image: linear-gradient(transparent, #000 12%); mask-image: linear-gradient(transparent, #000 12%); } .sk .wd img { width: 100%; height: 100%; }',
+    '.dst.wide .sk .lp, .dst.wide .lay.fr { display: none; } .dst.wide .sk .ext { left: var(--wx); right: auto; width: var(--ww); bottom: 87%; height: var(--eh); } .dst.wide .sk .cl { max-width: min(34%, 560px); }',
+    '.dst.wide .sk canvas { left: var(--wx); width: var(--ww); top: auto; bottom: 86%; height: var(--sh); z-index: 2; }',
+    '.dst.wide .sk.day .ext { background: linear-gradient(#6fb4e6, #a3d3f1 50%, #ceeaf5); } .dst.wide .sk.dusk .ext { background: linear-gradient(#3d4680, #525c95 50%, #79779d); } .dst.wide .sk.night .ext { background: linear-gradient(#0a0e28, #11153a 50%, #1d2248); }',
     '@media (min-aspect-ratio: 9/10) { .stage.day .skip:not(.x) { margin: 8px; padding: 10px 14px; border-radius: 999px; background: rgba(255,252,245,.86); color: #3d3027; opacity: 1; text-shadow: none; } } @media (max-height: 460px) { .stage.day .hint { display: none; } }',
     '@media (prefers-reduced-motion: reduce) { .sk .cl, .sk canvas.tw { animation: none; } }'
   ] : []).join('\n');
@@ -104,15 +105,20 @@
   function fit() {
     if (!D) return;
     var w = stage.clientWidth, h = stage.clientHeight, k = Math.max(w / D.W, h / D.H), wide = !!cam && w / h > 0.9;
-    if (wide) k = h * 1.22 / D.H;
-    box.classList.toggle('wide', wide); box.style.setProperty('--ww', w + 'px'); box.style.setProperty('--wx', (D.W * k - w) / 2 + 'px');
-    if (cam) cam.style.setProperty('--up', Math.round(D.H * k * (wide ? { day: 0.84, dusk: 0.66, night: 0.84 }[TOD] : FLOW ? 0.57 : { day: 0.6, dusk: 0.46, night: 0.6 }[TOD])) + 'px');
-    [back, front].forEach(function (el) { el.style.width = D.W * k + 'px'; el.style.height = D.H * k + 'px'; el.style.left = (w - D.W * k) / 2 + 'px'; el.style.top = h - D.H * k + 'px'; });
+    box.classList.toggle('wide', wide);
+    var gw = D.W * k, gh = D.H * k, gx = (w - gw) / 2, gy = h - gh, up = gh * (FLOW ? 0.57 : { day: 0.6, dusk: 0.46, night: 0.6 }[TOD]);
+    if (wide) {
+      var m = Math.max(w / 2000, h * 0.88 / 1001); gw = 2000 * m; gh = 1125 * m; gy = h - gh * 0.89;
+      gx = Math.min(0, Math.max(w - gw, w / 2 - gw * 0.48)); up = gh * (TOD === 'dusk' ? 0.52 : 0.68);
+      box.style.setProperty('--ww', w + 'px'); box.style.setProperty('--wx', -gx + 'px'); box.style.setProperty('--eh', h * 1.2 + 'px'); box.style.setProperty('--sh', h * 1.463 + 'px');
+    }
+    if (cam) cam.style.setProperty('--up', Math.round(up) + 'px');
+    [back, front].forEach(function (el) { el.style.width = gw + 'px'; el.style.height = gh + 'px'; el.style.left = gx + 'px'; el.style.top = gy + 'px'; });
   }
   // 하늘 한 장 = 산책로 하늘 그림(아래) + 그 위로 이어 그린 하늘(구름 — icons/first-star/cloud1~3, 노을 그림에서 떼어 냄 · 밤은 별과 달)
   function skyLayer(tod) {
     var el = document.createElement('div'), ext = document.createElement('div'), lp = new Image(), wd = document.createElement('div'), wi = new Image(); el.className = 'sk ' + tod; ext.className = 'ext';
-    wd.className = 'wd'; wi.alt = ''; if (stage.clientWidth / stage.clientHeight > 0.9) wi.src = 'icons/first-star/wide_' + tod + '.webp?v=1'; wd.appendChild(wi);
+    wd.className = 'wd'; wi.alt = ''; if (stage.clientWidth / stage.clientHeight > 0.9) wi.src = 'icons/first-star/wide_' + tod + '.webp?v=2'; wd.appendChild(wi);
     [[1, 44, 14, 62], [2, tod === 'dusk' ? -24 : -8, tod === 'dusk' ? 46 : 36, 66], [3, 50, 62, 54], [1, -14, 74, 40]].forEach(function (c, i) {
       var im = new Image(); im.className = 'cl'; im.alt = ''; im.src = 'icons/first-star/cloud' + c[0] + (tod === 'dusk' ? 'd' : '') + '.webp?v=1';
       im.style.cssText = 'left:' + c[1] + '%;top:' + c[2] + '%;width:' + c[3] + '%;animation-duration:' + (26 + i * 7) + 's'; ext.appendChild(im);
@@ -169,7 +175,7 @@
     D.beds.slice().sort(function (a, b) { return a[3] - b[3]; }).forEach(function (b, j) { piece('bd', b, 'fg', 1.2 + j * 0.13); });
     fit();
     var more = SKY ? SKIES.map(function (t) { return 'icons/walk-scene/v1/sky_' + t + '.webp?v=1'; }).concat((SKIES[0] === 'dusk' ? ['1d', '2d', '3d'] : [1, 2, 3]).map(function (n) { return 'icons/first-star/cloud' + n + '.webp?v=1'; })) : [];
-    if (SKY && stage.clientWidth / stage.clientHeight > 0.9) more = more.concat(SKIES.map(function (t) { return 'icons/first-star/wide_' + t + '.webp?v=1'; }));
+    if (SKY && stage.clientWidth / stage.clientHeight > 0.9) more = more.concat(SKIES.map(function (t) { return 'icons/first-star/wide_' + t + '.webp?v=2'; }));
     return Promise.all(['sky', 'bld', 'tree', 'fg'].map(src).concat(more).map(function (u) { var im = new Image(); im.src = u; return im.decode ? im.decode().catch(function () {}) : null; }));
   }
   window.addEventListener('resize', fit);
