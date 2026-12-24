@@ -6,15 +6,14 @@
 (function () {
   'use strict';
   var ORDER = [
-    'move',      // 이사 상자를 다 놓은 뒤 '자리를 바꿔 볼까요?'
     'end',       // 첫 소개 끝 카드(첫 산책 나가기 · 다음 산책 때)
     'sketch',    // 사진으로 그린 우리 개가 다 됐어요 · 못 그렸어요
     'came',      // 첫 산책 선물(걷는 모습) 도착
     'ask',       // 첫 산책 선물 받을까요?
     'photo',     // 사진으로 데려올까요?
-    'install',   // 홈 화면에 둘까요?
+    'install',   // 홈 화면에 둘까요? — 첫 산책 뒤
     'news',      // 새로 생긴 것 띠
-    'xmas'       // 크리스마스 방 — 늘 맨 마지막
+    'xmas'       // 크리스마스 방 — 첫 산책 뒤(또는 다음 날부터), 늘 맨 마지막
   ];
   var CALM = 1500, STEP = 300, items = [], timer = 0, since = 0, idle = 0;
   var Q = window.WalsonQueue = {

@@ -30,6 +30,10 @@
 
   function hasRecords() { return window.WalsonInApp ? WalsonInApp.hasRecords() : false; }
   // 지금 권할 수 있는지(버튼을 보일지) — 이미 홈 화면 앱이거나 앱 안 브라우저면 아니다
+  function fresh() {   // 아직 한 번도 안 권했고 지금 권할 수 있나 — [아지트] 알림 차례가 봄(12/25)
+    var s = {}; try { s = JSON.parse(get(OFFER_KEY)) || {}; } catch (e) { s = {}; }
+    return canOffer() && !s.n && get('petwalk_sample_mode') !== '1';
+  }
   function canOffer() {
     if (standalone || inapp) return false;
     return ios ? iosSafari : !!deferred;
@@ -225,6 +229,6 @@
 
   window.WalsonInstall = {
     ios: ios, iosSafari: iosSafari, standalone: standalone,
-    canOffer: canOffer, whenReady: whenReady, open: open, offer: offer, pendingImport: function () { return importing; }, openImport: openImport
+    canOffer: canOffer, fresh: fresh, whenReady: whenReady, open: open, offer: offer, pendingImport: function () { return importing; }, openImport: openImport
   };
 })();
