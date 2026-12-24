@@ -4754,6 +4754,7 @@
     slot.className = 'azset-slot'; adm.id = 'azset-body';
     ['fr-hint', 'acts', 'gb-fold', 'fc-box'].forEach(function (id) { var n = $(id); if (n) slot.appendChild(n); });
     if (!window.WalsonQuickSet || !btn) { document.body.appendChild(adm); adm.hidden = true; return; }
+    if (HE || SHOP) { slot.hidden = adm.hidden = true; document.body.appendChild(slot); document.body.appendChild(adm); }   // 12/25 멍카페·편집 화면의 톱니 판엔 이 칸들을 안 붙여서 문서에서 사라졌고(#gb-more 없음), 방 화면이 멈춰 멍카페가 안 열렸다
     WalsonQuickSet.attach(btn, { side: 'below', app: !HE && !SHOP, tab: dr ? '아지트' : '', slot: slot, extra: adm, onPalette: function () { staticDirty = true; kick(); } });
   })();
   // 화면 표시 판(12/1 가르시아 "아지트를 구성하는 기능들 온오프 할 수 있게 화면 하나") — 내 방 위에 뜨는 것 켜고 끄기, 이 휴대폰에만.
@@ -4818,9 +4819,17 @@
   function fitPan() { panAt = performance.now(); if (!fitZc || !zc) { fit(true); return; } zcClamp(); placeVisit(); }
   // 12/20 밤 점검: 첫 만남 카드(이름·견종 → 산책 가자)는 키운 방(tall) 아래 한 줄 자리(70px)에 들어가 잘렸다 — 입력칸이 방 밑에,
   //   [우리 개 만나기]가 탭 막대 밑에 깔려 이름을 못 넣었음. 카드가 보이는 동안은 카드 높이만큼(화면의 60%까지) 아래를 비워 두고 방을 줄인다
+  // 12/25 가르시아 "아지트가 깜박거려 아직도 문제가 있어" — 휴대폰 주소창이 접히고 펴질 때마다 보이는 높이가 달라져 방 칸 크기를 바꾸고 방 그림을 통째로 새로 만들었다
+  //   → 방 칸 높이는 주소창이 펴져 있을 때 높이(100svh — 주소창이 움직여도 그대로)로 정함. 모르는 옛 브라우저·PC는 예전처럼 보이는 높이
+  var svhEl = null;
+  function viewH() {
+    if (!TOUCH) return window.innerHeight;
+    if (!svhEl) { svhEl = document.createElement('div'); svhEl.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none'; document.body.appendChild(svhEl); }
+    var h = svhEl.offsetHeight; return h > 200 ? Math.min(h, window.innerHeight) : window.innerHeight;
+  }
   function sheetNeed() {
     var wl = $('walkline') && !$('walkline').hidden, fc = $('firstcard'), base = wl ? 70 : SHEET_MIN;
-    if (fc && !fc.hidden && fc.offsetHeight) return Math.max(base, Math.min(fc.offsetHeight + 20 + (wl ? 68 : 0), Math.round(window.innerHeight * 0.6)));
+    if (fc && !fc.hidden && fc.offsetHeight) return Math.max(base, Math.min(fc.offsetHeight + 20 + (wl ? 68 : 0), Math.round(viewH() * 0.6)));
     return base;
   }
   function fit(panOnly) {
@@ -4888,7 +4897,7 @@
       tall = !SHOP && !HE && (!$('mine-box').hidden || !$('show-bar').hidden);
       if (tall) {
         var tbEl = document.querySelector('.tabbar-wrap') || document.querySelector('.tabbar'), shEl = document.querySelector('.shell');
-        var hA = Math.floor(window.innerHeight - (shEl.getBoundingClientRect().top + window.scrollY) - (tbEl ? tbEl.getBoundingClientRect().height : 58) - 16)
+        var hA = Math.floor(viewH() - (shEl.getBoundingClientRect().top + window.scrollY) - (tbEl ? tbEl.getBoundingClientRect().height : 58) - 16)
           - $('stage').offsetTop - 22 - sheetNeed();   // 12/09 내 방은 아래 판 대신 산책 한 줄
         var needH = RY1 - TALL_Y0, Kc = kCss || z / dpr;
         if (hA < 160) tall = false;
@@ -9547,7 +9556,7 @@
       && !!$('firstcard') && $('firstcard').hidden;
   }
   // 키 낮은 폰(화면 높이 720 아래 — 아이폰 SE 등)은 덜 당김(12/12 디자인 점검 — 1.5배면 바닥만 꽉 차고 벽·소품이 안 보임)
-  var ihC = innerHeight; addEventListener('resize', function () { ihC = innerHeight; });
+  var ihC = viewH(); addEventListener('resize', function () { ihC = viewH(); });
   function dogZ() { return ihC < 720 ? 1.2 : DOG_Z; }   // 12/20 렉 — 화면 높이는 바뀔 때만 읽음
   function rvTarget() { return RV === 'dog' ? dogZ() : RV === 'whole' ? Math.min(1, fitWhole * 0.98) : null; }
   function rvPt() { var d = ctlDog(), p = P(d.i, d.j); return { x: p.x, y: p.y - 18 }; }
@@ -12228,6 +12237,7 @@
   // 틀(.shell)을 화면 높이(탭 위까지)에 맞추고, 방 아래 것들을 판(#sheet)에 넣어 판 안에서만 스크롤. 판 위치(top)는 방 바로 아래 ↔ 맨 위(방을 덮음)
   var shellEl = document.querySelector('.shell'), sheetEl = $('sheet'), gripEl = $('sheet-grip'), sheetUp = false, sheetTop0 = 0;
   shellEl.classList.add('sheeted');
+  var tbFit = 0;   // 12/25 방 칸을 맞출 때 쓴 탭 막대 높이 — 막대가 늦게 붙으면(또는 산책 중 띠가 생기면) 바로 한 번 다시 맞춤(나중에 주소창이 움직일 때 줄어들지 않게)
   function tabBarH() { var t = document.querySelector('.tabbar-wrap') || document.querySelector('.tabbar'); return t ? t.getBoundingClientRect().height : 58; }
   function setSheet(up) {
     up = false;   // 12/11 끌어 올리기 뺌(손잡이 숨김) — 판은 늘 방 아래
@@ -12236,9 +12246,11 @@
   }
   function layoutSheet() {
     if ($('stage').classList.contains('full')) return;
+    var tb = tabBarH(); if (tb !== tbFit) { var first = !tbFit; tbFit = tb; if (!first || document.querySelector('.tabbar')) { fit(); kick(); } }
     var top = shellEl.getBoundingClientRect().top + window.scrollY;
     var h = Math.max(360, Math.floor(window.innerHeight - top - tabBarH() - 16));
     shellEl.style.height = h + 'px';
+    document.body.style.setProperty('padding-bottom', (tabBarH() + 16) + 'px', 'important');   // 12/25 탭 막대(tabbar.js) 여백이 이 계산보다 10 커서 화면이 늘 10픽셀 넘쳤고, 손이 스칠 때마다 밀리며 주소창이 움직였다
     sheetTop0 = $('stage').offsetTop + $('stage').offsetHeight + 2;
     setSheet(sheetUp);
   }
@@ -12248,6 +12260,7 @@
   if (window.ResizeObserver) { var fcRO = new ResizeObserver(function () { fit(); staticDirty = true; kick(); }); fcRO.observe($('firstcard')); }   // 12/20 밤 — 첫 만남 카드가 뜨고 바뀌고 닫힐 때 방 칸 다시
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutSheet);
   layoutSheet();
+  window.addEventListener('DOMContentLoaded', layoutSheet);
 
   // (예전 [방 꾸미기] 접는 칸의 연 상태 기억 walson_fold_azit-deco는 12/1 목차로 바꾸며 뺐다 — 이제 접지 않는 세 줄)
 
@@ -12455,7 +12468,12 @@
   }
   save();
 
-  window.addEventListener('resize', function () { $('tools').hidden = true; fit(); measureBubble(); staticDirty = true; kick(); });
+  window.addEventListener('resize', function () {
+    var was = [canvas.width, canvas.height, Z, OX, OY].join(), sd = staticDirty;
+    fit(); measureBubble();
+    if (!full && was === [canvas.width, canvas.height, Z, OX, OY].join()) { staticDirty = sd; return; }   // 12/25 주소창만 움직임 — 방 칸이 그대로면 다시 만들지 않음(깜박임)
+    $('tools').hidden = true; staticDirty = true; kick();
+  });
   // 전체 화면 켜고 끄기(11/27) — 방 칸을 화면 가득 + 브라우저 전체 화면(안 되는 브라우저는 화면 안에서만). Esc·버튼으로 나온다
   function setFull(on) {
     if (full === on) return;
