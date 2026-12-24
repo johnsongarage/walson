@@ -149,6 +149,7 @@
     }, function () { throw { why: 'slow' }; });
     return drawAuth().then(function (au) {
       var body = { dog: 'u' + dev() + '_' + (o.sig || 'x'), kind: 'photo', breed: o.breed || '', image: o.b64, mime: 'image/jpeg', layout: 'char', keepPhoto: !!o.keepPhoto };
+      if (o.again) body.again = true;   // 12/24 같은 아이 두 번째 — 카리스마 견종도 살짝 미소(서버 C20)
       Object.keys(au).forEach(function (k) { body[k] = au[k]; });
       return call(body);
     })
@@ -564,6 +565,7 @@
       '.dart-pick{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:12px;border:2px dashed var(--ink-soft);background:var(--panel);color:var(--ink);font:inherit;font-size:16px;font-weight:800;text-align:left;cursor:pointer}' +
       '.dart-pick img{width:52px;height:52px;object-fit:cover;flex:none;border:2px solid var(--ink)}' +
       '.dart-pick small{display:block;font-size:14px;font-weight:600;color:var(--ink-soft);margin-top:2px}' +
+      '.dart-pick small{word-break:keep-all}' +
       '.dart-note{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--ink-soft);word-break:keep-all}' +
       '.dart-guide{padding:0;border:0;background:none;color:var(--ink);font:inherit;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer}' +
       '.dart-busy{margin:10px 0 0;font-size:16px;font-weight:800;color:var(--ink)}' +
@@ -622,6 +624,11 @@
     return r;
   }
   function asksLeft() { return !srvAsk || admin() || get('walson_queue_key') ? null : Math.max(0, srvAsk.max - srvAsk.used); }   // null = 한도 없음(운영자) · 모름(옛 서버)
+  // 12/24 가르시아 "두번째 그리는 경우에는 살짝 웃고 있게" — 그려 본 아이(대표 me · 같이 사는 아이 번호). 이 표가 생기기 전에 그린 사람은 이 휴대폰에서 된 횟수로(서버 수는 못 자른 그림도 세서 안 씀)
+  var DREW_KEY = 'walson_art_drew';
+  function drewMap() { try { return JSON.parse(get(DREW_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function drew(kid) { var m = drewMap(); return kid ? !!m[kid] : !!m.me || (!Object.keys(m).length && +(get(TRY_KEY) || 0) > 0); }
+  function drewSet(kid) { var m = drewMap(); if (kid && drew('')) m.me = 1; m[kid || 'me'] = 1; set(DREW_KEY, JSON.stringify(m)); }
   function triesMax() { return (srvTries && srvTries.max) || TRIES; }
   function triesUsed() { return Math.max(0, +(get(TRY_KEY) || 0) || 0, (srvTries && srvTries.used) || 0); }
   function triesLeft() { return admin() ? 99 : Math.max(0, triesMax() - triesUsed()); }
@@ -726,9 +733,9 @@
       var first = !st.photo.drawn;
       st.busy = true; st.err = ''; st.t0 = Date.now(); render(); tick();
       if (opt.onBusy) opt.onBusy(true);
-      draw({ b64: st.photo.b64, sig: st.photo.sig, breed: opt.breed ? opt.breed() : '', keepPhoto: get(KEEP_KEY) !== '0' && first })   // 원본은 그 사진의 첫 그림 때 한 번만
+      draw({ again: drew(opt.kid), b64: st.photo.b64, sig: st.photo.sig, breed: opt.breed ? opt.breed() : '', keepPhoto: get(KEEP_KEY) !== '0' && first })   // 원본은 그 사진의 첫 그림 때 한 번만
         .then(function (c) {
-          track('ok'); st.photo.drawn = true;
+          track('ok'); st.photo.drawn = true; drewSet(opt.kid);
           if (!admin()) set(TRY_KEY, String(Math.max(triesUsed(), +(get(TRY_KEY) || 0) + 1)));
           gotAdd(c, false); st.cands = gotList(); st.busy = false;
           var i = st.cands.length - 1; st.cands.forEach(function (x, k) { if (x.at === c.at) i = k; });
