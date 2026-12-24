@@ -1,6 +1,7 @@
 // 이사 상자 · 집들이 할 일(2026-12-23 가르시아 "시안대로 앱에 넣어줘" — 시안 move-in-sian.html) — 첫날 산책 전에도 방 꾸미는 재미.
 //   방 아래 한 줄(azit.html walkLine)에 [열기]·[보기]로만 뜨고, 누르면 아래에서 올라오는 창 하나.
-//   ① 이사 상자 3개 — 셋 중 하나를 골라 바로 방에. 안 고른 둘은 산책 선물 상자에 그대로 남음. 이미 가진 소품은 처음 만들 때 다른 것으로 바꿔 둠
+//   ① 이사 상자 3개 — 창을 닫지 않고 이어서 하나씩 고르면(12/24 가르시아 "3개를 한번에 열어주는걸로 · 꾸미기를 안하고 바로 배치해서 헷갈릴수도" → "그 흐름으로 만들기")
+//      한꺼번에 방에 → '자리를 바꿔 볼까요?' [꾸미기](진짜 꾸미기 화면 + 끄는 손가락 한 번) · [이대로 좋아요] → 첫 소개 중이면 첫 산책 카드(boxEnd). 안 고른 둘은 산책 선물 상자에 그대로 남음. 이미 가진 소품은 처음 만들 때 다른 것으로 바꿔 둠
 //   ② 할 일 다섯 — 하면 소품 하나씩. 받을 소품이 다 있는 할 일은 안 만듦(예전부터 쓰던 사람)
 //   ③ 모델하우스 세 집 투어 — 걸은 날 가구(azit-room.js MILESTONES)를 하나 찜 → 방 아래 한 줄에 '찜한 ○○까지 n일'
 // 저장: walson_movein(카카오 저장·기록 옮기기에도 — backup.js·cloud-backup.js), 받은 소품은 petwalk_gift_v1 got(AZ.giveItem).
@@ -8,9 +9,9 @@
   'use strict';
   var KEY = 'walson_movein';
   var BOX = [
-    { q: '어디에 앉힐까요?', o: ['cushion_yellow', 'cushion_blue', 'cushion_pink', 'cushion_mint', 'house_bed_flat', 'house_bed_fluffy'], say: '내 자리다!' },
-    { q: '뭘 놓을까요?', o: ['table_small', 'shelf_cubby', 'shelf_ladder', 'basket', 'basket_wicker', 'house_robot'], say: '킁킁… 새 가구 냄새' },
-    { q: '바닥엔 뭘 깔까요?', o: ['rug', 'cozy_rug', 'mat', 'house_blanket', 'cozy_blanket'], say: '폭신폭신해!' }
+    { q: '어디에 앉힐까요?', o: ['cushion_yellow', 'cushion_blue', 'cushion_pink', 'cushion_mint', 'house_bed_flat', 'house_bed_fluffy'] },
+    { q: '뭘 놓을까요?', o: ['table_small', 'shelf_cubby', 'shelf_ladder', 'basket', 'basket_wicker', 'house_robot'] },
+    { q: '바닥엔 뭘 깔까요?', o: ['rug', 'cozy_rug', 'mat', 'house_blanket', 'cozy_blanket'] }
   ];
   var TODO = [
     { id: 'move', t: '소품 3개 옮기기', go: '옮기기', gift: ['plant', 'hanging_plant', 'house_lavender', 'house_flowers'] },
@@ -26,7 +27,7 @@
     { k: 'garden', n: '마당 있는 멍하우스', p: '오래 걸으면 마당까지 생겨요.', at: [38, 72, 5.2], say: '마당이 있어!', it: ['house_table', 'house_fridge', 'park_bench'] }
   ];
   var CSS = '.mi-back{position:fixed;inset:0;z-index:4060;display:flex;align-items:flex-end;justify-content:center;background:rgba(20,14,18,.28);animation:miIn .2s ease both}' +
-    '.mi-back.dim{background:rgba(20,14,18,.55)}@keyframes miIn{from{opacity:0}}@keyframes miUp{from{transform:translateY(28px)}}' +
+    '.mi-back.see{background:rgba(20,14,18,.06)}.mi-back.dim{background:rgba(20,14,18,.55)}@keyframes miIn{from{opacity:0}}@keyframes miUp{from{transform:translateY(28px)}}' +
     '.mi{position:relative;width:min(480px,100%);max-height:92vh;max-height:92dvh;overflow-y:auto;box-sizing:border-box;background:var(--bg);color:var(--ink);border-radius:24px 24px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom));animation:miUp .28s cubic-bezier(.2,1.1,.4,1) both}' +
     '@media (prefers-reduced-motion:reduce){.mi,.mi-back{animation:none}}' +
     '.mi-step{margin:0 48px 4px 0;font-size:15px;font-weight:700;color:var(--ink-soft)}.mi h2{margin:0 48px 4px 0;font-size:21px;font-weight:800;line-height:1.35;word-break:keep-all}.mi h2:focus{outline:none}' +
@@ -49,9 +50,9 @@
   function josa(w, a, b) { var c = w.charCodeAt(w.length - 1); return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b); }
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; if (t === 'button') e.type = 'button'; return e; }
 
-  // H — azit.html이 주는 것: AZ · prog() · on() · sig()(지금 벽 색) · hasDog() · add(id) · say(글) · goMove() · goWall() · goDog() · goWalk() · dog()(우리 개 그림) · redraw() · calm()(창을 띄워도 되는 때) · boxEnd()(상자를 다 놓은 뒤)
+  // H — azit.html이 주는 것: AZ · prog() · on() · sig()(지금 벽 색) · hasDog() · add([id…], 다 놓은 뒤) · hold(id)(아직 방에 안 보이게) · tryMove(id)(꾸미기를 열고 그 소품을 고른 채) · say(글) · goMove() · goWall() · goDog() · goWalk() · dog()(우리 개 그림) · redraw() · calm()(창을 띄워도 되는 때) · boxEnd()(상자를 다 놓은 뒤)
   window.WalsonMovein = function (H) {
-    var AZ = H.AZ, nextT = 0, st = null, back = null, lastFocus = null, styled = false;
+    var AZ = H.AZ, nextT = 0, onClose = null, st = null, back = null, lastFocus = null, styled = false;
     try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { st = null; }
     if (!st || !Array.isArray(st.box) || !Array.isArray(st.todo)) st = null;
     function it(id) { return AZ.byId(AZ.ITEMS, id); }
@@ -100,12 +101,14 @@
       var left = w.mile.d - (H.prog().days || 0); return left > 0 ? '찜한 ' + w.name + '까지 ' + left + '일' : '';
     }
 
-    function close() { if (!back) return; back.remove(); back = null; document.removeEventListener('keydown', key); if (lastFocus && lastFocus.isConnected) try { lastFocus.focus({ preventScroll: true }); } catch (e) { /* 그대로 */ } }
+    function close() { if (!back) return; back.remove(); back = null; document.removeEventListener('keydown', key); if (lastFocus && lastFocus.isConnected) try { lastFocus.focus({ preventScroll: true }); } catch (e) { /* 그대로 */ }
+      var f = onClose; onClose = null; if (f) f();
+    }
     function key(e) { if (e.key === 'Escape') close(); }
     function sheet(title, dim) {
       if (!styled) { var c = el('style'); c.textContent = CSS; document.head.appendChild(c); styled = true; }
       if (!back) { lastFocus = document.activeElement; document.addEventListener('keydown', key); back = el('div', 'mi-back'); back.addEventListener('click', function (e) { if (e.target === back) close(); }); document.body.appendChild(back); }
-      back.classList.toggle('dim', !!dim); back.innerHTML = '';
+      back.classList.toggle('dim', !!dim); back.classList.remove('see'); back.innerHTML = '';
       var m = el('div', 'mi'), h = el('h2', '', title), x = el('button', 'mi-x', '×');
       m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', title); h.tabIndex = -1;
       x.setAttribute('aria-label', '닫기'); x.addEventListener('click', close);
@@ -113,28 +116,46 @@
       return { m: m, h: h };
     }
     function pic(id) { var im = el('img'); im.src = AZ.artSrc(it(id).spr) || ''; im.alt = ''; return im; }
-    function give(id, say) { AZ.giveItem(id); H.add(id); H.redraw(); setTimeout(function () { H.say(say); }, 350); }
+    function give(id, say) { AZ.giveItem(id); H.add([id]); H.redraw(); setTimeout(function () { H.say(say); }, 350); }
 
-    // 12/24 가르시아 "3개 다 주고 묻는지 체크해" — 하나 고르면 방에 놓이고 우리 개 한마디 뒤 다음 상자가 이어서, 셋째까지 놓으면 boxEnd(첫 산책 카드)
-    function goNext() {
+    function whenCalm(ms, f) {   // 꾸미기·집 구경 중이면 내 방으로 돌아온 뒤에
       clearTimeout(nextT);
-      var n = 0;
-      nextT = setTimeout(function look() {
-        if (back) return;   // 그새 직접 연 창
-        if (!H.calm()) { if (++n < 60) nextT = setTimeout(look, 1000); return; }   // 꾸미기·집 구경 중이면 내 방으로 돌아온 뒤
-        if (boxes().length) openBox(); else H.boxEnd();
-      }, 2900);
+      nextT = setTimeout(function look() { if (back || !H.calm()) { nextT = setTimeout(look, 700); return; } f(); }, ms);
+    }
+    function place() {   // 고른 것들을 한꺼번에 방에(중간에 닫았으면 고른 만큼만)
+      var ids = st.pk || [], all = !boxes().length; if (!ids.length) return;
+      st.pk = []; save();
+      H.redraw();
+      H.add(ids, function () { H.say(all ? '우리 집이다!' : '우리 집에 어울려!'); if (all) whenCalm(2300, function () { askMove(ids); }); });
+    }
+    function askMove(ids) {
+      var s = sheet('자리를 바꿔 볼까요?'), go = el('button', 'mi-btn', '꾸미기'), no = el('button', 'mi-off', '이대로 좋아요'), mv = false;
+      back.classList.add('see');
+      go.addEventListener('click', function () { mv = true; close(); });
+      no.addEventListener('click', close);
+      onClose = function () {
+        track('try', mv ? 'edit' : 'no');
+        if (mv) H.tryMove(ids.filter(function (id) { return BOX[1].o.indexOf(id) >= 0; })[0] || ids[0]);
+        whenCalm(mv ? 1200 : 300, H.boxEnd);
+      };
+      s.m.appendChild(go); s.m.appendChild(no);
     }
     function openBox() {
       clearTimeout(nextT);
       var l = boxes(), b = l[0]; if (!b) return openList();
-      var o = b.o.filter(free); if (!o.length) { b.p = '-'; save(); H.redraw(); return openBox(); }   // 그새 다 가지게 된 상자
+      var o = b.o.filter(free); if (!o.length) { b.p = '-'; save(); H.redraw(); return boxes().length ? openBox() : close(); }   // 그새 다 가지게 된 상자
       var B = BOX[b.k], s = sheet(B.q); s.m.insertBefore(el('p', 'mi-step', '이사 상자 ' + (st.box.length - l.length + 1) + ' / ' + st.box.length), s.h);
       s.m.appendChild(el('p', 'mi-p', o.length > 1 ? '하나만 골라요. 나머지는 산책하면 또 만날 수 있어요.' : '이걸 방에 놓아 봐요.'));
-      var c = el('div', 'mi-cards' + (o.length === 2 ? ' two' : ''));
+      onClose = place;
+      var t0 = Date.now(), c = el('div', 'mi-cards' + (o.length === 2 ? ' two' : ''));
       o.forEach(function (id) {
         var k = el('button', 'mi-card'); k.appendChild(pic(id)); k.appendChild(el('b', '', it(id).name));
-        k.addEventListener('click', function () { if (b.p) return; b.p = id; save(); track('box' + (b.k + 1), id); close(); give(id, B.say); goNext(); });
+        k.addEventListener('click', function () {
+          if (b.p || Date.now() - t0 < 300) return;   // 앞 상자를 두 번 누른 손가락이 다음 상자를 고르지 않게
+          b.p = id; (st.pk = st.pk || []).push(id); AZ.giveItem(id); H.hold(id); save();   // pk = 골랐지만 아직 방에 안 놓은 것(그새 앱을 닫아도 다음에 놓음)
+          track('box' + (b.k + 1), id); k.setAttribute('aria-pressed', 'true');
+          setTimeout(function () { if (!back) return; if (boxes().length) openBox(); else close(); }, 320);
+        });
         c.appendChild(k);
       });
       s.m.appendChild(c);
@@ -189,6 +210,7 @@
       });
       s.m.appendChild(b);
     }
+    if (st.pk && st.pk.length) whenCalm(1500, place);
     return {
       line: line, wish: wish, boxes: function () { return boxes().length; }, state: function () { return st; },
       open: function () { if (boxes().length) return openBox(); var r = ready(); if (r.length) return claim(r[0]); openList(); },

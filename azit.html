@@ -1352,7 +1352,7 @@
 <script src="shop-data.js?v=3"></script>
 <script src="azit-room.js?v=129"></script>
 <script src="walk-gift.js?v=22"></script>
-<script src="azit-movein.js?v=2"></script>
+<script src="azit-movein.js?v=3"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
 <script src="dog-art.js?v=41"></script>
@@ -13000,20 +13000,43 @@
     WalsonGift.onClose = function () { prog = AZ.progress(); giftStash(); refreshModel(); ui(); fillEdit(); giftBtn(); giftFx(); setTimeout(treatNow, 900); giftWatch(); };
   }
   // 이사 상자·집들이 할 일(12/23 가르시아 "시안대로 앱에 넣어줘") — 창·셈은 azit-movein.js, 방에 놓기는 여기
+  function miHold(id) {   // 받은 것으로 적고(새 소품 연출이 안 뜨게) 놓을 때까지 숨겨 둠
+    if (state.seen && state.seen.indexOf(id) < 0) state.seen.push(id);
+    if (state.hidden.indexOf(id) < 0) state.hidden.push(id);
+    save();
+  }
   if (window.WalsonMovein && !HE && !SHOP && !(WalsonStore.sampleOn && WalsonStore.sampleOn()) && !/[?&](meme|play|house)=/.test(location.search)) MI = WalsonMovein({
     AZ: AZ, prog: function () { return prog; }, sig: function () { return JSON.stringify([state.theme || '', state.wall || 0]); },
     hasDog: function () { var D = window.WalsonDogArt; return !!(state.photoDog && state.photoDog.art) || !!(D && D.pending && D.pending().char); },
     dog: function () { return usingPhoto() ? state.photoDog.png : AZ.dogSrc(state.dog); },
-    add: function (id) {   // 바로 방에 — 받은 것으로 적어 두고 덜 가려지는 자리에, 테두리로 어디인지
-      var it = AZ.byId(AZ.ITEMS, id); prog = AZ.progress();
-      if (state.seen && state.seen.indexOf(id) < 0) state.seen.push(id);
-      state.hidden = state.hidden.filter(function (x) { return x !== id; }); dropNew(id);
-      save();
-      goodSpot(it, function (ok) {   // 자리를 정한 뒤에 방에 나타남(놓였다 옮겨지는 것이 안 보이게)
-        if (ok) save();
-        if (rvOn() && RV === 'dog') { RV = 'whole'; rvGlide = false; rvSync(true); }   // 놓인 곳이 화면 밖일 수 있어 방 전체로
-        refreshModel(); ui(); staticDirty = true; flashSel = { id: id, t0: performance.now(), here: true }; kick(); setTimeout(kick, FLASH_MS + 50);
-      });
+    add: function (ids, done) {   // 바로 방에 — 받은 것으로 적어 두고 덜 가려지는 자리에. 여럿이면 하나씩 톡톡톡(12/24)
+      prog = AZ.progress(); ids.forEach(miHold); refreshModel();
+      if (rvOn() && RV === 'dog') { RV = 'whole'; rvGlide = false; rvSync(true); }   // 놓인 곳이 화면 밖일 수 있어 방 전체로
+      (function one(k) {
+        if (k >= ids.length) { ids.forEach(dropNew); if (done) done(); return; }
+        var id = ids[k], it = AZ.byId(AZ.ITEMS, id);
+        state.hidden = state.hidden.filter(function (x) { return x !== id; }); dropNew(id); save();
+        goodSpot(it, function (ok) {   // 자리를 정한 뒤에 방에 나타남(놓였다 옮겨지는 것이 안 보이게)
+          if (ok) save();
+          refreshModel(); ui(); staticDirty = true;
+          if (ids.length < 2) flashSel = { id: id, t0: performance.now(), here: true };   // 하나면 테두리로 어디인지
+          kick(); setTimeout(kick, FLASH_MS + 50); pressLater(id);
+          setTimeout(function () { one(k + 1); }, ids.length > 1 ? 420 : 0);
+        });
+      })(0);
+    },
+    hold: miHold, tryMove: function (id) {   // [꾸미기]를 열고 그 소품을 고른 채 — 끄는 손가락 한 번
+      epSub.item = 'item'; openEdit('item');
+      setTimeout(function () {
+        if (!editMode) return; reselect(id);
+        var last = '', n = 0;
+        setTimeout(function look() {   // 당겨 보기가 멈춘 뒤에(느린 휴대폰에서 손가락이 소품을 빗나가지 않게)
+          var q = sprites.filter(function (x) { return x.id === id; })[0]; if (!editMode || !q || !window.WalsonHand) return;
+          var at = [(q.x + q.w / 2 - OX) / VW, (q.y + q.h / 2 - OY) / VH], now = at.map(function (v) { return v.toFixed(3); }).join();
+          if (now !== last && ++n < 20) { last = now; setTimeout(look, 350); return; }
+          WalsonHand.show(canvas, { key: 'azit-item-drag', kind: 'drag', at: at, dx: 70, delay: 0, loops: 3 });
+        }, 700);
+      }, 700);
     },
     say: function (t) { if (view === -1) sayFor(host, t, 2.4); }, redraw: function () { giftBtn(); giftWatch(); },
     calm: function () { return view === -1 && playOnly() && !document.hidden; }, boxEnd: function () { var f = boxEnd; boxEnd = null; if (f) f(); },
