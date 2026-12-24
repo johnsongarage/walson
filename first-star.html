@@ -20,6 +20,8 @@
   첫 별 시안(first-star-sian.html, 11/29)을 앱에 들인 것. index.html이 끝낸 산책도 이름도 없는 처음 온 사람을 여기로 보낸다.
   ① 밤하늘 → ② 별똥별 → ③ 이름 → ④ 견종(고르면 워킹패스 프로필에 이름·견종 저장 — 아지트 강아지는 견종 따라 dogAuto)
   → ⑤ 우리 별 → ⑥ 아지트 [방에 들어가기](azit.html?tour=1 — 12/04 첫 아지트 소개). 건너뛰기 = 예전 첫 만남 카드(azit.html?first=1).
+  12/24부터 기본은 낮 산책길(first-day.js): 첫인사 → 이름 → 반가워요(스케치 강아지) → 아지트. 견종·사진은 안 묻고 방에서(azit.html 스케치 카드) — 카톡·인스타·주소 모두 이 화면 하나로 시작.
+  건너뛰기는 다음 장면으로.
   색: 새 별·별똥별·고리·별가루·이름 = 흰빛(탄생), 바탕 별 = 노랑·흰·푸른, 지평선 = 푸른빛. 분홍 불빛 없음. 시안 조절판은 뺐다.
   문구: 별이 "되다"·"강아지별"·"하늘나라"는 쓰지 않고, 별이 "내려오다·생기다·뜨다" 쪽으로(실제 강아지는 이미 있는 아이라서).
 -->
@@ -280,7 +282,7 @@
 </div>
 
 <script src="site-config.js?v=25"></script>
-<script src="store.js?v=6"></script>
+<script src="store.js?v=7"></script>
 <script src="inapp.js?v=8"></script><!-- 12/22 카톡 링크로 처음 온 사람은 여기부터 시작하는데 이 화면만 빠져 있어, 카톡 창에 기록이 갇혔다 -->
 <script>window.WALSON_IMPORT_LINK = true;   // 아이폰 홈 화면 왈슨 첫 실행 — 사파리 기록 가져오기는 저절로 안 띄우고 왼쪽 위 작은 글자로(12/02)</script>
 <script src="install.js?v=15"></script>
@@ -289,10 +291,10 @@
 <script src="backup.js?v=33"></script>
 <script src="cloud-backup.js?v=32"></script>
 <script src="account.js?v=18"></script>
-<script src="azit-room.js?v=130"></script>
-<script src="dog-art.js?v=42"></script><!-- 12/23 사진 그리기가 켜져 있는지 미리 물음(꺼져 있으면 견종 강아지로) -->
+<script src="azit-room.js?v=131"></script>
+<script src="dog-art.js?v=43"></script><!-- 12/23 사진 그리기가 켜져 있는지 미리 물음(꺼져 있으면 견종 강아지로) -->
 <script>if (window.WalsonDogArt) WalsonDogArt.ping();</script>
-<script src="dog-anchor.js?v=4"></script>
+<script src="dog-anchor.js?v=5"></script>
 <script src="dog-constellation-data.js?v=2"></script>
 <script src="constellation-edit-data.js?v=2"></script>
 <script src="constellation-box-data.js?v=8"></script>
@@ -356,8 +358,10 @@
   if (DAY) SCENES = [
     { label: '① 산책길', kick: BRAND, main: ['우리 강아지가', '캐릭터가 돼요'], tail: '사진 한 장이면 돼요', photo: true, hero: !!FirstDay.sky, hold: !FirstDay.sky ? 4200 : FirstDay.landAt ? 4000 : 3400 },
     { label: '② 이름', main: ['우리 강아지', '이름이 뭐예요?'], input: 'name' },
+    // 12/24 가르시아 "왜 입구를 여러개 두려고하지?" → "속도감있게 둘러보는게 맞을것같기도해" → "스케치로 앱에 넣어" — 이름만 묻고 바로 방으로, 스케치 강아지로 시작.
+    //   견종은 사진 그리기가 꺼져 있을 때만 물음(그땐 견종 강아지로 시작하니까 — show()가 건너뜀)
     { label: '③ 견종', main: ['{name}, 어떤 강아지예요?'], input: 'breed' },
-    { label: '④ 반가워요', main: ['{name}, 반가워요!'], stand: true, hold: 3000 },
+    { label: '④ 반가워요', main: ['{name}, 반가워요!'], stand: true, hold: 1700 },
     { label: '⑤ 아지트', azit: true, focus: 1, input: 'cta' }
   ];
   // 11/29 가르시아 "길이 줄이기" — 8장면 → 6장면: 화면이 이미 보여 주는 말은 뺐다
@@ -379,6 +383,7 @@
   function breedBack() { try { return localStorage.getItem('walson_breed_back') === '1'; } catch (e) { return false; } }
   // 12/24 가르시아 "룰렛 연출은 견종 고르고 나면, 견종을 물을 때는 강아지 안 보여주게" — 견종 장면은 길만, 고른 뒤 '반가워요'에서 룰렛 → 풍선(믹스·잘 몰라요는 풍선 색을 고를 때)
   function quiet() { return DAY && !breedBack(); }
+  var SKETCH = 'sketch_golden';   // 견종을 모르는 처음 강아지(azit-room.js sketchOf)
   function look() { return breedBack() ? st.breed : ''; }
   function nameText() { return st.name || '우리 개'; }
   function blurBase() { return BLURS[st.blur].v; }
@@ -581,7 +586,7 @@
     bdog = document.createElement('div'); bdog.className = 'bdog'; bdog.setAttribute('aria-hidden', 'true');
     if (sy && !DAY) { bdog._say = sy; sy.style.paddingTop = (balloonH() + 6) + 'px'; }
     function place() { var b = balloonBox(); el.style.top = b.top + 'px'; el.style.height = b.h + 'px'; }
-    im.src = dogImg(quiet() && st.mixDog || 'balloon').src; im.alt = ''; bdog.appendChild(im); stage.appendChild(bdog);
+    im.src = dogImg(quiet() ? SKETCH : 'balloon').src; im.alt = ''; bdog.appendChild(im); stage.appendChild(bdog);
     var el = bdog; place(); requestAnimationFrame(place);   // 글 묶음이 붙은 뒤 자리를 다시 잼
     if (sy && window.ResizeObserver) new ResizeObserver(function () { if (bdog === el) place(); }).observe(sy);   // 믹스 칸이 열리고 닫혀 묶음 키가 바뀌면 따라감
     setTimeout(function () { if (bdog !== el || el.classList.contains('on')) return; place(); if (roul && shImg && shImg.naturalWidth) roulette(el); else el.classList.add('on'); }, REDUCE ? 0 : Math.round(at * 1000));
@@ -698,7 +703,7 @@
       else main.appendChild(piece('span', 'ln', line, t + i * step));
     });
     el.appendChild(main);
-    if (sc.stand && quiet() && !(bdog && bdog.classList.contains('on')) && !REDUCE) last = Math.max(last, 1.75);   // 룰렛이 멈춘 뒤에 '지금은 풍선이지만'
+    if (sc.stand && quiet() && !REDUCE) last = Math.max(last, 0.9);   // 스케치 강아지가 나온 뒤에 '아직 스케치예요'
     if (sc.tail) el.appendChild(piece('p', 'tail', sc.tail, (s === 'b' ? last + 0.35 : last + (s === 'c' ? 1.1 : 0.5))));
     if (sc.input) {
       var at = last + (s === 'c' ? 1.0 : 0.45);
@@ -718,10 +723,10 @@
   var ROOM = { w: 1930, h: 1536, win: { x: 1584, y: 543, x0: 1490, y0: 465, x1: 1679, y1: 623 }, feet: { x: 930, y: 1160 } };
   var DOG_DOTS = 44, DOT = 4.5;   // 아지트 강아지 키(점, azit.html DOG_VIS) · 방 한 점 = 원본 4.5픽셀(HS)
   var PULL = 2300, SPARK = 700;   // 물러나기 · 창에서 바닥까지 별빛
-  var roomImg = new Image(); roomImg.src = 'icons/first-star/room_open.webp';
+  var roomImg = new Image(); roomImg.src = 'icons/first-star/room_open.webp?v=2';   // 12/24 선반 하나(_dev/first-star-one-shelf.py)
   var dogImgs = {}, az = null;
   function dogImg(id) {
-    id = id || 'balloon';   // 그 밖·잘 몰라요·믹스 → 풍선 강아지(12/15 — 예전 포메)
+    id = id || (quiet() ? SKETCH : 'balloon');   // 그 밖·잘 몰라요·믹스 → 풍선 강아지(12/15 — 예전 포메)
     if (!dogImgs[id]) { var im = new Image(); im.src = window.WalsonAzit ? WalsonAzit.dogSrc(id) : 'icons/soft/dex/' + id + '.webp'; dogImgs[id] = im; }   // 12/11 도트 없앰 — 카툰 앉은 그림
     return dogImgs[id];
   }
@@ -972,9 +977,9 @@
   var REPLAY = q.has('replay');   // 12/04 설정 판 [처음 화면 다시 보기] — 다시 보기만, 프로필은 그대로
   function saveDog(note) {
     if (saved || REPLAY) return true;
-    if (!st.typed || !st.name) return true;   // 이름을 안 받았으면(건너뜀) 저장할 것 없음
+    if (!DAY && (!st.typed || !st.name)) return true;   // 이름을 안 받았으면(건너뜀) 저장할 것 없음
     var p = (window.WalsonStore && WalsonStore.profile()) || {};
-    p.name = st.name; p.starter = 1;   // 새로 시작한 사람 — 우리 개는 풍선부터(azit-room.js starter)
+    p.name = nameText(); p.starter = 2;   // 12/24 낮 첫 화면은 이름을 건너뛰면 '우리 개'로(나중에 고침) · 새로 시작한 사람 — 우리 개는 스케치부터(azit-room.js starter)
     // 12/18 가르시아 "믹스견에 색깔 골랐는데 워킹패스는 말티푸, 아지트는 닥스훈트" — 여기서 고른 견종이 새 기준: 예전 값(앞서 연 첫 별·멍카페 바리스타 고르기)이
     //   남아 있어도 덮어쓰고, 아지트 강아지도 견종을 따라가게(dogAuto) — 워킹패스 그림(my-card.html artSource)과 아지트(azit-room.js myDog)가 같은 프로필을 읽음
     if (st.breedName) p.breed = st.breedName;
@@ -992,10 +997,11 @@
   // 이름을 부르는 순간 — 고른 견종을 불러 주고(왜 물었는지), 풍선은 사진으로 진짜 우리 개가 된다고 먼저 말함
   function standMain() { return [(st.breedName && st.breedName !== '믹스' ? st.breedName + ' ' : '') + '{name}, 반가워요!']; }
   function standTail() {
-    return breedBack() ? '산책하면 우리 집이 하나씩 채워져요' : '지금은 풍선이지만,\n사진을 올리면 진짜 {name}' + ga(nameText()) + ' 와요';
+    return breedBack() ? '산책하면 우리 집이 하나씩 채워져요' : '아직 스케치예요.\n사진 한 장이면 진짜 {name}' + ga(nameText()) + ' 돼요';
   }
   function show(i) {
     clearTimeout(timer); clearTimeout(hintT);
+    if (DAY && SCENES[i] && SCENES[i].input === 'breed' && !breedBack()) i += st.cur > i ? -1 : 1;
     if (i === (DAY ? 3 : 4)) { saveDog(null); track('named'); }   // ⑤ 우리 별 — 이름·견종을 다 받았을 때 바로 저장(여기서 닫아도 남게)
     var sc = SCENES[i], my = ++seq;
     if (sc.photo && breedBack()) { sc.main = ['우리 강아지가', '아지트에 살아요']; sc.tail = '산책하면 집이 채워져요'; }   // 사진 그리기가 꺼져 있을 때는 사진 약속을 안 함
@@ -1007,8 +1013,8 @@
       o.classList.add('out'); setTimeout(function () { o.remove(); }, 800);
     });
     if (az) stopAzit();
-    if (DAY && !sc.azit) { if (i && FirstDay.sky) FirstDay.drop(); var bAt = i ? (FirstDay.sky && !window.__landed ? 2.2 : 0.2) : FirstDay.sky ? Math.max(0.2, (FirstDay.landAt - 300 - (startAt ? 0 : FirstDay.heroAt)) / 1000) : 2.2; if (sc.photo && !breedBack()) { balloonHide(); exShow(bAt); } else { var had = !!exEl; exHide(); shLoad();
-      if (sc.input && quiet()) balloonHide(); else balloonShow(had ? Math.max(bAt, 0.4) : sc.stand && quiet() ? 0.6 : bAt, null, !!sc.stand && quiet());   // 12/24 이름·견종 장면은 길만 — 풍선은 '반가워요'에서 그림자 룰렛 뒤에
+    if (DAY && !sc.azit) { if (i && FirstDay.sky) FirstDay.drop(); var bAt = i ? (FirstDay.sky && !window.__landed ? 2.2 : 0.2) : FirstDay.sky ? Math.max(0.2, (FirstDay.landAt - 300 - (startAt ? 0 : FirstDay.heroAt)) / 1000) : 2.2; if (sc.photo && !breedBack()) { balloonHide(); exShow(bAt); } else { var had = !!exEl; exHide();
+      if (sc.input && quiet()) balloonHide(); else balloonShow(had ? Math.max(bAt, 0.4) : sc.stand && quiet() ? 0.6 : bAt, null, false);   // 12/24 이름·견종 장면은 길만 — 풍선은 '반가워요'에서 그림자 룰렛 뒤에
     } } else exHide();   // 낮 — 길이 다 만들어지면 풍선 강아지가 길 위에, 아지트 전까지 그대로
     if (bdog && bdog._stop) bdog._stop();
     if (bdog && !(SCENES[i] && SCENES[i].input === 'breed') && !(DAY && !sc.azit) && !(HOME_B && sc.azit)) balloonHide();   // 견종 장면을 떠나면 풍선 강아지는 걷힘
@@ -1137,7 +1143,9 @@
     else if (e.key === 'ArrowLeft' && st.cur > 0) { st.auto = false; show(st.cur - 1); }
   });
   // 건너뛰기 — [아지트] 첫 만남 카드(이름·견종을 거기서 적음 — 사진으로 그리기도 거기)
-  $('skip').addEventListener('click', function (e) { e.stopPropagation(); track('skip'); location.replace(saved || REPLAY ? 'azit.html' : 'azit.html?first=1'); });
+  $('skip').addEventListener('click', function (e) { e.stopPropagation(); track('skip');
+    if (DAY && !REPLAY) { if (!seq) next(); else show(st.cur + 1); return; }   // 12/24 다른 카드로 보내지 않고 다음 장면으로(입구 하나)
+    location.replace(saved || REPLAY ? 'azit.html' : 'azit.html?first=1'); });
 
 
   // ── 3D가 실리기 전(또는 못 그릴 때) 까는 2D 밤하늘 — 같은 색·같은 빛망울 느낌. star면 새 별(흰빛)도 ──

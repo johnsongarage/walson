@@ -100,6 +100,10 @@
 
   window.WalsonStore = {
     KEYS: K,
+    // 핀·자리가 어디 있는지 말하는 꼬리(12/25 가르시아 "핀 꽂을 때 '이 휴대폰에만' 안내 고쳐줘") — 핀·걸은 길 이어 보기(loc-sync.js)를 켠 사람은
+    //   서버에도 있으니 '이 휴대폰에만'이 틀린 말이라 '나만 봐요'로. 안 켰으면 예전 그대로
+    locShared: function () { var s = object('walson_loc_sync'); return !!(s && s.on); },
+    locTail: function (tail) { return this.locShared() ? '나만 봐요' : '이 휴대폰에만' + (tail || ''); },
     lastError: function () { return lastError; },
     get: get, set: set, remove: remove, json: json, setJSON: setJSON, list: list, object: object, flag: flag, setFlag: setFlag,
     // 산책 기록

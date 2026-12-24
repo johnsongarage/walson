@@ -959,6 +959,20 @@
   .giftcard .gc-s { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink-soft); word-break: keep-all; text-wrap: pretty; }
   .giftcard .ic-btns .pbtn { min-height: 48px; font-size: 16px; }
   .giftcard .ic-btns .main { flex: 3 1 60%; }
+  /* 스케치 강아지(12/24) — 방 왼쪽 아래 [사진으로 완성하기]와 카드. 다 그리면 우리 개 스케치에 아래부터 색이 칠해짐 */
+  .skbtn { position: absolute; z-index: 3; left: 12px; bottom: 12px; height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--hl); color: var(--hl-ink); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; box-shadow: 0 3px 12px rgba(var(--shadow-rgb), .18); }
+  .skbtn[hidden], .stage.full .skbtn, .stage.edit .skbtn { display: none; }
+  .skbtn:active { transform: scale(.97); } .skbtn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .skbtn:not([hidden]) ~ .cafebtn, .skbtn:not([hidden]) ~ .signbtn { bottom: 66px; }
+  .giftcard .sk-pic { position: relative; height: 172px; margin: 6px 0 10px; }
+  .giftcard .sk-pic img { position: absolute; left: 50%; bottom: 0; height: 100%; max-width: 86%; object-fit: contain; object-position: 50% 100%; transform: translateX(-50%); }
+  .giftcard .sk-pic .ph { height: 84%; bottom: 8%; max-width: 70%; border: 6px solid #fff; border-radius: 4px; object-fit: cover; box-shadow: 0 3px 12px rgba(var(--shadow-rgb), .3); transform: translateX(-50%) rotate(-3deg); }
+  .giftcard .sk-pic .fade { animation: skFade .4s ease both; } .giftcard .sk-pic .gone { animation: skFade .4s ease reverse both; }
+  .giftcard .sk-pic .paint { animation: skPaint 1.7s ease-in-out .7s both; }
+  @keyframes skFade { from { opacity: 0; } } @keyframes skPaint { from { clip-path: inset(100% -20% 0 -20%); } to { clip-path: inset(-5% -20% 0 -20%); } }
+  .giftcard .sk-bar { height: 8px; margin: 12px 0 2px; border-radius: 4px; background: var(--accent-tint); overflow: hidden; } .giftcard .sk-bar i { display: block; width: 0; height: 100%; background: var(--hl); transition: width 1s linear; }
+  .giftcard .sk-note { margin: 10px 0 0; font-size: 14px; line-height: 1.5; color: var(--ink-soft); } .giftcard .sk-note a { color: inherit; display: inline-block; padding: 8px 2px; }
+  @media (prefers-reduced-motion: reduce) { .giftcard .sk-pic img { animation: none !important; } }
   /* 처음 온 사람 첫 만남 카드(11/27) — 방 바로 아래, 색은 화면 색 변수로 */
   .firstcard { margin: 10px 0 4px; padding: 14px 14px 10px; background: var(--panel); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
   .firstcard[hidden], .firstcard [hidden] { display: none; }
@@ -1079,7 +1093,7 @@
   .wl-house { flex: none; border: 0; background: none; padding: 10px 0 10px 8px; font: inherit; font-size: 14px; color: var(--ink-soft); cursor: pointer; }
 
 </style>
-<script src="store.js?v=6"></script>
+<script src="store.js?v=7"></script>
 <link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=48"></script>
 <script src="site-config.js?v=25"></script>
 <script src="inapp.js?v=8"></script>
@@ -1141,6 +1155,7 @@
       </div>
       <div class="closed" id="closed" hidden></div>
       <div class="dogfaces" id="dogfaces" role="group" aria-label="움직일 강아지" hidden></div>
+      <button type="button" class="skbtn" id="skbtn" hidden>사진으로 완성하기</button>
       <button type="button" class="giftbtn" id="giftbtn" hidden></button>
       <button type="button" class="askbtn" id="askbtn" hidden>신청한 그림에 답이 왔어요 ›</button>
       <button type="button" class="signbtn" id="signbtn" hidden></button>
@@ -1190,6 +1205,16 @@
         <a class="fc-role" id="fc-role" href="role-photo.html" hidden data-drawer="role-photo">우리 개한테 역할 입혀 보기 ›</a>
         <button type="button" class="fc-skip" id="fc-skip2">방 먼저 둘러볼게요</button>
       </div>
+    </div>
+    <!-- 스케치 강아지 완성하기(12/24) — 아래 skOpen -->
+    <div class="itemcard giftcard" id="skcard" role="dialog" aria-labelledby="sk-t" hidden>
+      <button type="button" class="ic-close" id="sk-x" aria-label="닫기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+      <div class="sk-pic" id="sk-pic" aria-hidden="true"></div>
+      <div role="status"><p class="gc-t" id="sk-t"></p><p class="gc-s" id="sk-s"></p></div>
+      <div class="sk-bar" id="sk-bar" hidden><i></i></div>
+      <div class="ic-btns"><button type="button" class="pbtn main" id="sk-go"></button><button type="button" class="pbtn" id="sk-no"></button></div>
+      <p class="sk-note" id="sk-note">그림은 구글 Gemini가 그려요 · <a href="privacy.html#art">자세히</a></p>
+      <input type="file" id="sk-file" accept="image/*" hidden>
     </div>
     <!-- 첫 산책 선물(12/22) — 아래 giftCard -->
     <div class="itemcard giftcard" id="giftcard" role="dialog" aria-labelledby="gc-t" hidden>
@@ -1364,17 +1389,17 @@
 <script src="showrooms-data.js?v=15"></script>
 <script src="ride-data.js?v=1"></script>
 <script src="dog-anchor-data.js?v=13"></script>
-<script src="dog-anchor.js?v=4"></script>
+<script src="dog-anchor.js?v=5"></script>
 <script src="item-scale-data.js?v=2"></script>
 <script src="soft-small-data.js?v=2"></script>
 <script src="kit-bake-data.js?v=1"></script>
 <script src="shop-data.js?v=3"></script>
-<script src="azit-room.js?v=130"></script>
-<script src="walk-gift.js?v=22"></script>
+<script src="azit-room.js?v=131"></script>
+<script src="walk-gift.js?v=23"></script>
 <script src="azit-movein.js?v=3"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
-<script src="dog-art.js?v=42"></script>
+<script src="dog-art.js?v=43"></script>
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="ear-greet.js?v=2"></script>
@@ -1382,7 +1407,7 @@
 <script>/* 멍카페 파일은 가게(?shop=cafe)·가게 꾸미기일 때만 받는다(12/13 — 아지트완 따로, cafe-shop.js) */if (/[?&]shop=cafe\b/.test(location.search)) document.write(['cafe-talk.js?v=5', 'cafe-intro.js?v=12', 'cafe-sound.js?v=9', 'cafe-clear.js?v=3', 'cafe-review.js?v=9', 'cafe-regular.js?v=7', 'cafe-shop.js?v=29'].map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));</script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
-<script src="dog-show.js?v=16"></script>
+<script src="dog-show.js?v=17"></script>
 <script src="device.js?v=1"></script>
 <script src="save-image.js?v=6"></script>
 <script src="canvas-view.js?v=1"></script>
@@ -3413,7 +3438,9 @@
   // 사진 강아지와 같은 길로(MOTION_MAP_NEW 차례 · 서기 칸 = 기본 키 WALK_H배 · 걷기 한 장 통통 걸음 hop) · 꼬리콥터 = 9컷 한 장씩(SOFT_COP — 꼬리만 세운 판이라 프로펠러는 앱이).
   // SOFT_PH = 컷 높이(점) [서기, 조르기, 놀자, 배, 킁킁, 으르렁, 잠, 엎드림(12/10 — 소파·침대에서)] — 컷을 다시 자르면 고친다. (꼬리콥터 9컷은 SOFT_COP)
   var SOFT_PH = { beagle: [415,437,415,393,365,388,238,391,400], bedlington: [439,436,407,351,319,366,249,388,410], bichon: [422,475,370,430,351,385,251,397,401], chihuahua: [494,506,399,471,370,450,308,452,480], corgi: [503,566,472,498,315,475,291,486,472], dachs: [433,547,438,448,301,411,245,418,409], frenchie: [566,620,459,555,365,556,364,514,555], golden: [498,528,478,483,452,456,297,440,496], husky: [538,565,474,490,348,478,319,466,492], jindo: [552,576,487,490,496,476,301,489,510], maltese: [560,599,530,388,512,532,365,503,545], pom: [531,545,487,514,488,478,347,462,507], poodle: [260,285,232,237,221,228,150,230,245], schnauzer: [538,569,462,474,456,478,314,484,505], shiba: [551,572,469,480,486,486,288,475,523], spitz: [534,555,480,529,475,484,310,465,494], sheltie: [548,582,540,484,397,469,304,447,496], greyhound: [566,558,531,443,407,499,280,474,519], shihtzu: [411,435,393,361,377,380,247,387,388], minpin: [631,625,480,477,393,609,405,529,594], yorkie: [538,565,451,513,420,445,342,446,516], cocker: [504,552,469,380,424,454,303,465,488], bordercollie: [532,550,500,481,333,476,331,469,510], chihuahua_long: [474,518,410,524,389,443,311,418,470], maltipoo: [544,566,466,519,449,502,332,476,530], balloon: [557,582,459,489,411,490,338,475,530] };
-  ['pink', 'sky', 'yellow', 'mint', 'lavender'].forEach(function (c) { SOFT_PH['balloon_' + c] = SOFT_PH.balloon; });   // 12/15 풍선 강아지 털 색(같은 컷을 칠한 그림)   // 12/15 풍선 강아지(꼬리콥터 판 없음 — 한 장으로 남)   // 12/11 보더콜리도 새 판(앉은·pose9·copter)으로 — 옛 3×3 판(SOFT_BC)은 SOFT_PH에 없을 때만   // 12/11 코카 — 앉은 그림 = 예전 한 장(icons/soft/new/dog_cocker → dex)   // 12/10 셸티·그레이하운드 — 성견 비율 판(꼬리콥터 판은 12/10 그레이하운드 · 12/11 셸티)
+  ['pink', 'sky', 'yellow', 'mint', 'lavender'].forEach(function (c) { SOFT_PH['balloon_' + c] = SOFT_PH.balloon; });
+  Object.keys(SOFT_PH).forEach(function (b) { if (AZ.byId(AZ.DOGS, 'sketch_' + b)) SOFT_PH['sketch_' + b] = SOFT_PH[b]; });   // 12/24 스케치 강아지(견종 컷을 선만 남긴 그림 — 컷 크기는 견종과 같음)
+    // 12/15 풍선 강아지 털 색(같은 컷을 칠한 그림)   // 12/15 풍선 강아지(꼬리콥터 판 없음 — 한 장으로 남)   // 12/11 보더콜리도 새 판(앉은·pose9·copter)으로 — 옛 3×3 판(SOFT_BC)은 SOFT_PH에 없을 때만   // 12/11 코카 — 앉은 그림 = 예전 한 장(icons/soft/new/dog_cocker → dex)   // 12/10 셸티·그레이하운드 — 성견 비율 판(꼬리콥터 판은 12/10 그레이하운드 · 12/11 셸티)
   // 12/11 시바 새 판 — 서기 칸은 꼬리콥터 살랑 칸(몸 자세 판 서기는 머리가 작아서, _dev/softcartoon-cut.py STAND_FROM_COPTER) · SOFT_PH는 몸 자세 판 값
   // 12/11 푸들·비숑·슈나우저 서기 칸만 앉은 그림 비율로 다시 받아 바꿈(sian-ref/softcartoon/<견종>_stand_v2) — 서기는 늘 WALK_H배로 그려서 SOFT_PH는 옛 판 값 그대로(나머지 칸 비율용)
   var SOFT_PN = ['stand', 'beg', 'bow', 'belly', 'sniff', 'growl', 'sleep', 'lie', 'poop'], SOFT_PCUT = { o_poop: 'poop', o_lie: 'lie', o_walk: 'stand', o_walk2: 'stand', o_happy: 'beg', w1: 'bow', w2: 'belly', w3: 'sniff', o_sniff: 'sniff', r_proud: 'beg', r_oops: 'growl', r_tired: 'sleep' };   // o_sniff — 밥·물 먹기(12/10)
@@ -3461,7 +3488,7 @@
   }
   function dogsRest() {   // 방이 뜬 뒤 나머지 견종을 둘씩 천천히(꾸미기 칸·친구 방·집 구경에서 바로 보이게)
     if (SHOP && !HE) return;   // 12/13 멍카페 — 손님 견종은 가게가 필요할 때(cafe-shop.js shWant)
-    var q = AZ.DOGS.map(function (d) { return d.id; }).concat(Object.keys(SOFT_PH), SOFT_ONE).filter(function (id, k, a) { return a.indexOf(id) === k && !dogP[id]; }), run = 0;
+    var q = AZ.DOGS.map(function (d) { return d.id; }).concat(Object.keys(SOFT_PH), SOFT_ONE).filter(function (id, k, a) { return a.indexOf(id) === k && !dogP[id] && !/^sketch_/.test(id); }), run = 0;   // 스케치 25장은 미리 안 받음(쓰는 것만)
     (function next() { while (run < 2 && q.length) { run++; softDog(q.shift()).then(function () { run--; setTimeout(next, 40); }); } })();
   }
 
@@ -3627,6 +3654,7 @@
     poodle: [1.011, 0.984, 0.993, 1.002, 0.998, 1.0], jindo: [1.009, 1.0, 1.007, 1.0, 0.995, 0.988],
     corgi: [1.009, 0.996, 1.015, 1.0, 0.989, 1.0], bichon: [1.005, 0.98, 0.992, 1.002, 0.998, 1.0], shihtzu: [1.005, 0.993, 1.014, 1.0, 0.99, 0.998],
     cocker: [1.005, 0.998, 1.002, 1.0, 0.993, 0.985], maltese: [1.012, 0.998, 1.016, 0.998, 0.988, 1.0] };   // 시바 9컷(3×3) 두 판은 사이 컷이 고르지 않아 6컷으로(12/11 가르시아 "6컷이 나아")
+  Object.keys(WALK6).forEach(function (b) { WALK6['sketch_' + b] = WALK6[b]; });
   function walk6(dogId) { return WALK6_ON && !!WALK6[dogId] && !!JOB_CUTS[dogId] && !!JOB_CUTS[dogId].k0; }   // 걷기 두 장(o_walk ↔ o_walk2 — 다리만 바꾼 그림, _dev/job-walk2.py)을 번갈아 보이는 초(12/05 가르시아 "2개로 지그재그")
   function jobLoad(id) {
     if (jobGot[id] || !JOB_CUTS[id]) return; jobGot[id] = 1;
@@ -4169,7 +4197,7 @@
         k = { kid: o.id, i: c.i, j: c.j, ti: c.i, tj: c.j, flip: n % 2 === 0, frame: 0, phase: 1 + n, rest: 3 + n * 3, tapN: 0, tapT: 0 };
       }
       k.name = String(o.name).slice(0, 12); k.prof = o;
-      var st = kidSt(o.id); if (!st.dog) st.dog = AZ.starter() && 'balloon' || AZ.dogFromBreed(o.breed) || AZ.guessDog(o.size, null);   // 적은 견종 > 크기로 어림
+      var st = kidSt(o.id); if (!st.dog) st.dog = AZ.starter() && (/^sketch_/.test(AZ.starter()) ? AZ.sketchOf(o.breed) : 'balloon') || AZ.dogFromBreed(o.breed) || AZ.guessDog(o.size, null);   // 적은 견종 > 크기로 어림
       kidArt(k);
       return k;
     });
@@ -4391,7 +4419,7 @@
   // 그림 서버가 준비돼야(ping에 'char') 보인다 — 아니면 예전처럼 워킹패스 사진 도트.
   var artOK = false, artMaker = null, qKinds = [], artPing = null;
   window.__walsonAzitLive = true;   // 맡겨 둔 캐릭터가 도착하면 dog-art.js가 저장소에 바로 쓰지 않고 이 화면이 방에 들인다(queueWatch)
-  if (window.WalsonDogArt && !HE) WalsonDogArt.ping().then(function (r) { artPing = r; artOK = !!(r && r.char); qKinds = (r && r.qkinds) || []; if (artOK) { try { dogPicker(); } catch (e) { /* 아직 화면 전 */ } }
+  if (window.WalsonDogArt && !HE) WalsonDogArt.ping().then(function (r) { artPing = r; artOK = !!(r && r.char); qKinds = (r && r.qkinds) || []; if (artOK) { try { dogPicker(); skBtn(); } catch (e) { /* 아직 화면 전 */ } }
     if (state.dogAuto && (profile || {}).starter) { var sd = AZ.myDog(state, null); if (sd !== state.dog) { state.dog = sd; save(); refreshModel(); ui(); } } });   // 12/23 운영자가 사진 그리기를 켜고 끄면 풍선 ↔ 견종
   function applyArt(c, persist, fx) {
     if (!c) return;
@@ -4725,6 +4753,7 @@
     slot.className = 'azset-slot'; adm.id = 'azset-body';
     ['fr-hint', 'acts', 'gb-fold', 'fc-box'].forEach(function (id) { var n = $(id); if (n) slot.appendChild(n); });
     if (!window.WalsonQuickSet || !btn) { document.body.appendChild(adm); adm.hidden = true; return; }
+    if (HE || SHOP) { slot.hidden = adm.hidden = true; document.body.appendChild(slot); document.body.appendChild(adm); }   // 12/25 멍카페·편집 화면의 톱니 판엔 이 칸들을 안 붙여서 문서에서 사라졌고(#gb-more 없음), 방 화면이 멈춰 멍카페가 안 열렸다
     WalsonQuickSet.attach(btn, { side: 'below', app: !HE && !SHOP, tab: dr ? '아지트' : '', slot: slot, extra: adm, onPalette: function () { staticDirty = true; kick(); } });
   })();
   // 화면 표시 판(12/1 가르시아 "아지트를 구성하는 기능들 온오프 할 수 있게 화면 하나") — 내 방 위에 뜨는 것 켜고 끄기, 이 휴대폰에만.
@@ -4789,9 +4818,17 @@
   function fitPan() { panAt = performance.now(); if (!fitZc || !zc) { fit(true); return; } zcClamp(); placeVisit(); }
   // 12/20 밤 점검: 첫 만남 카드(이름·견종 → 산책 가자)는 키운 방(tall) 아래 한 줄 자리(70px)에 들어가 잘렸다 — 입력칸이 방 밑에,
   //   [우리 개 만나기]가 탭 막대 밑에 깔려 이름을 못 넣었음. 카드가 보이는 동안은 카드 높이만큼(화면의 60%까지) 아래를 비워 두고 방을 줄인다
+  // 12/25 가르시아 "아지트가 깜박거려 아직도 문제가 있어" — 휴대폰 주소창이 접히고 펴질 때마다 보이는 높이가 달라져 방 칸 크기를 바꾸고 방 그림을 통째로 새로 만들었다
+  //   → 방 칸 높이는 주소창이 펴져 있을 때 높이(100svh — 주소창이 움직여도 그대로)로 정함. 모르는 옛 브라우저·PC는 예전처럼 보이는 높이
+  var svhEl = null;
+  function viewH() {
+    if (!TOUCH) return window.innerHeight;
+    if (!svhEl) { svhEl = document.createElement('div'); svhEl.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none'; document.body.appendChild(svhEl); }
+    var h = svhEl.offsetHeight; return h > 200 ? Math.min(h, window.innerHeight) : window.innerHeight;
+  }
   function sheetNeed() {
     var wl = $('walkline') && !$('walkline').hidden, fc = $('firstcard'), base = wl ? 70 : SHEET_MIN;
-    if (fc && !fc.hidden && fc.offsetHeight) return Math.max(base, Math.min(fc.offsetHeight + 20 + (wl ? 68 : 0), Math.round(window.innerHeight * 0.6)));
+    if (fc && !fc.hidden && fc.offsetHeight) return Math.max(base, Math.min(fc.offsetHeight + 20 + (wl ? 68 : 0), Math.round(viewH() * 0.6)));
     return base;
   }
   function fit(panOnly) {
@@ -4859,7 +4896,7 @@
       tall = !SHOP && !HE && (!$('mine-box').hidden || !$('show-bar').hidden);
       if (tall) {
         var tbEl = document.querySelector('.tabbar-wrap') || document.querySelector('.tabbar'), shEl = document.querySelector('.shell');
-        var hA = Math.floor(window.innerHeight - (shEl.getBoundingClientRect().top + window.scrollY) - (tbEl ? tbEl.getBoundingClientRect().height : 58) - 16)
+        var hA = Math.floor(viewH() - (shEl.getBoundingClientRect().top + window.scrollY) - (tbEl ? tbEl.getBoundingClientRect().height : 58) - 16)
           - $('stage').offsetTop - 22 - sheetNeed();   // 12/09 내 방은 아래 판 대신 산책 한 줄
         var needH = RY1 - TALL_Y0, Kc = kCss || z / dpr;
         if (hA < 160) tall = false;
@@ -6011,7 +6048,7 @@
     // 12/08 가르시아 "동작생성이 된 견종만 … 선택영역에서 따로 그룹으로" — 카툰 시험에선 움직이는 강아지 · 카툰 견종 · 아직 도트 셋으로 묶음.
     // 예전 아지트는 묶지 않고 그대로(허스키는 카툰 그림만 있어 빼 둠)
     var curDog = kst ? kst.dog : state.dog;
-    var list = AZ.DOGS.filter(function (d) { return AZ.liveDog(d.id) === d.id; });   // 12/11 도트만 있던 니트·옷 입은 견종 일곱은 고르는 칸에서 뺌(원래 견종으로 읽음)   // 12/09 옷 입은 견종 일곱은 서랍 — 지금 고른 것만 남김
+    var list = AZ.DOGS.filter(function (d) { return AZ.liveDog(d.id) === d.id && !/^sketch_/.test(d.id); });   // 12/11 도트만 있던 니트·옷 입은 견종 일곱은 고르는 칸에서 뺌(원래 견종으로 읽음)   // 12/09 옷 입은 견종 일곱은 서랍 — 지금 고른 것만 남김
     if (SOFT) {
       var grp = function (d) { return JOB_SRC[d.id] ? 0 : SOFT_ONE.indexOf(d.id) >= 0 ? 1 : 2; };
       list = list.slice().sort(function (x, y) { var g = grp(x) - grp(y); return g || (grp(x) === 1 ? SOFT_ONE.indexOf(x.id) - SOFT_ONE.indexOf(y.id) : 0); });
@@ -6060,12 +6097,13 @@
     var curDog = artNow ? null : (kst ? kst.dog : (usingPhoto() ? null : state.dog));
     var prof = (kst ? kk.prof : profile) || {};
     var hasBreed = !!AZ.dogFromBreed(prof.breed || ''), breedDog = AZ.dogFromBreed(prof.breed || '') || null;
-    var isBal = function (id) { return /^balloon/.test(id || ''); };
+    var isBal = function (id) { return /^balloon/.test(id || ''); }, isSk = function (id) { return /^sketch_/.test(id || ''); };
+    var skDog = !isSk(AZ.starter()) ? '' : kst ? AZ.sketchOf(prof.breed) : AZ.starter();   // 12/24 새로 시작한 사람 — 처음 받은 스케치로 언제든 되돌릴 수 있게
     // 12/24 가르시아 "초기엔 개 선택 열어 두는 게 어떠냐, 너무 아쉬운데 기존 에셋 개들" → "꾸미기에 모두 고를 수 있게 열어줘" — 시작은 그대로 풍선, 여기서 직접 고르는 것만 엶(12/23 '견종 강아지 안 보임' 번복).
     //   옷 입은 그림·파란 니트(fur 없음)는 빼고, 적은 견종이 맨 앞. 나중에 닫아도 고른 강아지는 남음(state.dogAuto false · '쓰던 강아지' 칸)
     var breeds = AZ.DOGS.filter(function (d) { return d.fur; }).map(function (d) { return d.id; }).filter(function (id) { return id !== breedDog; });
     var lastDog = kst ? kst.dog : state.dog;   // 그림을 쓰는 동안에도 고르기 전 강아지는 남아 있다(단짝 휴대폰용 닮은 강아지)
-    var kept = lastDog && lastDog !== breedDog && breeds.indexOf(lastDog) < 0 && !isBal(lastDog) && !(!kst && state.dogAuto && !breedDog) ? lastDog : null;
+    var kept = lastDog && lastDog !== breedDog && breeds.indexOf(lastDog) < 0 && !isBal(lastDog) && !isSk(lastDog) && !(!kst && state.dogAuto && !breedDog) ? lastDog : null;
     function leave(next) {
       if (!kept || next === kept || curDog !== kept) return true;
       var d = AZ.byId(AZ.DOGS, kept);
@@ -6075,7 +6113,7 @@
       if (id === curDog) return;
       if (!leave(id)) return;
       if (kst) { kst.dog = id; kst.art = false; save(); refreshModel(); ui(); return; }
-      pickSeq++; state.dog = id; state.dogAuto = false; state.dogPhoto = false; photoMsg = ''; save(); refreshModel(); ui();
+      pickSeq++; state.dog = id; state.dogAuto = isSk(id); state.dogPhoto = false; photoMsg = ''; save(); refreshModel(); ui();
     }
     function pickArt(c) {
       if (c.px === artNow) return;
@@ -6128,6 +6166,7 @@
       b.addEventListener('click', function () { pickDog(id); });
       t.appendChild(b);
     }
+    if (skDog) card(skDog);
     if (breedDog) card(breedDog);
     if (kept) card(kept, '쓰던 강아지');
     var balNow = isBal(curDog) ? curDog : 'balloon';
@@ -6233,6 +6272,7 @@
   function giftWalked() { try { return !(WalsonStore.sampleOn && WalsonStore.sampleOn()) && (WalsonStore.walks() || []).length > 0; } catch (e) { return false; } }
   function giftClose() { clearInterval(gcTimer); gcMode = ''; $('giftcard').hidden = true; }
   function giftCard(mode) {
+    if (mode === 'photo' && skCan()) { skOpen(); return; }   // 스케치 강아지면 완성하기 카드로
     var D = window.WalsonDogArt, art = D && D.load(), m = D && D.motion(), photo = mode === 'photo', xmas = mode === 'xmas'; if (!art && !photo && !xmas) return;
     var nm = myName || '우리 개', nmi = myName && batchim(myName) ? myName + '이' : nm, g1 = myName ? nmi + '가' : '우리 개가', RM = matchMedia('(prefers-reduced-motion: reduce)').matches, n = 0;
     hideCard(); clearInterval(gcTimer); gcMode = mode;
@@ -6306,6 +6346,64 @@
     var D = window.WalsonDogArt;
     return !!(D && artOK) && !D.load() && !(state.photoDog && state.photoDog.art) && !D.pending().char && D.triesLeft() > 0 && !((artPing && artPing.off) || []).some(function (x) { return x === 'char' || x === 'all'; });
   }
+  // ── 스케치 강아지 완성하기(12/24 가르시아 "속도감있게 둘러보는게 맞을것같기도해" → "스케치로 앱에 넣어") ──
+  // 이름만 적고 들어온 방에서 [사진으로 완성하기] → 카드에서 사진 고르기 → 그리는 동안 카드를 닫고 방을 둘러봐도 됨 → 다 되면 스케치에 색이 칠해지고 방 강아지가 바뀜.
+  // 그림은 받자마자 저장(applyArt). 버튼은 내 방이고 우리 개가 스케치이고 지금 그릴 수 있을 때만(photoCan) — 다 찬 날·꺼진 때·이미 그린 사람에겐 안 보임
+  var skSt = '', skPhoto = null, skErr = null, skArt = null, skT = 0, skTimer = 0;
+  function skIs() { return /^sketch_/.test(state.dog || '') && !usingPhoto(); }
+  function skCan() { return !HE && !SHOP && skIs() && photoCan(); }
+  function skNm(a, b) { var n = myName || '우리 개'; return n + (batchim(n) ? a : b); }
+  function skBtn() {
+    var b = $('skbtn'); if (!b) return;
+    b.textContent = skSt === 'draw' ? '그리는 중…' : skSt === 'done' ? '다 그렸어요 · 보기' : skSt === 'fail' ? '다시 해 보기' : '사진으로 완성하기';
+    b.hidden = view !== -1 || !!HE || !!SHOP || !!window.__azitTourEv || !(skSt || skCan());
+  }
+  function skClose() { $('skcard').hidden = true; if (skSt === 'done') { skSt = ''; skPhoto = skArt = null; } skBtn(); }
+  function skImg(src, cls) { var im = document.createElement('img'); im.alt = ''; if (cls) im.className = cls; im.src = src; $('sk-pic').appendChild(im); return im; }
+  function skOpen() {
+    var D = window.WalsonDogArt, go = $('sk-go'), no = $('sk-no'), w = (skErr && skErr.why) || '', X; if (!D) return;
+    hideCard(); try { localStorage.setItem('walson_photo_ask', '1'); } catch (e) { /* 다음에 또 */ }
+    clearInterval(skTimer); $('sk-pic').innerHTML = ''; $('sk-bar').hidden = skSt !== 'draw'; $('sk-note').hidden = skSt === 'draw' || skSt === 'done';
+    if (skSt === 'draw') {
+      X = [skNm('이를', '를') + ' 그리고 있어요', '보통 20~40초 걸려요. 닫고 방을 둘러봐도 되는데, 다 그릴 때까지 아지트에 있어 주세요.', '방 둘러보기', ''];
+      if (skPhoto) skImg(skPhoto.url, 'ph');
+      var bar = $('sk-bar').firstElementChild, f = function () { bar.style.width = Math.round(96 * (1 - Math.exp(-(Date.now() - skT) / 18000))) + '%'; }; f(); skTimer = setInterval(f, 1000);
+    } else if (skSt === 'done') {
+      X = ['진짜 ' + skNm('이가', '가') + ' 왔어요!', '이제 방에서 같이 지내고, 산책도 같이 가요.', '방에서 만나기', ''];
+      var st0 = skImg(AZ.dogSrc(skArt.from), 'gone');
+      D.sketchImg(skArt.hi).catch(function () { return ''; }).then(function (s) { if (!st0.isConnected) return; if (s) skImg(s, 'fade'); skImg(skArt.hi, 'paint'); });
+    } else if (skSt === 'fail') {
+      var again = !/^(noimage|cut|bad|img|dog)$/.test(w), stop = /^(day|month|ipday|tries|limit|paused|old|full)$/.test(w);
+      X = [stop ? '지금은 그릴 수 없어요' : again ? '그림을 받아 오지 못했어요' : '이 사진으로는 어려웠어요', w === 'day' ? '오늘은 그림이 다 찼어요. 내일 다시 해 주세요.' : w === 'month' ? '이번 달은 그림이 다 찼어요. 다음 달 1일에 다시 열려요.' : D.errText(skErr), stop ? '알겠어요' : again && skPhoto ? '다시 해 보기' : '다른 사진 고르기', stop ? '' : '나중에'];
+      if (skPhoto && !stop) skImg(skPhoto.url, 'ph'); else skImg(AZ.dogSrc(state.dog));
+    } else {
+      X = [skNm('이는', '는') + ' 아직 스케치예요', '사진 한 장이면 색이 칠해져요. 얼굴이 잘 보이는 사진이 좋아요.', '사진 고르기', '나중에']; skImg(AZ.dogSrc(state.dog));
+    }
+    $('sk-t').textContent = X[0]; $('sk-s').textContent = X[1]; go.textContent = X[2]; no.textContent = X[3]; no.hidden = !X[3];
+    go.onclick = function () {
+      if (skSt === 'draw') skClose();
+      else if (skSt === 'done') { skClose(); sayFor(host, '나 닮았어?', 3); }
+      else if (skSt === 'fail' && stop) { skSt = ''; skErr = null; skClose(); }
+      else if (skSt === 'fail' && again && skPhoto) skDraw();
+      else $('sk-file').click();   // 누른 그 자리에서 불러야 휴대폰이 사진첩을 연다
+    };
+    no.onclick = $('sk-x').onclick = function () { if (skSt === 'fail') { skSt = ''; skErr = null; } skClose(); };
+    $('skcard').hidden = false; skBtn();
+  }
+  function skDraw() {
+    var from = state.dog; skSt = 'draw'; skErr = null; skT = Date.now(); skOpen();
+    WalsonDogArt.drawKeep(skPhoto, { breed: artBreed() === '스케치 강아지' ? '' : artBreed() }).then(function (c) {
+      skArt = { hi: c.hi, from: from }; skSt = 'done'; applyArt(c, true, true); skShow();
+    }, function (e) { skErr = e || {}; skSt = 'fail'; skShow(); });
+  }
+  function skShow() {   // 끝났을 때 — 다른 창(이사 상자·꾸미기)을 보는 중이면 버튼만 바꾸고, 아니면 카드를 연다
+    if (!$('skcard').hidden || !(editMode || full || view !== -1 || document.querySelector('.itemcard:not([hidden]), .mi-back, .wg-rv, .wg-back, .tr-endbg, .azset:not([hidden])'))) skOpen(); else { skBtn(); toast(skSt === 'done' ? '다 그렸어요 — 방에서 만나 보세요' : '그림을 못 그렸어요 — 방에서 다시 해 볼 수 있어요'); }
+  }
+  $('skbtn').addEventListener('click', skOpen);
+  $('sk-file').addEventListener('change', function () {
+    var f = this.files && this.files[0]; this.value = ''; if (!f || skSt === 'draw') return;
+    WalsonDogArt.photo(f).then(function (p) { skPhoto = p; skDraw(); }, function () { skPhoto = null; skErr = { why: 'img' }; skSt = 'fail'; skOpen(); });
+  });
   function photoAsk() {   // 사진을 권할 사람 — 첫 산책을 마쳤고, 아직 안 그렸고, 지금 바로 그릴 수 있고, 권한 적 없음
     var seen = true; try { seen = !!localStorage.getItem('walson_photo_ask'); } catch (e) { /* 적을 수 없으면 매번 뜨니 안 권함 */ }
     return !seen && giftWalked() && photoCan();
@@ -9457,7 +9555,7 @@
       && !!$('firstcard') && $('firstcard').hidden;
   }
   // 키 낮은 폰(화면 높이 720 아래 — 아이폰 SE 등)은 덜 당김(12/12 디자인 점검 — 1.5배면 바닥만 꽉 차고 벽·소품이 안 보임)
-  var ihC = innerHeight; addEventListener('resize', function () { ihC = innerHeight; });
+  var ihC = viewH(); addEventListener('resize', function () { ihC = viewH(); });
   function dogZ() { return ihC < 720 ? 1.2 : DOG_Z; }   // 12/20 렉 — 화면 높이는 바뀔 때만 읽음
   function rvTarget() { return RV === 'dog' ? dogZ() : RV === 'whole' ? Math.min(1, fitWhole * 0.98) : null; }
   function rvPt() { var d = ctlDog(), p = P(d.i, d.j); return { x: p.x, y: p.y - 18 }; }
@@ -12138,6 +12236,7 @@
   // 틀(.shell)을 화면 높이(탭 위까지)에 맞추고, 방 아래 것들을 판(#sheet)에 넣어 판 안에서만 스크롤. 판 위치(top)는 방 바로 아래 ↔ 맨 위(방을 덮음)
   var shellEl = document.querySelector('.shell'), sheetEl = $('sheet'), gripEl = $('sheet-grip'), sheetUp = false, sheetTop0 = 0;
   shellEl.classList.add('sheeted');
+  var tbFit = 0;   // 12/25 방 칸을 맞출 때 쓴 탭 막대 높이 — 막대가 늦게 붙으면(또는 산책 중 띠가 생기면) 바로 한 번 다시 맞춤(나중에 주소창이 움직일 때 줄어들지 않게)
   function tabBarH() { var t = document.querySelector('.tabbar-wrap') || document.querySelector('.tabbar'); return t ? t.getBoundingClientRect().height : 58; }
   function setSheet(up) {
     up = false;   // 12/11 끌어 올리기 뺌(손잡이 숨김) — 판은 늘 방 아래
@@ -12146,9 +12245,11 @@
   }
   function layoutSheet() {
     if ($('stage').classList.contains('full')) return;
+    var tb = tabBarH(); if (tb !== tbFit) { var first = !tbFit; tbFit = tb; if (!first || document.querySelector('.tabbar')) { fit(); kick(); } }
     var top = shellEl.getBoundingClientRect().top + window.scrollY;
     var h = Math.max(360, Math.floor(window.innerHeight - top - tabBarH() - 16));
     shellEl.style.height = h + 'px';
+    document.body.style.setProperty('padding-bottom', (tabBarH() + 16) + 'px', 'important');   // 12/25 탭 막대(tabbar.js) 여백이 이 계산보다 10 커서 화면이 늘 10픽셀 넘쳤고, 손이 스칠 때마다 밀리며 주소창이 움직였다
     sheetTop0 = $('stage').offsetTop + $('stage').offsetHeight + 2;
     setSheet(sheetUp);
   }
@@ -12158,6 +12259,7 @@
   if (window.ResizeObserver) { var fcRO = new ResizeObserver(function () { fit(); staticDirty = true; kick(); }); fcRO.observe($('firstcard')); }   // 12/20 밤 — 첫 만남 카드가 뜨고 바뀌고 닫힐 때 방 칸 다시
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutSheet);
   layoutSheet();
+  window.addEventListener('DOMContentLoaded', layoutSheet);
 
   // (예전 [방 꾸미기] 접는 칸의 연 상태 기억 walson_fold_azit-deco는 12/1 목차로 바꾸며 뺐다 — 이제 접지 않는 세 줄)
 
@@ -12365,7 +12467,12 @@
   }
   save();
 
-  window.addEventListener('resize', function () { $('tools').hidden = true; fit(); measureBubble(); staticDirty = true; kick(); });
+  window.addEventListener('resize', function () {
+    var was = [canvas.width, canvas.height, Z, OX, OY].join(), sd = staticDirty;
+    fit(); measureBubble();
+    if (!full && was === [canvas.width, canvas.height, Z, OX, OY].join()) { staticDirty = sd; return; }   // 12/25 주소창만 움직임 — 방 칸이 그대로면 다시 만들지 않음(깜박임)
+    $('tools').hidden = true; staticDirty = true; kick();
+  });
   // 전체 화면 켜고 끄기(11/27) — 방 칸을 화면 가득 + 브라우저 전체 화면(안 되는 브라우저는 화면 안에서만). Esc·버튼으로 나온다
   function setFull(on) {
     if (full === on) return;
@@ -13007,7 +13114,7 @@
   function giftBtn() {
     var b = $('giftbtn'), n = window.WalsonGift && !HE ? WalsonGift.pending() : 0;
     b.hidden = true; b.textContent = '선물 ' + n;   // 12/09 — 방 위 [선물 n] 대신 방 아래 한 줄 [열기](walkLine)
-    walkLine(n);
+    walkLine(n); skBtn();
     var cb = $('cafebtn'); if (cb) cb.hidden = view !== -1 || !!HE || !cafeSeen() || /[?&](first|tour|meme|play|house)=/.test(location.search);
     xrBtn();
   }
@@ -13059,7 +13166,7 @@
     };
     $('giftbtn').addEventListener('click', giftOpenNow);
     // 12/23 가르시아 "과일 바구니가 혼자 따로 놀고 있어" — 아지트에서 연 상자의 소품은 카드 말("꾸미기에 넣어 뒀어요")과 달리 방에 바로 그려졌다(다시 열 때만 stashNew를 거침) → 닫을 때 바로 넣어 둠
-    var giftStash = function () {
+    var giftStash = function (quiet) {
       if (!state.seen) return;
       var ids = AZ.ITEMS.filter(function (it) { return AZ.isGiftItem(it) && AZ.hasItem(it, prog) && state.seen.indexOf(it.id) < 0; }).map(function (it) { return it.id; });
       if (!ids.length) return;
@@ -13067,9 +13174,10 @@
       var put = stashNew(ids, true), had = newList(); save();
       if (!put.length) return;
       setNew(had.concat(put.filter(function (id) { return had.indexOf(id) < 0; })));
-      toast('[✎ 꾸미기]에서 방에 놓아요');
+      if (!quiet) toast('[✎ 꾸미기]에서 방에 놓아요');
     };
-    WalsonGift.onClose = function () { prog = AZ.progress(); giftStash(); refreshModel(); ui(); fillEdit(); giftBtn(); giftFx(); setTimeout(treatNow, 900); giftWatch(); };
+    WalsonGift.goEdit = function () { setTimeout(function () { if (view === -1 && !editMode) openEdit('item'); }, 60); };   // 12/24 모두 열기 끝 [꾸미러 가기] — 새 소품이 맨 앞
+    WalsonGift.onClose = function (toEdit) { prog = AZ.progress(); giftStash(toEdit === true); refreshModel(); ui(); fillEdit(); giftBtn(); giftFx(); setTimeout(treatNow, 900); giftWatch(); };
   }
   // 이사 상자·집들이 할 일(12/23 가르시아 "시안대로 앱에 넣어줘") — 창·셈은 azit-movein.js, 방에 놓기는 여기
   function miHold(id) {   // 받은 것으로 적고(새 소품 연출이 안 뜨게) 놓을 때까지 숨겨 둠
@@ -13112,7 +13220,7 @@
     },
     say: function (t) { if (view === -1) sayFor(host, t, 2.4); }, redraw: function () { giftBtn(); giftWatch(); },
     calm: function () { return view === -1 && playOnly() && !document.hidden; }, boxEnd: function () { var f = boxEnd; boxEnd = null; if (f) f(); },
-    goMove: function () { epSub.item = 'item'; openEdit('item'); }, goWall: function () { epSub.skin = 'wall'; openEdit('skin'); }, goDog: function () { epSub.dog = 'dog'; openEdit('dog'); }, goWalk: goWalk
+    goMove: function () { epSub.item = 'item'; openEdit('item'); }, goWall: function () { epSub.skin = 'wall'; openEdit('skin'); }, goDog: function () { if (skCan()) { skOpen(); return; } epSub.dog = 'dog'; openEdit('dog'); }, goWalk: goWalk
   });
   giftBtn();
   // ?place=소품 — 선물 카드 [아지트에 놓기]에서 오면 꾸미기를 열고 그 소품을 놓을 곳을 고르게(빼 둔 상태면 넣으면서)
@@ -13349,33 +13457,12 @@
       try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); window.scrollTo(0, 0); } catch (e) { /* 그대로 */ }
     }
     if (!named) {
-      // 12/23 카톡 홍보 링크(?from=promo-photo)로 온 사람은 사진 칸을 맨 위에 — 바로 보이고 그림 서버가 답할 때까지 '여는 중'(답이 3~4초 걸려 3초 기다리기로는 사진 칸이 아래로 밀렸음 — 12/24), 못 그리는 때면 예전 카드로 되돌림
-      var PHOTO1 = /[?&]from=promo-photo\b/.test(location.search), shown = false, photoBack = null;
-      function showCard(photoTop) {
-        if (shown) return; shown = true;
-        if (photoTop) {
-          var aw = $('fc-art-wrap'), nm = $('fc-name'), home = aw.nextSibling, ttl = nm.querySelector('.fc-title'), old = ttl.textContent;
-          var wait = document.createElement('p'); wait.className = 'fc-line'; wait.textContent = '사진 고르는 칸을 여는 중이에요…';
-          photoBack = function (ok) {   // 서버가 답함 — 그릴 수 있으면 '여는 중'만 치우고, 아니면 예전 카드로
-            photoBack = null; wait.remove(); if (ok) return;
-            home ? home.parentNode.insertBefore(aw, home) : nm.appendChild(aw);
-            ttl.textContent = old; nm.querySelector('.fc-line').hidden = false; aw.querySelector('.fc-lab').hidden = false;
-          };
-          nm.insertBefore(aw, nm.querySelector('label[for="fc-input"]'));
-          nm.querySelector('.fc-title').textContent = '사진 한 장이면 우리 개가 캐릭터로';
-          nm.querySelector('.fc-line').hidden = true; aw.querySelector('.fc-lab').hidden = true;
-          nm.insertBefore(wait, aw);
-        }
-        $('fc-name').hidden = false; card.hidden = false;
-        if (!photoTop) setTimeout(function () { try { $('fc-input').focus({ preventScroll: true }); } catch (e) { /* 무시 */ } }, 300);
-      }
-      showCard(PHOTO1 && !!window.WalsonDogArt);
+      $('fc-name').hidden = false; card.hidden = false;
+      setTimeout(function () { try { $('fc-input').focus({ preventScroll: true }); } catch (e) { /* 무시 */ } }, 300);
       // 11/30 사진 한 장 → 우리 개 캐릭터(그림 서버가 준비됐을 때만) — 그린 걸 고르면 바로 방에, 저장은 [우리 개 만나기]에서
       if (window.WalsonDogArt) WalsonDogArt.ping().then(function (r) {
-        if (!r || !r.char) { if (photoBack) photoBack(false); return; }
-        var canDraw = (r.off || []).indexOf('char') < 0 || (r.qkinds || []).indexOf('char') >= 0;   // 운영자가 껐고 신청도 안 받으면 사진을 앞세우지 않는다
+        if (!r || !r.char) return;
         $('fc-art-wrap').hidden = false;
-        if (photoBack) photoBack(canDraw);
         WalsonDogArt.maker($('fc-art'), {
           breed: function () { return pick && (pick[1] || pick[2]) ? pick[0] : ''; },
           onAsk: function () { toast('사진을 맡겨 두었어요 — 그리면 방으로 데려올게요'); },
@@ -13392,7 +13479,7 @@
           pick = b; Array.prototype.forEach.call(box.children, function (x) { x.setAttribute('aria-pressed', String(x === bt)); });
           // 고르자마자 방에 그 견종으로(11/29 가르시아 "견종 고르면 다시 아지트가 바로 보이게") — 판을 내려 방이 보이게, 저장은 [우리 개 만나기]에서
           // 사진으로 그린 우리 개가 있으면 방엔 그대로(견종은 그림 서버에 알려 주고, 단짝 휴대폰에 보일 닮은 도트로만)
-          state.dog = localStorage.getItem('walson_breed_back') === '1' && b[1] || 'balloon'; state.dogPhoto = !!artCand; refreshModel(); ui();
+          state.dog = localStorage.getItem('walson_breed_back') === '1' && b[1] || AZ.sketchOf(b[0]); state.dogPhoto = !!artCand; refreshModel(); ui();
           seeRoom();
           if (!artCand) setTimeout(function () { try { sayFor(host, '멍!', 3); } catch (e) { /* 그림을 아직 못 읽었으면 건너뜀 */ } }, 150);
         });
@@ -13402,7 +13489,7 @@
         var name = $('fc-input').value.replace(/\s+/g, ' ').trim().slice(0, 12);
         if (!name) { $('fc-input').focus(); toast('우리 개 이름을 적어 주세요'); return; }
         var p = WalsonStore.profile() || {};
-        if (!p.name && !p.breed) p.starter = 1;   // 12/23 새로 시작 — 풍선부터
+        if (!p.name && !p.breed) p.starter = 2;   // 새로 시작 — 스케치부터(12/24)
         p.name = name;
         if (pick && (pick[1] || pick[2]) && !p.breed) p.breed = pick[0];
         if (!WalsonStore.saveProfile(p)) { toast('저장하지 못했어요. 저장 공간을 확인해 주세요.'); return; }
@@ -13843,9 +13930,9 @@
       }
       if (now) row.appendChild(now); if (later) row.appendChild(later); c.appendChild(row);
       // 12/23 가르시아 "우리 개랑 다른 개가 들어왔네" — 견종·풍선 그림이 남의 개처럼 보이면 첫 산책 전에 바로 사진으로. 안 누르면 첫 산책 뒤 권하기 카드는 그대로
-      if (!mb && photoCan()) {
-        var ph = el2('button', 'photo', '사진으로 진짜 ' + myName2() + ' 데려오기'); ph.type = 'button';
-        ph.addEventListener('click', function () { track('end', 'photo'); setS('done'); bg.remove(); cleanup(); giftBtn(); goArt('main'); });
+      if ((!mb || skCan()) && photoCan()) {   // 12/24 스케치 강아지는 상자보다 먼저 완성해도 되게 늘 보임
+        var ph = el2('button', 'photo', skCan() ? '사진으로 ' + myName2() + ' 완성하기' : '사진으로 진짜 ' + myName2() + ' 데려오기'); ph.type = 'button';
+        ph.addEventListener('click', function () { track('end', 'photo'); setS('done'); bg.remove(); cleanup(); giftBtn(); if (mb) boxEnd = endCard; if (skCan()) skOpen(); else goArt('main'); });
         c.appendChild(ph);
       }
       var bg = el2('div', 'tr-endbg'); bg.appendChild(c); document.body.appendChild(bg);

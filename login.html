@@ -37,10 +37,19 @@
   .link { display: block; margin: 8px auto 0; min-height: 44px; padding: 0 12px; border: 0; background: none; color: #6b5a46; font: 400 15px Pretendard, sans-serif; text-decoration: underline; cursor: pointer; }
   .sheet input { display: block; width: 100%; min-height: 50px; margin-top: 14px; padding: 0 14px; border: 1px solid #d9cbb0; border-radius: 12px; background: #fff; color: #2c2018; font: 400 16px Pretendard, sans-serif; }
   .soft a { color: inherit; }
+  /* 기다리는 동안(12/24 가르시아 "발자국으로 만들기") — 흰 칸 대신 작은 알약, 발자국 셋이 차례로 */
+  .wait { position: absolute; z-index: 5; left: 14px; right: 14px; bottom: calc(40px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .pill { display: flex; align-items: center; gap: 12px; min-height: 56px; max-width: 100%; padding: 10px 22px 10px 18px; border-radius: 28px; background: #fffcf5; box-shadow: 0 8px 26px rgba(44,32,24,.24); font-size: 16px; font-weight: 700; line-height: 1.4; }
+  .paws { flex: none; display: flex; gap: 3px; color: #d8930f; }
+  .paws svg { width: 20px; height: 20px; opacity: .22; transform: translateY(4px) rotate(68deg); animation: paw 1.5s infinite; }
+  .paws svg:nth-child(2) { transform: translateY(-4px) rotate(68deg); animation-delay: .3s; } .paws svg:nth-child(3) { animation-delay: .6s; }
+  @keyframes paw { 0%, 100% { opacity: .22; } 18%, 55% { opacity: 1; } }
+  .wait.done .paws svg { animation: none; opacity: 1; }
+  .wait .btn { width: auto; min-height: 48px; margin: 0; padding: 0 22px; border-radius: 24px; box-shadow: 0 8px 26px rgba(44,32,24,.24); }
   :focus-visible { outline: 2px solid #33427a; outline-offset: 2px; }
-  @media (prefers-reduced-motion: reduce) { .stage.up .sheet { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .paws svg { animation: none; opacity: 1; } .stage.up .sheet { transition: none; } }
 </style>
-<script src="store.js?v=6"></script>
+<script src="store.js?v=7"></script>
 <script src="site-config.js?v=25"></script>
 <script src="inapp.js?v=8"></script>
 <script src="walk-photos.js?v=2"></script>
@@ -51,6 +60,10 @@
 <body>
 <div class="stage" id="stage">
   <a class="back" href="index.html" id="back" aria-label="돌아가기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <div class="wait" id="wait" hidden>
+    <div class="pill"><span class="paws" id="paws" aria-hidden="true"></span><span id="wait-t" role="status"></span></div>
+    <button type="button" class="btn" id="wait-again" hidden>다시 해 보기</button>
+  </div>
   <main class="sheet" id="sheet">
     <h1 id="title">로그인</h1>
     <p id="lead">산책 기록이 그대로 돌아와요.</p>
@@ -70,6 +83,15 @@
   var $ = function (id) { return document.getElementById(id); }, A = window.WalsonAccount, quick = false;
   var OK = /^(invite-admin|message-admin|care-admin|message)$/;
   if (A.returning()) { quick = true; finish(); return; }
+  if (/[?&]again=1\b/.test(location.search)) {   // 기다리다 [다시 해 보기] — 새로 열어 앞의 일과 겹치지 않게. 로그인은 됐으면 기록만 다시 받는다
+    history.replaceState(history.state, '', location.pathname); quick = true;
+    if (A.signedIn()) { wait(); scene(); again(); return; }
+    if (navigator.onLine !== false) {   // 로그인이 덜 끝났으면 카카오부터 다시(이미 동의해서 바로 돌아온다)
+      var t0 = ''; try { t0 = sessionStorage.getItem('walson_login_to') || ''; } catch (e) { /* 그대로 */ }
+      location.replace('login.html?go=1' + (OK.test(t0) ? '&to=' + t0 : '')); return;
+    }
+    try { sessionStorage.setItem('walson_login_why', '연결이 느려서 멈췄어요. 다시 로그인해 주세요.'); } catch (e) { /* 그대로 */ }
+  }
   if ((window.WALSON_CONFIG || {}).account === true) { location.replace('profile.html#account-start'); return; }   // 모두에게 열면 가입·로그인이 한 곳
   var q = new URLSearchParams(location.search), to = (OK.exec(q.get('to') || '') || [])[1];
   try {
@@ -99,6 +121,7 @@
   if (direct) $('go').click();
   // ── 카카오에서 돌아옴: 산책로 위에서 마무리(12/24 — 예전엔 profile.html) ──
   function view(o) {   // 칸을 갈아 끼움 — 제목 · 한 줄 · 단추 자리
+    waitOff(); $('sheet').hidden = false;
     $('go').hidden = $('next').hidden = $('first').hidden = $('move').hidden = true; $('ask').textContent = '';
     $('title').textContent = o.title; $('lead').textContent = o.lead || ''; $('say').textContent = o.say || '';
   }
@@ -108,15 +131,30 @@
     if (on) b.addEventListener('click', on);
     $('ask').appendChild(b); return b;
   }
-  function wait(t) { view({ title: '들어오는 중…', lead: t || '' }); }
+  // 기다리는 알약 — 8초 넘으면 알리고, 20초 넘으면 다시 해 볼 단추
+  function waitOff() { (wait.t || []).forEach(clearTimeout); wait.t = []; $('wait').hidden = $('wait-again').hidden = true; }
+  function pill(t) {
+    waitOff(); $('sheet').hidden = true; $('wait').hidden = false; $('wait-t').textContent = t;
+    if (!$('paws').firstChild) $('paws').innerHTML = new Array(4).join('<svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="5" cy="11.5" rx="2.2" ry="2.9"/><ellipse cx="9.4" cy="6.6" rx="2.3" ry="3.1"/><ellipse cx="14.6" cy="6.6" rx="2.3" ry="3.1"/><ellipse cx="19" cy="11.5" rx="2.2" ry="2.9"/><path d="M12 11.6c-3 0-5.8 3.3-5.8 6 0 1.9 1.4 2.9 3 2.9 1.1 0 1.8-.5 2.8-.5s1.7.5 2.8.5c1.6 0 3-1 3-2.9 0-2.7-2.8-6-5.8-6z"/></svg>');
+  }
+  function wait() {
+    pill('산책 기록 가져오는 중'); $('wait').classList.remove('done');
+    wait.t = [setTimeout(function () { $('wait-t').textContent = '조금 오래 걸리고 있어요'; }, 8000),
+      setTimeout(function () { $('wait-t').textContent = '연결이 느려요'; $('wait-again').hidden = false; }, 20000)];
+    $('wait-again').onclick = function () { location.replace('login.html?again=1'); };
+  }
+  function again() {
+    var bring = false; try { bring = sessionStorage.getItem('walson_login_bring') === '1'; } catch (e) { /* 그대로 */ }
+    A.fetchMine().then(function (m) { return settle({ remote: m, bring: bring }); }).catch(trouble);
+  }
   function leave(u) {   // 운영자 화면에서 로그인하러 왔으면 그 화면으로
-    var t = ''; try { t = sessionStorage.getItem('walson_login_to') || ''; sessionStorage.removeItem('walson_login_to'); } catch (e) { /* 그대로 */ }
+    var t = ''; try { sessionStorage.removeItem('walson_login_bring'); t = sessionStorage.getItem('walson_login_to') || ''; sessionStorage.removeItem('walson_login_to'); } catch (e) { /* 그대로 */ }
     location.replace(OK.test(t) ? t + '.html' : u);
   }
-  function back(lead) {   // 기록이 돌아왔어요 — 몇 개인지 보고 넘어감(운영자 화면으로 가는 길이면 바로)
+  function back(t0) {   // 돌아온 것을 알약으로 잠깐 보여 주고 저절로 넘어감(운영자 화면으로 가는 길이면 바로)
     var t = ''; try { t = sessionStorage.getItem('walson_login_to') || ''; } catch (e) { /* 그대로 */ }
     if (t) { leave('index.html'); return; }
-    view({ title: '기록이 돌아왔어요', lead: lead }); add('button', 'btn', '산책하러 가기', function () { leave('index.html'); });
+    pill(t0); $('wait').classList.add('done'); setTimeout(function () { leave('index.html'); }, 1600);
   }
   function finish() {
     wait(); scene();
@@ -125,7 +163,7 @@
   function trouble(e, login) {
     if (A.signedIn()) {   // 들어오긴 했는데 기록을 맡기거나 받다 막힘 — 이 휴대폰 기록은 그대로
       view({ title: '로그인은 됐어요', lead: '기록을 맡기다 멈췄어요. 이 휴대폰 기록은 그대로예요.', say: e.message });
-      add('button', 'btn', '다시 해 보기', function () { wait(); A.fetchMine().then(function (m) { return settle({ remote: m }); }).catch(trouble); });
+      add('button', 'btn', '다시 해 보기', function () { wait(); again(); });
       add('button', 'link', '나중에 하기', function () { leave('index.html'); }); return;
     }
     if (login) { try { sessionStorage.setItem('walson_login_why', e.message); } catch (x) { /* 그대로 */ } location.replace('login.html'); return; }
@@ -140,7 +178,7 @@
     function clearFrom() { try { sessionStorage.removeItem('walson_ac_from'); } catch (e) { /* 그대로 */ } }
     if (!r.remote) return A.save().then(function (x) {
       clearFrom();
-      if (r.back && !fromFirst) { back('이 휴대폰에 따로 둔 산책 ' + x.walks + '개예요.'); return; }
+      if (r.back && !fromFirst) { back(came(x.walks)); return; }
       leave('message.html?joined=1' + (fromFirst || !((W && W.profile()) || {}).name ? '&from=first' : ''));   // 가입 직후 화면 — 우리 개가 아직 없으면 첫 만남으로 이어서
     });
     var mine = (W && W.walks()) || [], merge = mine.length > 0 || r.back > 0 || !!r.bring;
@@ -148,10 +186,11 @@
     return window.WalsonBackup.importAll(r.remote.obj, merge, { sync: true, mark: true }).then(function () { A.mark(r.remote); return r.remote.loc && C.locReceive ? C.locReceive(r.remote.loc) : false; })
       .then(function () { return A.save(); }).then(function (x) {
         clearFrom();
-        var t = (merge ? '이 휴대폰 기록과 합쳐서 ' : '') + '산책 ' + x.walks + '개' + (r.remote.photos ? ' · 사진 ' + r.remote.photos + '장' : '') + (x.pics ? ' · 우리 개 그림 ' + x.pics + '장' : '') + (r.remote.photos || x.pics ? '이에요.' : '예요.') + (x.picFail ? ' 우리 개 그림은 다음에 열 때 이어서 받아요.' : '');
+        var t = merge && mine.length ? '기록을 합쳤어요 · 산책 ' + x.walks + '개' : came(x.walks);
         back(t);
       });
   }
+  function came(n) { return n ? '산책 ' + n + '개가 돌아왔어요' : '우리 개가 돌아왔어요'; }
   function choose(o) {   // 전에 쓰던 카카오와 다름 — 고르기 전엔 아무것도 올리지 않는다(account.js choose)
     var who = o.name || '이름 없는 강아지', bs;
     view({ title: '전에 쓰던 카카오와 달라요', lead: '이 휴대폰에 ' + who + ' 기록이 있어요(산책 ' + o.walks + '개).' });
@@ -160,7 +199,7 @@
         bs.forEach(function (b) { b.disabled = true; }); $('say').textContent = m === 'cancel' ? '' : '기록을 정리하는 중…';
         A.choose(m).then(function (r) {
           if (r.cancel) { try { sessionStorage.setItem('walson_login_why', '로그인하지 않았어요. 기록은 그대로예요.'); } catch (x) { /* 그대로 */ } location.replace('login.html'); return; }
-          r.bring = m === 'bring';   // 산책이 없어도 우리 개·방은 있을 수 있어, 가져가기면 늘 합침(통째로 바꾸면 사라짐)
+          r.bring = m === 'bring'; try { if (r.bring) sessionStorage.setItem('walson_login_bring', '1'); } catch (x) { /* 그대로 */ }   // 산책이 없어도 우리 개·방은 있을 수 있어, 가져가기면 늘 합침(통째로 바꾸면 사라짐)
           return settle(r);
         }).catch(function (e) { var s = A.state(); if (s && s.hold) { $('say').textContent = e.message; bs.forEach(function (b) { b.disabled = false; }); } else trouble(e, true); });
       };
