@@ -75,7 +75,7 @@
           outfitMax: (j && j.ok && Number(j.outfitMax)) || 0, outfitUsed: (j && j.ok && Number(j.outfitUsed)) || 0,
           gift: !!(j && j.ok && j.gift), giftMore: !!(j && j.ok && j.giftMore),   // 12/23 giftMore = 이미 받았는데 운영자가 한 번 더 열어 줌(서버 12-23e부터)
           giftDays: (j && j.ok && Number(j.giftDays)) || 1,   // 12/22 첫 산책 선물 — 이 휴대폰이 아직 안 받았는지 · 지금 받으면 며칠 안에(새 판 서버만)
-          macct: !!(j && j.ok && j.macct), smile2: !!(j && j.ok && j.smile2), rule11: !!(j && j.ok && j.rule11), queueFull: !!(j && j.ok && j.queueFull),   // 12/22 룰(바로 1+1 · 나머지는 신청, 한 번에 하나) 새 판 서버 · 오늘 신청이 다 찼는지
+          macct: !!(j && j.ok && j.macct), rule11: !!(j && j.ok && j.rule11), queueFull: !!(j && j.ok && j.queueFull),   // 12/22 룰(바로 1+1 · 나머지는 신청, 한 번에 하나) 새 판 서버 · 오늘 신청이 다 찼는지
           charMax: (j && j.ok && Number(j.charMax)) || 0, charUsed: (j && j.ok && Number(j.charUsed)) || 0,
           askMax: (j && j.ok && Number(j.askMax)) || 0, askUsed: (j && j.ok && Number(j.askUsed)) || 0,   // 12/23 사진 신청 한도 · 쓴 횟수(서버 12-23b부터 — 옛 판은 0)   // 12/15 사진 그리기 횟수(서버가 셈 — 새 판 서버만)   // 12/15 동작 판을 카카오 계정으로 세는 새 판 서버   // 12/03 출시판 옷 횟수(새 판 서버만)
           off: (j && j.ok && Array.isArray(j.off) && j.off) || [] };   // 운영자가 꺼 둔 그림(11/30 켜기·끄기 — char·outfit·role·hyodo …)   // 역할 옷 신청 줄(11/30) — 늦어도 몇 시간 안인지, 0이면 신청 줄 없는 옛 판   // 역할 옷(11/30) — 새 판 서버만
@@ -149,7 +149,7 @@
     }, function () { throw { why: 'slow' }; });
     return drawAuth().then(function (au) {
       var body = { dog: 'u' + dev() + '_' + (o.sig || 'x'), kind: 'photo', breed: o.breed || '', image: o.b64, mime: 'image/jpeg', layout: 'char', keepPhoto: !!o.keepPhoto };
-      if (o.again) body.again = true;   // 12/24 같은 아이 두 번째 — 살짝 웃는 얼굴로
+      if (o.again) body.again = true;   // 12/24 같은 아이 두 번째 — 카리스마 견종도 살짝 미소(서버 C20)
       Object.keys(au).forEach(function (k) { body[k] = au[k]; });
       return call(body);
     })
@@ -733,7 +733,7 @@
       var first = !st.photo.drawn;
       st.busy = true; st.err = ''; st.t0 = Date.now(); render(); tick();
       if (opt.onBusy) opt.onBusy(true);
-      draw({ again: st.smile2 && drew(opt.kid), b64: st.photo.b64, sig: st.photo.sig, breed: opt.breed ? opt.breed() : '', keepPhoto: get(KEEP_KEY) !== '0' && first })   // 원본은 그 사진의 첫 그림 때 한 번만
+      draw({ again: drew(opt.kid), b64: st.photo.b64, sig: st.photo.sig, breed: opt.breed ? opt.breed() : '', keepPhoto: get(KEEP_KEY) !== '0' && first })   // 원본은 그 사진의 첫 그림 때 한 번만
         .then(function (c) {
           track('ok'); st.photo.drawn = true; drewSet(opt.kid);
           if (!admin()) set(TRY_KEY, String(Math.max(triesUsed(), +(get(TRY_KEY) || 0) + 1)));
@@ -749,11 +749,10 @@
     }
     function render() {
       var left = triesLeft(), P = pending(), waitQ = P.char, other = !waitQ && Object.keys(P).length > 0, canAsk = st.qOK && !waitQ && (st.rule || !asked()), aLeft = asksLeft(), noAsk = aLeft === 0;   // noAsk = 신청을 다 씀
-      var smile = st.smile2 && drew(opt.kid);
       pick.innerHTML = '';
       if (st.photo) { var im = el('img'); im.src = st.photo.url; im.alt = ''; pick.appendChild(im); }
       var tx = el('span', '', st.photo ? '다른 사진으로' : '우리 개 사진 고르기');
-      tx.appendChild(el('small', '', left <= 0 ? '모두 그렸어요' : '바로 그리기 ' + triesMax() + '번 · ' + left + '번 남음' + (smile && left > 0 ? ' · 이번엔 웃는\u00a0얼굴' : '')));
+      tx.appendChild(el('small', '', left <= 0 ? '모두 그렸어요' : '바로 그리기 ' + triesMax() + '번 · ' + left + '번 남음'));
       if (admin()) tx.lastChild.textContent = '관리자 — 횟수 없음';
       if (st.offDraw) { tx.firstChild.textContent = '맡길 사진 고르기'; tx.lastChild.textContent = '운영자가 늦어도 하루 안에 답해 드려요'; }
       pick.appendChild(tx);
@@ -774,7 +773,7 @@
       tip.hidden = st.cands.length < 2;
       again.hidden = !st.photo || st.busy || left <= 0 || (!st.photo.drawn && !st.err) || st.full;
       again.disabled = st.busy;
-      again.textContent = st.photo && st.photo.drawn ? (smile ? '살짝 웃는 얼굴로 다시 그리기(' : '안 닮았어요 — 다시 그리기(') + left + '번 남음)' : '다시 해 보기';
+      again.textContent = st.photo && st.photo.drawn ? '안 닮았어요 — 다시 그리기(' + left + '번 남음)' : '다시 해 보기';
       var m = st.paused ? errText({ why: 'paused' }) : st.err;
       if (!m && waitQ && !st.busy) m = '왈슨 공장에서 그리는 중이에요. 길면 하루 걸려요.';
       if (!m && !waitQ && !st.busy) { var bn = backNote(); if (bn && bn.k === 'char') m = backText(bn.why, 'char'); }   // 12/15 운영자가 돌려보낸 이유   // 12/06 가르시아 "하루 안에라고 해줘 — 초기엔 그것보다 빨리 갈 테니"
@@ -795,7 +794,7 @@
       if (st.paused) { pick.disabled = true; again.hidden = true; }
     }
     function sync() { return ping().then(function (r) {
-      st.qOK = !!(r && r.qkinds && r.qkinds.indexOf('char') >= 0); st.rule = !!(r && r.rule11); st.smile2 = !!(r && r.smile2); st.qFull = !!(r && r.queueFull);
+      st.qOK = !!(r && r.qkinds && r.qkinds.indexOf('char') >= 0); st.rule = !!(r && r.rule11); st.qFull = !!(r && r.queueFull);
       if (r && Array.isArray(r.off) && r.off.indexOf('char') >= 0) {   // 연결이 안 되면 off가 true로 온다
         if (st.qOK) st.offDraw = true;   // 꺼 둬도 맡기기는 받는다 — 사진을 고르면 [사진 맡겨 두기]
         else st.paused = true;
