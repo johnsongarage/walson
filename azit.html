@@ -1370,7 +1370,7 @@
 <script src="kit-bake-data.js?v=1"></script>
 <script src="shop-data.js?v=3"></script>
 <script src="azit-room.js?v=130"></script>
-<script src="walk-gift.js?v=22"></script>
+<script src="walk-gift.js?v=23"></script>
 <script src="azit-movein.js?v=3"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
@@ -13059,7 +13059,7 @@
     };
     $('giftbtn').addEventListener('click', giftOpenNow);
     // 12/23 가르시아 "과일 바구니가 혼자 따로 놀고 있어" — 아지트에서 연 상자의 소품은 카드 말("꾸미기에 넣어 뒀어요")과 달리 방에 바로 그려졌다(다시 열 때만 stashNew를 거침) → 닫을 때 바로 넣어 둠
-    var giftStash = function () {
+    var giftStash = function (quiet) {
       if (!state.seen) return;
       var ids = AZ.ITEMS.filter(function (it) { return AZ.isGiftItem(it) && AZ.hasItem(it, prog) && state.seen.indexOf(it.id) < 0; }).map(function (it) { return it.id; });
       if (!ids.length) return;
@@ -13067,9 +13067,10 @@
       var put = stashNew(ids, true), had = newList(); save();
       if (!put.length) return;
       setNew(had.concat(put.filter(function (id) { return had.indexOf(id) < 0; })));
-      toast('[✎ 꾸미기]에서 방에 놓아요');
+      if (!quiet) toast('[✎ 꾸미기]에서 방에 놓아요');
     };
-    WalsonGift.onClose = function () { prog = AZ.progress(); giftStash(); refreshModel(); ui(); fillEdit(); giftBtn(); giftFx(); setTimeout(treatNow, 900); giftWatch(); };
+    WalsonGift.goEdit = function () { setTimeout(function () { if (view === -1 && !editMode) openEdit('item'); }, 60); };   // 12/24 모두 열기 끝 [꾸미러 가기] — 새 소품이 맨 앞
+    WalsonGift.onClose = function (toEdit) { prog = AZ.progress(); giftStash(toEdit === true); refreshModel(); ui(); fillEdit(); giftBtn(); giftFx(); setTimeout(treatNow, 900); giftWatch(); };
   }
   // 이사 상자·집들이 할 일(12/23 가르시아 "시안대로 앱에 넣어줘") — 창·셈은 azit-movein.js, 방에 놓기는 여기
   function miHold(id) {   // 받은 것으로 적고(새 소품 연출이 안 뜨게) 놓을 때까지 숨겨 둠
