@@ -259,7 +259,7 @@
 <script src="inapp.js?v=6"></script><!-- 12/22 카톡 링크로 처음 온 사람은 여기부터 시작하는데 이 화면만 빠져 있어, 카톡 창에 기록이 갇혔다 -->
 <script>window.WALSON_IMPORT_LINK = true;   // 아이폰 홈 화면 왈슨 첫 실행 — 사파리 기록 가져오기는 저절로 안 띄우고 왼쪽 위 작은 글자로(12/02)</script>
 <script src="install.js?v=14"></script>
-<script>if (/[?&]home=/.test(location.search)) window.WALSON_TRACK_SKIP = true;   /* 시안(first-home-sian.html)에서 연 것은 통계에 안 셈 */</script>
+<script>if (/[?&](home|sky)=/.test(location.search)) window.WALSON_TRACK_SKIP = true;   /* 시안(first-home-sian.html)에서 연 것은 통계에 안 셈 */</script>
 <script src="track.js?v=19"></script>
 <script src="backup.js?v=32"></script>
 <script src="cloud-backup.js?v=30"></script>
@@ -274,7 +274,7 @@
 <script src="dog-constellation.js?v=17"></script>
 <script src="walk-stars.js?v=51"></script>
 <script src="hint-hand.js?v=2"></script>
-<script src="first-day.js?v=3"></script><!-- 12/23 첫 화면 = 낮 산책길(?night=1이면 예전 밤하늘) -->
+<script src="first-day.js?v=4"></script><!-- 12/23 첫 화면 = 낮 산책길(?night=1이면 예전 밤하늘) -->
 <script>
 // 장면·글자(3D보다 먼저) — 3D는 window.FIRST의 값(초점·새 별·별똥별 차례)만 읽어 따라가고, 별이 박히면 FIRST.landedId를 적는다
 (function () {
@@ -320,7 +320,7 @@
   var DAY = !!window.FirstDay, HOOK = (cfg.promo && cfg.promo.hook) || ['산책만 했는데', '풀옵션이 됐다'];
   if (q.get('home') === 'b' && DAY) document.getElementById('stage').classList.add('homeb');
   if (DAY) SCENES = [
-    { label: '① 산책길', kick: BRAND, main: HOOK, hold: 2000 },
+    { label: '① 산책길', kick: BRAND, main: HOOK, hold: FirstDay.sky ? Math.max(2000, FirstDay.landAt - 1300) : 2000 },
     { label: '② 이름', main: ['우리 강아지', '이름이 뭐예요?'], input: 'name' },
     { label: '③ 견종', main: ['{name}, 어떤 강아지예요?'], input: 'breed' },
     { label: '④ 반가워요', main: ['{name}, 반가워요!'], stand: true, hold: 3000 },
@@ -729,7 +729,7 @@
     var sun = document.createElement('canvas'), sx = sun.getContext('2d'); sun.width = roomImg.naturalWidth; sun.height = roomImg.naturalHeight;
     var mx = 0, my = 0; HP.sun.forEach(function (p) { mx += p[0] / 4; my += p[1] / 4; });
     for (var k = 0; k < 10; k++) {   // 가장자리가 부드러운 햇살(사파리는 캔버스 흐림이 없어 겹쳐 그림)
-      var z = 1.1 - k * 0.025; sx.fillStyle = 'rgba(255, 240, 190, .055)'; sx.beginPath();
+      var z = 1.1 - k * 0.025; sx.fillStyle = { dusk: 'rgba(255, 190, 120, .055)', night: 'rgba(190, 205, 255, .035)' }[FirstDay.tod] || 'rgba(255, 240, 190, .055)'; sx.beginPath();
       HP.sun.forEach(function (p, i) { sx[i ? 'lineTo' : 'moveTo'](mx + (p[0] - mx) * z, my + (p[1] - my) * z); }); sx.closePath(); sx.fill();
     }
     var tmp = document.createElement('canvas'); tmp.width = roomImg.naturalWidth; tmp.height = roomImg.naturalHeight;
@@ -934,7 +934,7 @@
       o.classList.add('out'); setTimeout(function () { o.remove(); }, 800);
     });
     if (az) stopAzit();
-    if (DAY && !sc.azit) balloonShow(i ? 0.2 : 2.2, null);   // 낮 — 길이 다 만들어지면 풍선 강아지가 길 위에, 아지트 전까지 그대로
+    if (DAY && !sc.azit) { if (i && FirstDay.sky) FirstDay.drop(); balloonShow(i ? (FirstDay.sky && !window.__landed ? 2.2 : 0.2) : FirstDay.sky ? (FirstDay.landAt - 300) / 1000 : 2.2, null); }   // 낮 — 길이 다 만들어지면 풍선 강아지가 길 위에, 아지트 전까지 그대로
     if (bdog && !(SCENES[i] && SCENES[i].input === 'breed') && !(DAY && !sc.azit) && !(HOME_B && sc.azit)) balloonHide();   // 견종 장면을 떠나면 풍선 강아지는 걷힘
     if (faceEl) { var fe = faceEl; faceEl = null; fe.classList.add('go'); setTimeout(function () { fe.remove(); }, 900); }
     if (!sc.constel && !sc.azit && F.demo) F.demo = null;   // 앞으로 되돌아가면 별자리를 거둠(⑦ 방 창밖엔 남김)
@@ -1114,7 +1114,7 @@
   track('open');
   // 시작 — 글씨(Pretendard)가 실린 뒤, 하늘이 먼저 잠깐 보이고 글자
   var startAt = intParam('scene', 1, SCENES.length, 1) - 1, started = false;
-  function go() { if (started) return; started = true; if (DAY) FirstDay.play(); setTimeout(function () { show(startAt); }, DAY ? 900 : 600); }
+  function go() { if (started) return; started = true; if (DAY) FirstDay.play(); if (DAY && FirstDay.sky) setTimeout(function () { window.__landed = true; }, FirstDay.landAt); setTimeout(function () { show(startAt); }, DAY ? (FirstDay.sky ? 250 : 900) : 600); }
   // 12/24 가르시아 "그대로 두고 고쳐줘" — 처음 온 사람의 첫 화면에서 카카오 로그인 화면을 뺌(가입은 써 본 뒤 [산책]·아지트에서 권한다).
   //   휴대폰을 바꾼 사람이 바로 되찾게 왼쪽 위 작은 글자만. 동의 칸은 profile.html #account 한 곳, 새 가입이면 마치고 이 화면으로 돌아온다(walson_ac_from)
   (function () {
