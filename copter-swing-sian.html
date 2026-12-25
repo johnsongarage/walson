@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>꼬리콥터 크게 날기</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 12/25 가르시아 "예전에 꼬리콥터는나는게 좀 역동적이였어 좌우로 왓다갓다 하면서 이느낌이 지금 많이 죽어있어" → "역동 시안 만들기"
+     꼬리가 개를 끌고 다닌다: 좌우 폭은 예전만큼, 몸은 추처럼 늦게 끌려오고 끝에서 깜짝. 그림은 뒤집지 않음. 움직임은 copter-tail.js SEG.swing. 저장·전송 없음 */
+  :root { --ink: #2c2018; --soft: #75665a; --line: #e3d6c2; --bg: #f8f1e4; --main: #f2b52f; --accent: #6e2f38; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; height: 100dvh; background: var(--bg); color: var(--ink); font-family: Pretendard, -apple-system, 'Noto Sans KR', sans-serif; }
+  header { flex: none; padding: calc(14px + env(safe-area-inset-top)) 16px 10px; }
+  h1 { margin: 0 0 10px; font-size: 20px; font-weight: 800; }
+  .pick { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px; padding: 3px 16px; scrollbar-width: none; }
+  .pick::-webkit-scrollbar { display: none; }
+  @media (hover: hover) and (pointer: fine) { .pick { scrollbar-width: thin; } .pick::-webkit-scrollbar { display: block; height: 8px; } }
+  button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button:focus-visible, canvas:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .pick button { flex: none; padding: 0 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: #fffaf0; font-size: 15px; font-weight: 600; }
+  .pick button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fffaf0; }
+  #stage { flex: 1; min-height: 0; position: relative; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: manipulation; cursor: pointer; }
+  footer { flex: none; padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); display: flex; gap: 8px; }
+  footer button { min-height: 50px; border-radius: 12px; border: 1px solid var(--line); background: #fffaf0; font-size: 16px; font-weight: 700; padding: 0 16px; }
+  #go { flex: 1; background: var(--main); border-color: var(--main); }
+  #slow[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  @media (min-width: 720px) { header, footer { width: 100%; max-width: 620px; margin: 0 auto; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>꼬리콥터 크게 날기</h1>
+  <div class="pick" id="pick"><button type="button" data-k="1" aria-pressed="true">크게 날기</button><button type="button" data-k="0" aria-pressed="false">예전 움직임</button></div>
+</header>
+<div id="stage"><canvas id="cv" tabindex="0" role="button" aria-label="강아지를 누르면 날아요"></canvas></div>
+<footer><button type="button" id="go">날리기</button><button type="button" id="slow" aria-pressed="false">느리게</button></footer>
+<script src="icons/soft/copter/tail/tails.js?v=4"></script>
+<script src="copter-tail.js?v=4"></script>
+<script>
+(function () {
+  var CT = window.WalsonCopterTail, IDS = ['pom', 'corgi', 'husky'], cv = document.getElementById('cv'), ctx = cv.getContext('2d'), go = document.getElementById('go'), W, H, DPR, dogs = [], swing = true, slow = false, last = 0;
+  function fit() { var b = cv.getBoundingClientRect(); DPR = Math.min(2.5, window.devicePixelRatio || 1); W = b.width; H = b.height; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); }
+  function show() { var sg = CT.SEG.slice(); sg.swing = swing; dogs = IDS.map(function (id, i) { return new CT.Dog(id, i, sg); }); fly(); }
+  function fly() { dogs.forEach(function (d, i) { setTimeout(function () { d.start(); }, i * 350); }); }
+  function paint() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.imageSmoothingQuality = 'high'; ctx.fillStyle = '#f8f1e4'; ctx.fillRect(0, 0, W, H);
+    var h = H / 3, w = Math.min(W, 760);
+    dogs.forEach(function (d, i) {
+      var c = CT.info[d.id].cuts.wag, sc = Math.min(w * 0.27 / c.w, h * 0.42 / c.h);
+      ctx.fillStyle = '#ecdfc8'; ctx.fillRect(0, h * (i + 0.8), W, h * 0.2);
+      d.draw(ctx, W / 2 - w * 0.02, h * (i + 0.9), sc, h * 0.3, swing ? w * 0.25 : w * 0.25 * 0.41, { floor: true, ghosts: [8, 0.22] });
+    });
+  }
+  function frame(now) { var dt = Math.min(0.05, (now - last) / 1000) * (slow ? 0.3 : 1); last = now; dogs.forEach(function (d) { d.step(dt); }); paint(); requestAnimationFrame(frame); }
+  [].forEach.call(document.querySelectorAll('#pick button'), function (b) { b.onclick = function () { swing = b.dataset.k === '1'; [].forEach.call(document.querySelectorAll('#pick button'), function (x) { x.setAttribute('aria-pressed', String(x === b)); }); show(); }; });
+  go.onclick = cv.onclick = fly;
+  cv.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fly(); } };
+  document.getElementById('slow').onclick = function () { slow = !slow; this.setAttribute('aria-pressed', String(slow)); };
+  Promise.all(IDS.map(CT.load)).then(function () { fit(); addEventListener('resize', fit); show(); last = performance.now(); requestAnimationFrame(frame); }, function () { go.textContent = '그림을 불러오지 못했어요'; });
+})();
+</script>
+</body>
+</html>
