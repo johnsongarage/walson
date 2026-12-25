@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>집 구경</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 집 구경 시안(12/25 가르시아 "다른 앱들은 그냥 주변강아지들 리스트로 뿌려버리거든 … 복잡하고 어렵게 가야할까" → "집 구경 시안 만들기")
+     카드를 주고받지 않고, 공개한 집 목록에서 골라 바로 놀러 간다. 거리·위치·접속 시각·채팅 없음.
+     방 그림 = 진짜 아지트 화면(azit.html)을 찍은 것(icons/home-visit — 1: 주인만, 2: 우리 개가 놀러 간 모습). 모두 예시 집.
+     눌러 본 것은 이 화면 안에서만 — 저장·전송 없음. */
+  :root { --bg: #fcf9f2; --panel: #fff; --edge: #e7dbc3; --ink: #2c2018; --soft: #6b5a46; --accent: #6e2f38; --main: #f2b52f; --floor: #f3ead9; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body { min-height: 100dvh; background: var(--bg); color: var(--ink); font: 400 16px/1.5 Pretendard, -apple-system, 'Noto Sans KR', sans-serif; word-break: keep-all; }
+  .page { max-width: 560px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom)); }
+  h1, h2, p, ul { margin: 0; padding: 0; }
+  h1 { font-size: 22px; font-weight: 700; line-height: 1.3; }
+  img { display: block; width: 100%; height: auto; }
+  button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .btn { min-height: 48px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--main); font-weight: 700; }
+  .btn.sub { background: none; border: 1px solid var(--edge); font-weight: 600; }
+  .text { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--accent); font-weight: 600; }
+
+  /* 목록 */
+  .top { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+  .mine { display: grid; grid-template-columns: 104px 1fr; gap: 4px 14px; align-items: center; margin: 10px 0 24px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--edge); border-radius: 12px; }
+  .mine img { grid-row: span 2; }
+  .mine p { font-weight: 600; line-height: 1.4; }
+  .mine .btn, .mine .text { justify-self: start; }
+  .mine .btn { min-height: 44px; padding: 0 16px; }
+  .homes { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 22px 14px; }
+  .homes button { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; border-radius: 12px; }
+  .homes .wide { grid-column: 1 / -1; }
+  .pic { position: relative; aspect-ratio: 1; background: var(--floor); border-radius: 12px; overflow: hidden; }
+  .wide .pic { aspect-ratio: 1.5; }
+  .pic img { position: absolute; left: 4%; top: 4%; width: 92%; height: 80%; object-fit: contain; }
+  .wide .pic img { height: 92%; }
+  .pic img.dog { left: auto; top: auto; right: 5%; bottom: 0; width: 44%; height: 50%; object-position: right bottom; }   /* 누가 사는 집인지 먼저 보이게 — 방 속 강아지는 목록에서 너무 작다 */
+  @media (hover: hover) { .homes button:hover .pic { background: #eee1c9; } }
+  .nm { display: flex; align-items: baseline; gap: 6px; margin-top: 8px; font-weight: 700; line-height: 1.3; }
+  .nm span { font-size: 14px; font-weight: 400; color: var(--soft); }
+  .nm .eg { color: var(--accent); font-weight: 600; }
+
+  /* 놀러 간 집 */
+  .bar { display: flex; align-items: center; gap: 4px; margin: 0 -8px 8px; }
+  .bar h1 { flex: 1; min-width: 0; font-size: 20px; }
+  .bar small { font-size: 14px; font-weight: 600; color: var(--accent); }
+  .ic { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; }
+  .ic svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .room { display: grid; place-items: center; margin: 0 -16px; padding: 18px 10px; background: var(--floor); }
+  .room img { max-height: 48dvh; object-fit: contain; }
+  .ask { margin: 18px 0 10px; font-weight: 700; }
+  .says { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .says button { min-height: 48px; padding: 6px 10px; border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); line-height: 1.3; }
+  .says button[aria-pressed="true"] { background: var(--main); border-color: var(--main); font-weight: 700; }
+  .left { margin: 16px 0 0; font-weight: 600; }
+  .next { display: flex; margin-top: 18px; }
+  .next .btn { flex: 1; }
+
+  /* 판 */
+  dialog { width: min(100%, 560px); max-width: none; margin: auto auto 0; padding: 22px 18px calc(18px + env(safe-area-inset-bottom)); border: 0; border-radius: 18px 18px 0 0; background: var(--panel); color: var(--ink); }
+  dialog::backdrop { background: rgba(44, 32, 24, .45); }
+  dialog h2 { font-size: 20px; line-height: 1.35; }
+  dialog img { width: min(250px, 66%); margin: 14px auto; }
+  dl { margin: 0 0 18px; display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; }
+  dt { color: var(--soft); } dd { margin: 0; font-weight: 600; }
+  .row { display: flex; gap: 8px; } .row .btn { flex: 1; }
+  .menu { display: grid; gap: 8px; margin-top: 14px; }
+  #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 12px 16px; border-radius: 10px; background: var(--ink); color: #fff; font-weight: 600; }
+</style>
+</head>
+<body>
+<main class="page" id="list">
+  <div class="top"><h1 tabindex="-1">집 구경</h1></div>
+  <section class="mine" aria-label="우리 집">
+    <img src="icons/home-visit/mine_1.webp?v=1" alt="우리 개 아지트">
+    <p id="mine-t"></p>
+    <button type="button" id="mine-b"></button>
+  </section>
+  <ul class="homes" id="homes"></ul>
+</main>
+
+<main class="page" id="visit" hidden>
+  <div class="bar">
+    <button type="button" class="ic" id="back" aria-label="집 목록으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h1 id="v-name" tabindex="-1"></h1>
+    <button type="button" class="ic" id="more" aria-label="숨기기·신고"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg></button>
+  </div>
+  <div class="room"><img id="v-img" alt=""></div>
+  <div id="v-say">
+    <p class="ask" id="v-ask"></p>
+    <div class="says" id="says"></div>
+    <p class="left" id="v-left" role="status"></p>
+  </div>
+  <div class="next"><button type="button" class="btn" id="next">다음 집 가기</button></div>
+</main>
+
+<dialog id="open-d" aria-labelledby="open-h">
+  <h2 id="open-h">우리 집을 공개할까요?</h2>
+  <img src="icons/home-visit/mine_1.webp?v=1" alt="">
+  <dl><dt>보여요</dt><dd>강아지 이름, 그림, 방</dd><dt>안 보여요</dt><dd>위치, 산책 기록, 사진, 견주 정보</dd></dl>
+  <div class="row"><button type="button" class="btn sub" data-x>안 할래요</button><button type="button" class="btn" id="open-y">공개하기</button></div>
+</dialog>
+<dialog id="more-d" aria-labelledby="more-h">
+  <h2 id="more-h"></h2>
+  <div class="menu"><button type="button" class="btn sub" id="hide">이 집 숨기기</button><button type="button" class="btn sub" id="report">이름이나 방이 불쾌해요 (신고)</button><button type="button" class="text" data-x>닫기</button></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var HOMES = [
+    { id: 'kong', d: 'poodle', n: '콩이', b: '푸들' }, { id: 'dubu', d: 'bichon', n: '두부', b: '비숑' }, { id: 'choco', d: 'corgi', n: '초코', b: '코기' },
+    { id: 'bam', d: 'chihuahua', n: '밤이', b: '치와와' }, { id: 'hodu', d: 'pom', n: '호두', b: '포메' }, { id: 'bori', d: 'shiba', n: '보리', b: '시바' },
+    { id: 'model', n: '마당 있는 멍하우스', eg: true }
+  ];
+  // 한마디는 앱에 있는 말 그대로(dex-card.js MSGS) — 자유 글 없음
+  var SAYS = ['킁킁! 반가웠어', '코 인사 고마워', '꼬리 흔든 거 봤지?', '다음에 또 놀자'];
+  var isOpen = false, cur = null, said = {}, gone = {}, scroll = 0, tt = 0;
+
+  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; }
+  function pic(h, k) { return 'icons/home-visit/' + h.id + '_' + k + '.webp?v=1'; }
+  function house(h) { return h.eg ? h.n : h.n + '네 집'; }
+  function shown() { return HOMES.filter(function (h) { return !gone[h.id]; }); }
+  function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(function () { $('toast').hidden = true; }, 2400); }
+
+  function mine() {
+    $('mine-t').textContent = isOpen ? '우리 집도 공개 중이에요' : '우리 집은 나만 보고 있어요';
+    var b = $('mine-b'); b.textContent = isOpen ? '그만 공개하기' : '우리 집 공개하기'; b.className = isOpen ? 'text' : 'btn';
+  }
+  function list() {
+    var ul = $('homes'); ul.textContent = '';
+    shown().forEach(function (h) {
+      var li = el('li', h.eg ? 'wide' : ''), b = el('button'), p = el('div', 'pic'), im = el('img'), nm = el('div', 'nm', house(h));
+      b.type = 'button'; im.src = pic(h, h.eg ? 2 : 1); im.alt = ''; p.appendChild(im);
+      if (h.d) { var dg = el('img', 'dog'); dg.src = 'icons/soft/' + h.d + '/pose9/beg.webp'; dg.alt = ''; p.appendChild(dg); }
+      nm.appendChild(el('span', h.eg ? 'eg' : '', h.eg ? '왈슨 예시 집' : h.b));
+      b.appendChild(p); b.appendChild(nm); b.addEventListener('click', function () { scroll = scrollY; go(h); });
+      li.appendChild(b); ul.appendChild(li);
+    });
+  }
+  function go(h) {
+    cur = h; $('list').hidden = true; $('visit').hidden = false;
+    $('v-name').textContent = house(h) + ' '; if (h.eg) $('v-name').appendChild(el('small', '', '왈슨 예시 집')); $('v-img').src = pic(h, 2);
+    $('v-img').alt = house(h) + '에 우리 개가 놀러 간 모습';
+    $('more').hidden = $('v-say').hidden = !!h.eg;   // 예시 집엔 방명록·신고가 없다
+    $('next').hidden = shown().length < 2;
+    $('v-ask').textContent = h.n + '에게 한마디';
+    says(); scrollTo(0, 0); $('v-name').focus({ preventScroll: true });
+  }
+  function says() {
+    var box = $('says'); box.textContent = '';
+    SAYS.forEach(function (t, i) {
+      var b = el('button', '', t); b.type = 'button'; b.setAttribute('aria-pressed', said[cur.id] === i ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        said[cur.id] = i;
+        Array.prototype.forEach.call(box.children, function (c, k) { c.setAttribute('aria-pressed', k === i ? 'true' : 'false'); });
+        left();
+      });
+      box.appendChild(b);
+    });
+    left();
+  }
+  function left() { $('v-left').textContent = said[cur.id] == null ? '' : cur.n + '네 방명록에 남겼어요'; }
+  function back() { $('visit').hidden = true; $('list').hidden = false; list(); scrollTo(0, scroll); $('list').querySelector('h1').focus({ preventScroll: true }); }
+
+  $('back').addEventListener('click', back);
+  $('next').addEventListener('click', function () { var a = shown(); go(a[(a.indexOf(cur) + 1) % a.length]); });
+  $('mine-b').addEventListener('click', function () { if (isOpen) { isOpen = false; mine(); toast('이제 나만 봐요'); } else $('open-d').showModal(); });
+  $('open-y').addEventListener('click', function () { isOpen = true; $('open-d').close(); mine(); });
+  $('more').addEventListener('click', function () { $('more-h').textContent = house(cur); $('more-d').showModal(); });
+  function drop(t) { gone[cur.id] = true; $('more-d').close(); scroll = 0; back(); toast(t); }
+  $('hide').addEventListener('click', function () { drop('숨겼어요'); });
+  $('report').addEventListener('click', function () { drop('신고했어요. 이 집은 이제 안 보여요'); });
+  document.querySelectorAll('[data-x]').forEach(function (b) { b.addEventListener('click', function () { b.closest('dialog').close(); }); });
+  document.querySelectorAll('dialog').forEach(function (d) { d.addEventListener('click', function (e) { if (e.target === d) d.close(); }); });
+  mine(); list();
+})();
+</script>
+</body>
+</html>
