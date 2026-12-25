@@ -54,7 +54,7 @@
     }, Promise.resolve());
   }
   var DEPS = ['reward-rules.js?v=32', 'azit-room.js?v=131', 'dog-anchor.js?v=5', 'dog-constellation-data.js?v=2', 'constellation-edit-data.js?v=2',
-    'constellation-box-data.js?v=8', 'dog-constellation.js?v=17', 'walk-stars.js?v=51', 'dog-stage.js?v=5'];
+    'constellation-box-data.js?v=8', 'dog-constellation.js?v=17', 'walk-stars.js?v=52', 'dog-stage.js?v=5'];
 
   function loadImg(src) { return new Promise(function (ok) { if (!src) return ok(null); var im = new Image(); im.onload = function () { ok(im.naturalWidth ? im : null); }; im.onerror = function () { ok(null); }; im.src = src; }); }
   function blob64(b) { return new Promise(function (ok) { var fr = new FileReader(); fr.onload = function () { ok(String(fr.result).split(',')[1] || null); }; fr.onerror = function () { ok(null); }; fr.readAsDataURL(b); }); }

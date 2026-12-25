@@ -425,7 +425,7 @@
       WalsonDogStars.warm([ymOf(d), ymOf(nx)].map(function (ym) { return WalsonDogStars.themeKey(themeOf(ym), id); }));
     };
     if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 5000 }); else go();
-  }, window.WALSON_CONST_LATE ? 15000 : 3500);   // 12/20 렉 — [아지트]는 방이 다 뜬 뒤에(한 달에 한 번 재는 일이라 늦어도 됨)
+  }, 15000);   // 12/25 렉 — [산책] 탭에서도 여는 도중 0.7초쯤 멈춰서 모든 화면이 늦게   // 12/20 렉 — [아지트]는 방이 다 뜬 뒤에(한 달에 한 번 재는 일이라 늦어도 됨)
   // 꺾인 선 그리기(prog 0~1만큼 앞에서부터) — 윤곽 따라가는 선을 그리는 곳 모두 씀
   function strokePoly(g, pl, prog) {
     if (!pl || pl.length < 2) return;
