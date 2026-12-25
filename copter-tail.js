@@ -74,7 +74,6 @@ window.WalsonCopterTail = (function () {
   var FACE = [[0.07, 'flail'], [0.38, 'fly2'], [0.8, 'fly1'], [1.01, 'fly2']];
   // ── 움직임 ── 살랑 → 빨라짐 → 웅크림 → 엉덩이부터 뜸 → 매달려 돎 → 꼬리가 느려짐 → 떨어짐 → 철퍼덕
   var SEG = [['wind', 1.15], ['crouch', 0.3], ['up', 0.75], ['fly', 3.8], ['slow', 0.6], ['fall', 0.3], ['land', 1.05]];
-  // 머리가 큰 캐릭터(사진으로 그린 우리 개)는 덜 숙이게 그 개 값(hang)을 따로 준다
   var HANG = 0.76;   // 하늘에서 몸이 매달린 각(뿌리에서 몸 가운데 쪽) — 컷마다 몸이 기운 각(tilt)을 빼고 돌려서 어느 표정이든 몸이 같은 자리에 온다
   function Dog(id, i, seg) { this.id = id; this.SEG = seg || SEG; this.was = null; this.sa = 0; this.sv = 0; this.seg = 'idle'; this.t = 0; this.k = 0; this.cut = 'wag'; this.q = { lean: -0.72, a: 0.5, th: i * 2, z: 0, lag: 0.7 }; this.v = 13; this.lift = 0; this.dx = 0; this.vx = 0; this.rot = 0; this.sy = 1; this.ry = null; this.dust = 9; this.clock = i; }
   Dog.prototype.start = function () { if (this.seg === 'idle') { this.seg = 'wind'; this.t = 0; this.k = 0; } };
@@ -96,7 +95,7 @@ window.WalsonCopterTail = (function () {
       if (this.seg === 'land' || this.seg === 'up') this.dust = 0;
       if (this.seg === 'land') this.sy = 0.7;
     }
-    var hang = T[this.id].hang || HANG, s = this.seg, t = this.t, i2 = this.SEG.map(function (x) { return x[0]; }).indexOf(s), e = i2 >= 0 ? t / this.SEG[i2][1] : 0, q = this.q;
+    var hang = HANG, s = this.seg, t = this.t, i2 = this.SEG.map(function (x) { return x[0]; }).indexOf(s), e = i2 >= 0 ? t / this.SEG[i2][1] : 0, q = this.q;
     var sw = this.SEG.swing && (s === 'up' || s === 'fly') && swing(s === 'fly' ? e : 0, s === 'fly' ? this.SEG[i2][1] : 4);
     var g = { lean: -0.72, a: 0.5, z: 0, lag: 0.7, v: 13, rot: 0, sy: 1 }; this.cut = 'wag'; var air = s === 'up' || s === 'fly' || s === 'slow';
     if (s === 'wind') { g.a = 0.5 + 0.75 * e; g.z = ease((e - 0.25) / 0.6); g.lean = -0.72 + 0.5 * ease(e); g.v = 13 + 9 * e; g.rot = 0.02 * Math.sin(q.th) * e; }
@@ -170,7 +169,7 @@ window.WalsonCopterTail = (function () {
   function need(id) {   // 고른 견종 그림만 받는다
     if (IM[id]) return IM[id].ok;
     var m = IM[id] = {};
-    return (m.ok = Promise.all(CUTS.concat('tail').map(function (c) { return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { m[c] = im; ok(); }; im.onerror = no; im.src = (T[id].dir || DIR) + id + '_' + c + '.webp?v=' + V; }); })).then(function () { m.soft = softTail(m.tail, T[id].tail.col); }, function (e) { delete IM[id]; throw e; }));
+    return (m.ok = Promise.all(CUTS.concat('tail').map(function (c) { return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { m[c] = im; ok(); }; im.onerror = no; im.src = DIR + id + '_' + c + '.webp?v=' + V; }); })).then(function () { m.soft = softTail(m.tail, T[id].tail.col); }, function (e) { delete IM[id]; throw e; }));
   }
 
   return { has: function (id) { return Object.prototype.hasOwnProperty.call(T, id); }, load: need, img: function (id, cut) { return IM[id] && IM[id][cut]; }, info: T, Dog: Dog, SEG: SEG, ease: ease };
