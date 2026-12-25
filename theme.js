@@ -299,7 +299,7 @@
     M + ' .tabbar a[aria-current="page"] svg{color:var(--hl) !important;}' + M + ' .tabbar a[aria-current="page"] .tb-line{fill:var(--panel) !important;}' +   // 12/09 고른 탭 그림은 포인트 색으로 꽉(모노는 칸 바탕이 판 색), 뚫는 곳은 판 색
     // 진한 칸 위 포인트 색 글씨(다른 색 세트용 짝) — 모노는 포인트 = 선 = 먹색이라 안 보여서 먹색 칸 위 흰 글씨로
     MM + ' .today-goal.is-done,' +
-      M + '[data-page="hyodo"] .no{background:var(--line) !important;color:var(--hl-ink) !important;}' +
+      M + '[data-page="hyodo"] .no{background:var(--hl) !important;color:var(--hl-ink) !important;}' +
     M + ' .sample-band a{color:#fff !important;}' +   // 12/23 왈슨 모노에선 글씨색이 띠와 같아 [샘플 끄기]가 안 보였음
     // 끝내기 한 번 누름(두 번 눌러 끝내기) — 흰 버튼이 먹색 칸으로 뒤집힘
     MM + ' .ws-end.is-armed{background:var(--line) !important;color:var(--hl-ink) !important;}' +
