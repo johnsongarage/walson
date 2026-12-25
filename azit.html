@@ -406,6 +406,9 @@
   .stg-strip .ndot { position: absolute; top: 2px; right: 2px; }
   .editpanel .ep-note { margin: 0 0 8px; font-size: 14px; line-height: 1.5; color: var(--ink-soft); word-break: keep-all; }
   .editpanel .ep-note:empty { display: none; }
+  .editpanel #tray-why { position: sticky; bottom: 8px; z-index: 3; margin: 8px 0; padding: 10px 14px; border-radius: 10px; background: var(--ink); color: var(--bg); font-size: 15px; font-weight: 600; text-align: center; }   /* 12/25 — 누른 소품의 답은 목록 끝이 아니라 보이는 판 아래에 */
+  .stk.asked { box-shadow: inset 0 0 0 2px var(--ink); border-radius: 12px; }
+  .stk.dim.asked canvas { opacity: 1; }
   /* 소품 종류(11/29 가르시아 "종류 탭이랑 끌어다 놓기도" — Cornerlet 스티커 판처럼) — 12/1부터 [소품]→[아이템] 칸 맨 위 작은 줄 */
   .editpanel .ep-tabs { display: flex; gap: 6px; padding: 0 0 2px; overflow-x: auto; }
   .editpanel .ep-tabs[hidden] { display: none; }
@@ -978,6 +981,10 @@
   /* 처음 온 사람 첫 만남 카드(11/27) — 방 바로 아래, 색은 화면 색 변수로 */
   .firstcard { margin: 10px 0 4px; padding: 14px 14px 10px; background: var(--panel); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
   .firstcard[hidden], .firstcard [hidden] { display: none; }
+  @media (max-height: 700px) {   /* 12/25 작은 폰 — [나중에 할게요]까지 한 화면에. 방이 작아지는 동안 [꾸미기]도 쉼 */
+    #fc-name .fc-line { display: none; }
+    .shell:has(.firstcard:not([hidden])) .addbtn { display: none; }
+  }
   .fc-title { margin: 0 0 4px; font-size: 18px; font-weight: 900; color: var(--accent); word-break: keep-all; }
   .fc-line { margin: 0 0 10px; font-size: 15px; line-height: 1.55; color: var(--ink-soft); word-break: keep-all; }
   .fc-line.fc-sky { color: var(--ink); font-weight: 700; }   /* 첫 만남 — 창가 별자리 한 줄(11/27) */
@@ -993,6 +1000,8 @@
     box-shadow: 0 6px 18px rgba(var(--shadow-rgb), .25); }
   .toast.over { top: calc(14px + env(safe-area-inset-top, 0px)); bottom: auto; z-index: 4100; }   /* 창이 떠 있는데 꼭 보여야 하는 답 — 화면 위쪽 */
   .toast.in-room { position: absolute; top: 10px; bottom: auto; z-index: 6; max-width: calc(100% - 120px); pointer-events: none; }
+  .toast.in-room.mine { top: 62px; max-width: calc(100% - 32px); }   /* 12/25 — 방 위 단추 줄([방 전체]·[⋯]) 바로 아래 */
+  .toast-undo { margin: -10px -14px -10px 4px; min-height: 44px; padding: 0 14px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; pointer-events: auto; }
   /* ── 12/09 [아지트] 탭 다시 짜기(가르시아 "아지트 탭 구성도 평가해봐" → 시안 azit-tab-sian.html → "1. 왼쪽 위 2. 그대로 앱에 넣어줘") ──
      다른 탭과 같은 모양: 굵은 테 상자·비껴 간 그림자 없음, 제목·톱니는 상자 밖처럼, 방은 둥근 칸, 방 위 버튼은 둥근 알약.
      내 방(.stage.mine / .shell.is-mine)은 왼쪽 위 [방 전체]↔[우리 개], 오른쪽 위 ⋯(방 사진·전체 화면), 아래 멍카페·꾸미기, 방 아래 한 줄(#walkline) */
@@ -1407,7 +1416,7 @@
 <script src="azit-room.js?v=135"></script>
 <script src="walk-gift.js?v=23"></script>
 <script src="notice-queue.js?v=2"></script>
-<script src="azit-movein.js?v=7"></script>
+<script src="azit-movein.js?v=8"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
 <script src="dog-art.js?v=44"></script>
@@ -1432,7 +1441,7 @@
 <script src="dog-constellation.js?v=17"></script>
 <script src="walk-stars.js?v=52"></script>
 <script src="star-memory.js?v=17"></script>
-<script src="hint-hand.js?v=3"></script>
+<script src="hint-hand.js?v=4"></script>
 <script>
 (function () {
   'use strict';
@@ -1457,7 +1466,7 @@
   function ga(s) { return s + (batchim(s) ? '이' : '가'); }
   function ro(s) { s = String(s); var c = s.charCodeAt(s.length - 1); return s + (batchim(s) && (c - 0xAC00) % 28 !== 8 ? '으로' : '로'); }   // ㄹ 받침은 "로"
   function dayLabel(k) { return k ? Number(k.slice(5, 7)) + '월 ' + Number(k.slice(8, 10)) + '일' : ''; }
-  function toast(msg, must) {   // must — 누른 것의 답(그림 신청)은 꾸미기 중에도(12/22)
+  function toast(msg, must, undo) {   // must — 누른 것의 답(그림 신청)은 꾸미기 중에도(12/22)
     if (quietEdit() && !must) return;   // 휴대폰 꾸미기 화면 — 아래 알림이 소품 칸을 가려서 띄우지 않는다(12/1, 넣고 빼기는 날아가는 그림으로 보임)
     // 12/25 알림 차례 — 아래 창이 떠 있으면 창을 닫은 뒤에(창 밑에 깔려 글자가 겹치던 것), 앞 알림이 남아 있으면 새것으로 바꿈
     if (!must && cardUp()) { clearTimeout(toast.t); toast.t = setTimeout(function () { toast(msg); }, 400); return; }
@@ -1465,7 +1474,12 @@
     var t = el('div', 'toast', msg); t.setAttribute('role', 'status');
     if (cardUp()) t.classList.add('over');
     // 전체 화면에선 방 위쪽에(12/1 가르시아 "알림이 전체 화면 버튼을 가리니까 바닥이 아닌 방 위에") — 방 칸 안이라 눕힌 방과 같이 돈다
-    if (full) { t.classList.add('in-room'); $('stage').appendChild(t); } else document.body.appendChild(t); setTimeout(function () { t.parentNode && t.parentNode.removeChild(t); }, 3200);
+    // 12/25 비평 — 내 방도 방 위쪽(단추 줄 아래)에: 바닥에 띄우면 방 아래 한 줄(이사 상자 [열기])을 덮었다
+    if (undo) { var ub = el('button', 'toast-undo', '되돌리기'); ub.type = 'button'; ub.addEventListener('click', function () { t.remove(); undo(); }); t.appendChild(ub); }
+    if (full) { t.classList.add('in-room'); $('stage').appendChild(t); }
+    else if ($('stage').classList.contains('mine') && !editMode && !cardUp()) { t.classList.add('in-room', 'mine'); $('stage').appendChild(t); }
+    else document.body.appendChild(t);
+    setTimeout(function () { t.parentNode && t.parentNode.removeChild(t); }, undo ? 6000 : 3200);
   }
   function cardUp() { return !!document.querySelector('#giftcard:not([hidden]), #skcard:not([hidden]), .mi-back, .tr-endbg, .wi-back, .wg-back, .wg-rv'); }   // 저절로 뜨는 창이 떠 있나
   function msgText(m) { return DC.MSGS[m] ? DC.MSGS[m].t : ''; }
@@ -4848,7 +4862,7 @@
   }
   function sheetNeed() {
     var wl = $('walkline') && !$('walkline').hidden, fc = $('firstcard'), base = wl ? 70 : SHEET_MIN;
-    if (fc && !fc.hidden && fc.offsetHeight) return Math.max(base, Math.min(fc.offsetHeight + 20 + (wl ? 68 : 0), Math.round(viewH() * 0.6)));
+    if (fc && !fc.hidden && fc.offsetHeight) return Math.max(base, Math.min(fc.offsetHeight + 20, Math.round(viewH() * 0.72)));
     return base;
   }
   function fit(panOnly) {
@@ -4918,8 +4932,9 @@
         var tbEl = document.querySelector('.tabbar-wrap') || document.querySelector('.tabbar'), shEl = document.querySelector('.shell');
         var hA = Math.floor(viewH() - (shEl.getBoundingClientRect().top + window.scrollY) - (tbEl ? tbEl.getBoundingClientRect().height : 58) - 16)
           - $('stage').offsetTop - 22 - sheetNeed();   // 12/09 내 방은 아래 판 대신 산책 한 줄
-        var needH = RY1 - TALL_Y0, Kc = kCss || z / dpr;
-        if (hA < 160) tall = false;
+        var needH = RY1 - TALL_Y0, Kc = kCss || z / dpr, fcOn = !$('firstcard').hidden;
+        if (fcOn) hA = Math.max(hA, 120);   // 12/25 작은 폰 첫 만남 — 160보다 좁다고 큰 방으로 되돌리면 이름 칸·[우리 개 만나기]가 밀려났다
+        if (hA < 160 && !fcOn) tall = false;
         else if (needH * Kc > hA) { var Kh = hA / needH; z = Kh * dpr; kCss = 0; vw = avail / Kh; vh = needH; }
         else vh = hA / Kc;
       }
@@ -6628,6 +6643,11 @@
     });
     tocRows();
   }
+  // 모은 소품 셈(12/25 비평) — 방 아래 줄(7/71)과 꾸미기(16/161)가 서로 다르던 것을 한 곳에서: 가진 것 / (가진 것 + 꾸미기 '아직 안 생긴 것').
+  //   받을 길이 닫힌 것(서랍에 넣은 역할·가게 소품, 끝난 것)과 모델하우스 전용은 못 받는 동안 안 셈
+  function itemLeft(it) { return !it.gone && !(it.need && it.need.house) && !AZ.closedNeed(it.need, prog) && !AZ.hasItem(it, prog); }
+  function itemGot() { return AZ.ITEMS.filter(function (it) { return AZ.hasItem(it, prog); }).length; }
+  function itemAll() { return itemGot() + AZ.ITEMS.filter(itemLeft).length; }
   // ── 방 아래 목차(12/1) — 강아지 · 소품 · 스킨 세 줄. 누르면 꾸미기 판이 그 탭으로 ──
   function tocRows() {
     var dp = $('toc-dog-pic'); if (!dp) return;
@@ -6639,7 +6659,7 @@
     var inRoom = got.filter(function (it) { return state.hidden.indexOf(it.id) < 0; }).length;
     // 12/01 가르시아 "임시로 소품, 화면 표시에 아이콘 좀 달아줘" — 받은 아이콘이 오기 전까지 선 그림(소파·눈)을 그대로 둠
     void ip;   // 아이콘 자리만(12/1 — 소품 그림 둘을 겹쳐 얹으면 깨져 보여서 뺌, 아이콘을 받으면 여기 가운데에)
-    $('ep-count').innerHTML = '<span class="w">모은 소품 </span>' + got.length + '/' + AZ.ITEMS.filter(function (it) { return !(it.need && it.need.house) && !(it.star && !AZ.hasItem(it, prog)) && !(it.need && it.need.retired && !AZ.hasItem(it, prog)) && !(it.need && it.need.parks && !(window.WalsonDrawer && WalsonDrawer.on()) && !AZ.hasItem(it, prog)); }).length + ' · 방에 ' + inRoom;   /* 12/14 별빛 에디션은 받은 것만 셈(한정판이라 모을 목표가 아님) */   // 12/10 모델하우스 전용(need.house)은 셈에서 뺌   // 12/09 A안 — 아래 판 설명 글에서 옮김
+    $('ep-count').innerHTML = '<span class="w">모은 소품 </span>' + got.length + '/' + itemAll() + ' · 방에 ' + inRoom;
     $('toc-item-btn').classList.toggle('new', !!nn); $('toc-item-btn').setAttribute('aria-label', nn ? '소품 — 새로 생겼어요 ' + nn : '소품');
     showRow();
     var sp = $('toc-skin-pic'); if (sp.querySelector('.toc-sol')) return;   // 12/09 1-C — 롤러 아이콘이면 견본 안 그림
@@ -7514,11 +7534,21 @@
     $('minebtn').hidden = !o.show || !!o.shop || !!HE || (TOUR_ON && !window.__tourStayed) || /[?&](meme|play)=/.test(location.search);   // 첫 소개는 남아서 구경할 때부터(아래 stay)
     // 11/29 글자 줄이기 4단계 — "바닥 톡 걸어가기·소품을 누르면…" 글 대신 처음 한 번 손가락(hint-hand.js, 이 휴대폰에서 한 번)
     $('hint').textContent = ''; $('hint').hidden = true;
+    // 12/25 비평 — 화면 비율(0.5, 0.8)로 두면 방 전체 보기에서 방 밖 빈 곳을 가리켰다 → 지금 보이는 바닥 중 소품·강아지가 없는 칸
+    function floorAt() {
+      if (!$('firstcard').hidden) return null;   // 첫 만남 카드가 떠 있으면 다음에
+      var c = [[0.6, 0.6], [0.7, 0.5], [0.5, 0.7], [0.8, 0.65], [0.65, 0.8], [0.45, 0.45], [0.8, 0.35], [0.35, 0.8]];
+      for (var k = 0; k < c.length; k++) {
+        var q = { i: c[k][0] * (KIT ? KIT.FI : 101), j: c[k][1] * (KIT ? KIT.FJA : 95) }, f = P(q.i, q.j), x = (f.x - OX) / VW, y = (f.y - OY) / VH;
+        if (x > 0.12 && x < 0.88 && y > 0.2 && y < 0.84 && Math.abs(host.i - q.i) + Math.abs(host.j - q.j) > 14 && spotOk(q) && ![-16, 0, 16].some(function (d) { return spriteAt({ x: f.x + d, y: f.y }) || spriteAt({ x: f.x, y: f.y + d / 2 }); })) return [x, y];
+      }
+      return null;   // 누를 바닥이 안 보이면 다음 기회에
+    }
     if (window.WalsonHand && !HE && $('firstcard').hidden && !TOUR_ON) {
       var hk = !o.me && o.open && o.items.length ? 'azit-item' : 'azit-floor';
       veilReady.then(function () {   // 로딩 중 흐린 방 위엔 안 띄움
         if (hk === 'azit-item') WalsonHand.show($('room'), { key: 'azit-item', kind: 'tap', at: [0.34, 0.36], delay: 900 });   // 예시 방·친구 방 — 소품을 눌러 보기
-        else WalsonHand.show($('room'), { key: 'azit-floor', kind: 'tap', at: [0.5, 0.8], delay: 900 });   // 내 방 — 바닥을 누르면 걸어감
+        else WalsonHand.show($('room'), { key: 'azit-floor', kind: 'tap', at: floorAt, delay: 900 });   // 내 방 — 바닥을 누르면 걸어감
       });
     }
     var closed = $('closed');
@@ -7915,7 +7945,7 @@
         have.forEach(function (it) { if (!done[it.id]) off.appendChild(slotOf(it, state.hidden.indexOf(it.id) < 0)); });
       }
       // 아직 안 생긴 것 — 접어 두고, 펼치면 종류마다 구분선 아래 회색 그림(누르면 어떻게 생기는지 한 줄)
-      var locked = AZ.ITEMS.filter(function (it) { return !it.gone && !(it.need && it.need.house) && !AZ.closedNeed(it.need, prog) && kindOf(it) === t[0] && !AZ.hasItem(it, prog); });   // 12/15 공원 소품은 길 기록이 서랍에 들어가 받을 길이 없어 숨김(받은 사람은 그대로)   // 12/10 모델하우스 전용은 '아직 안 생긴 것'에 안 보임
+      var locked = AZ.ITEMS.filter(function (it) { return kindOf(it) === t[0] && itemLeft(it); });   // 12/15 공원 소품은 길 기록이 서랍에 들어가 받을 길이 없어 숨김(받은 사람은 그대로)   // 12/10 모델하우스 전용은 '아직 안 생긴 것'에 안 보임
       lockedN += locked.length;
       if (locked.length) lk.appendChild(divOf(t[0], locked.length));
       locked.forEach(function (it) {
@@ -7924,7 +7954,10 @@
         b.appendChild(stickerPic(it, true));
         b.title = it.name + ' — ' + need;
         b.setAttribute('aria-label', it.name + ' — 아직 안 생겼어요. ' + need);
-        b.addEventListener('click', function () { $('tray-why').textContent = it.name + ' — ' + need; });
+        b.addEventListener('click', function () {
+          Array.prototype.forEach.call(lk.querySelectorAll('.asked'), function (x) { x.classList.remove('asked'); });
+          b.classList.add('asked'); $('tray-why').textContent = it.name + ' — ' + need;
+        });
         lk.appendChild(b);
       });
     });
@@ -12997,7 +13030,8 @@
     var wl = $('walkline'); if (!wl) return;
     var on = view === -1 && !HE && !SHOP && !!cur && !!cur.me && !/[?&](meme|play)=/.test(location.search);
     document.querySelector('.shell').classList.toggle('is-mine', on); $('stage').classList.toggle('mine', on);
-    if (wl.hidden !== !on) { wl.hidden = !on; fit(); staticDirty = true; kick(); }   // 12/11 바로 맞춤 — 예전 setTimeout은 첫 그리기 뒤에 돌아 방·소품을 다른 배율로 한 번 더 그렸다(휴대폰에서 1~2초)
+    var hide = !on || !$('firstcard').hidden;   // 12/25 첫 만남 동안은 이사 상자 줄도 쉼 — 할 일 하나만(이름·견종)
+    if (wl.hidden !== hide) { wl.hidden = hide; fit(); staticDirty = true; kick(); }   // 12/11 바로 맞춤 — 예전 setTimeout은 첫 그리기 뒤에 돌아 방·소품을 다른 배율로 한 번 더 그렸다(휴대폰에서 1~2초)
     rvBtn(); giftFx();
     if (!on) return;
     var tx = $('wl-tx');
@@ -13009,12 +13043,7 @@
     var all = AZ.ITEMS.filter(function (it) { return AZ.isGiftItem(it); }), got = all.filter(function (it) { return AZ.hasItem(it, prog); }).length;
     var nm = AZ.nextMile ? AZ.nextMile(prog) : null;   // 12/15 걸은 날 이정표 — 다음 묶음까지
     if (nm && !got && nm.left === 1) nm = null;   // 12/21 처음 온 사람 점검 — 아직 안 걸었으면 '1일 더 걸으면 첫 산책 선물'이 위 '다음 산책에 선물 상자가 와요'와 겹쳐 뺌
-    // 12/21 가르시아 "57/57로 되어 있어 — 추가된 거 반영" → "숫자에만 더하기": 상자 밖에서 바로 받는 새 소품(포근한 밤 열둘 · 별빛 프로젝터)도 '모은 소품'에 셈.
-    //   받는 길은 그대로. 시즌이 끝난 시즌 소품(트리·리스 등)은 이미 가졌을 때만 셈. '선물 소품을 다 모았어요'는 상자 소품만으로 그대로
-    var td = new Date(), tdk = td.getFullYear() + '-' + ('0' + (td.getMonth() + 1)).slice(-2) + '-' + ('0' + td.getDate()).slice(-2);
-    var ext = AZ.ITEMS.filter(function (it) { return /^cozy_|^projector$/.test(it.id) && !it.gone && !AZ.isGiftItem(it) && (AZ.hasItem(it, prog) || !(it.need && it.need.until && tdk >= it.need.until)); });
-    var extGot = ext.filter(function (it) { return AZ.hasItem(it, prog); }).length;
-    var cnt = '<small>모은 소품 ' + (got + extGot) + ' / ' + (all.length + ext.length) + (MI && MI.wish() ? ' · ' + MI.wish() : nm ? ' · ' + nm.left + '일 더 걸으면 ' + nm.name : '') + '</small>';
+    var cnt = '<small>모은 소품 ' + itemGot() + ' / ' + itemAll() + (MI && MI.wish() ? ' · ' + MI.wish() : nm ? ' · ' + nm.left + '일 더 걸으면 ' + nm.name : '') + '</small>';
     if (!all.length) { tx.innerHTML = '산책할수록 방이 채워져요'; return; }
     if (got >= all.length) { tx.innerHTML = '선물 소품을 다 모았어요' + cnt; return; }
     if (!AZ.giftMode()) { tx.innerHTML = '산책할수록 방이 채워져요' + cnt; return; }
@@ -13081,6 +13110,7 @@
     },
     hold: miHold,
     say: function (t) { if (view === -1) sayFor(host, t, 2.4); }, redraw: function () { giftBtn(); giftWatch(); },
+    undo: function (t, f) { toast(t, true, f); },
     calm: function () { return view === -1 && playOnly() && !document.hidden && !document.querySelector('.itemcard:not([hidden]), .azset:not([hidden]), .wg-rv, .wg-back, .tr-endbg'); }, boxEnd: function () { var f = boxEnd; boxEnd = null; if (f) f(); },
     goMove: function () { epSub.item = 'item'; openEdit('item'); }, goWall: function () { epSub.skin = STYLE_ON ? 'style' : 'wall'; openEdit('skin'); }, goDog: function () { if (skCan()) { skOpen(); return; } epSub.dog = 'dog'; openEdit('dog'); }, goWalk: goWalk
   });
@@ -13312,8 +13342,8 @@
     $('fc-out').addEventListener('click', function (e) { e.preventDefault(); goWalk(); });   // 12/21 산책 시작 연출 이어 받기
     var BREEDS = [['포메', 'pom'], ['푸들', 'poodle'], ['말티즈', 'maltese'], ['치와와', 'chihuahua'], ['닥스훈트', 'dachs'], ['진돗개', 'jindo'], ['시바', 'shiba'], ['비숑', 'bichon'], ['골든 리트리버', 'golden'], ['믹스', '', 1], ['그 밖·잘 몰라요', '']];   // 12/08 믹스 — 도트는 기본, 프로필 견종엔 '믹스'(first-star.html과 같게)
     var pick = null, artCand = null;
-    card.hidden = false;
-    function close() { card.hidden = true; history.replaceState(null, '', location.pathname); }
+    card.hidden = false; giftBtn();
+    function close() { card.hidden = true; history.replaceState(null, '', location.pathname); giftBtn(); }
     function seeRoom() {   // 판을 내려 방이 보이게 + 휴대폰 자판을 내려 방이 가려지지 않게
       try { setSheet(false); } catch (e) { /* 판이 없으면 그대로 */ }
       try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); window.scrollTo(0, 0); } catch (e) { /* 그대로 */ }
