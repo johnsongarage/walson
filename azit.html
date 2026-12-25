@@ -10512,18 +10512,18 @@
     if (d.mode === 'hop') { d.mode = null; d.hop = null; }
     d.ti = d.i; d.tj = d.j; d.fast = false;
     kids.forEach(function (k) { stopAct(k); k.ti = k.i; k.tj = k.j; k.fast = false; });   // 같이 사는 아이도 서서 구경
-    standBy = { snap: JSON.stringify(state), look: roomLook(), last: nowSec(), timer: 0 };
+    standBy = { snap: JSON.stringify(state), look: roomSnap(), last: nowSec(), timer: 0 };
     sayFor(d, pick(STAND_SAY.hi), 2.4);
     standIdle(); kick();
   }
-  function roomLook() {   // 방이 바뀌었는지 — 넣었다 도로 뺀 것은 같은 방(12/26 — 바뀐 게 없는데 '방 좋아졌다!' 하던 것)
+  function roomSnap() {   // 방이 바뀌었는지 — 넣었다 도로 뺀 것은 같은 방(12/26 — 바뀐 게 없는데 '방 좋아졌다!' 하던 것)
     var c = JSON.parse(JSON.stringify(state)); c.hidden = (c.hidden || []).slice().sort();
     if (c.pos) { var o = {}; Object.keys(c.pos).sort().forEach(function (k) { if (c.hidden.indexOf(k) < 0) o[k] = c.pos[k]; }); c.pos = o; }
     delete c.seen; return JSON.stringify([c, KIT ? KIT.slot : null]);
   }
   function standEnd() {
     if (!standBy) return;
-    var same = standBy.look === roomLook();
+    var same = standBy.look === roomSnap();
     clearTimeout(standBy.timer); standBy = null; dogMoveEnd();
     host.rest = 8; kids.forEach(function (k, n) { k.rest = 4 + n * 3; }); sayFor(host, same ? '이제 놀자!' : pick(STAND_SAY.bye), 2.2); kick();
   }
