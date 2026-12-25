@@ -1,7 +1,7 @@
 // 이사 상자 · 집들이 할 일(2026-12-23 가르시아 "시안대로 앱에 넣어줘" — 시안 move-in-sian.html) — 첫날 산책 전에도 방 꾸미는 재미.
 //   방 아래 한 줄(azit.html walkLine)에 [열기]·[보기]로만 뜨고, 누르면 아래에서 올라오는 창 하나.
 //   ① 이사 상자 3개 — 창을 닫지 않고 이어서 하나씩 고르면(12/24 가르시아 "3개를 한번에 열어주는걸로 · 꾸미기를 안하고 바로 배치해서 헷갈릴수도" → "그 흐름으로 만들기")
-//      한꺼번에 방에 → '자리를 바꿔 볼까요?' [꾸미기](진짜 꾸미기 화면 + 끄는 손가락 한 번) · [이대로 좋아요] → 첫 소개 중이면 첫 산책 카드(boxEnd). 안 고른 둘은 산책 선물 상자에 그대로 남음. 이미 가진 소품은 처음 만들 때 다른 것으로 바꿔 둠
+//      한꺼번에 방에(12/25 '자리를 바꿔 볼까요?'는 뺌 — 첫날 줄이기, 옮기기는 [꾸미기]·집들이 할 일에) → 첫 소개 중이면 첫 산책 카드(boxEnd). 안 고른 둘은 산책 선물 상자에 그대로 남음. 이미 가진 소품은 처음 만들 때 다른 것으로 바꿔 둠
 //   ② 할 일 다섯 — 하면 소품 하나씩. 받을 소품이 다 있는 할 일은 안 만듦(예전부터 쓰던 사람)
 //   ③ 모델하우스 세 집 투어 — 걸은 날 가구(azit-room.js MILESTONES)를 하나 찜 → 방 아래 한 줄에 '찜한 ○○까지 n일'
 // 저장: walson_movein(카카오 저장·기록 옮기기에도 — backup.js·cloud-backup.js), 받은 소품은 petwalk_gift_v1 got(AZ.giveItem).
@@ -50,7 +50,7 @@
   function josa(w, a, b) { var c = w.charCodeAt(w.length - 1); return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b); }
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; if (t === 'button') e.type = 'button'; return e; }
 
-  // H — azit.html이 주는 것: AZ · prog() · on() · sig()(지금 벽 색) · hasDog() · add([id…], 다 놓은 뒤) · hold(id)(아직 방에 안 보이게) · tryMove(id)(꾸미기를 열고 그 소품을 고른 채) · say(글) · goMove() · goWall() · goDog() · goWalk() · dog()(우리 개 그림) · redraw() · calm()(창을 띄워도 되는 때) · boxEnd()(상자를 다 놓은 뒤)
+  // H — azit.html이 주는 것: AZ · prog() · on() · sig()(지금 벽 색) · hasDog() · add([id…], 다 놓은 뒤) · hold(id)(아직 방에 안 보이게) · say(글) · goMove() · goWall() · goDog() · goWalk() · dog()(우리 개 그림) · redraw() · calm()(창을 띄워도 되는 때) · boxEnd()(상자를 다 놓은 뒤)
   window.WalsonMovein = function (H) {
     var AZ = H.AZ, nextT = 0, onClose = null, st = null, back = null, lastFocus = null, styled = false;
     try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { st = null; }
@@ -128,19 +128,7 @@
       var ids = st.pk || [], all = !boxes().length; if (!ids.length) return;
       st.pk = []; save(); if (all) asking = true;
       H.redraw();
-      H.add(ids, function () { H.say(all ? '우리 집이다!' : '우리 집에 어울려!'); if (all) turn('move', 2300, function () { askMove(ids); }); });
-    }
-    function askMove(ids) {
-      var s = sheet('자리를 바꿔 볼까요?'), go = el('button', 'mi-btn', '꾸미기'), no = el('button', 'mi-off', '이대로 좋아요'), mv = false;
-      back.classList.add('see');
-      go.addEventListener('click', function () { mv = true; close(); });
-      no.addEventListener('click', close);
-      onClose = function () {
-        track('try', mv ? 'edit' : 'no');
-        if (mv) H.tryMove(ids.filter(function (id) { return BOX[1].o.indexOf(id) >= 0; })[0] || ids[0]);
-        turn('end', mv ? 1200 : 300, function () { H.boxEnd(); H.redraw(); });
-      };
-      s.m.appendChild(go); s.m.appendChild(no);
+      H.add(ids, function () { H.say(all ? '우리 집이다!' : '우리 집에 어울려!'); if (all) turn('end', 2300, function () { H.boxEnd(); H.redraw(); }); });
     }
     function openBox() {
       clearTimeout(nextT);
