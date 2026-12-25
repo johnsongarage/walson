@@ -253,7 +253,7 @@
   .ep-uni .stk:not(.wall)::after { bottom: 6px; }
   .stk.dim canvas { opacity: .55; }   /* 아직 안 생긴 것 — 회색 그림 */
   .stk.dim::after { opacity: .5; }
-  .stk.in-group { background: var(--accent-tint); border-radius: 12px; }
+  .stk.in-group { background: var(--accent-tint); border-radius: 12px; }   /* 창·문 고른 칸 */
   .kit-grid .stk.kit-no { opacity: .35; }
   .kit-grid .stk { min-width: 48px; min-height: 64px; align-items: center; }   /* 창·문 그림 칸(12/13) */
   .kit-grid .stk.in-group { box-shadow: inset 0 0 0 2px var(--line); }
@@ -265,14 +265,6 @@
   .stk.on { background: var(--accent-tint); border-radius: 12px; }
   .stk .ck { position: absolute; top: 0; right: 0; z-index: 1; width: 22px; height: 22px; border-radius: 50%; background: #1fa463; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px #fff, 0 2px 4px rgba(0, 0, 0, .35); }   /* 12/04 가르시아 "체크 동그라미 눈에 띄게 — 검정 갈색 조합 눈에 안 들어와" — 화면 색과 상관없이 초록 + 흰 테 */
   .stk .ck svg { width: 14px; height: 14px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-  /* 같은 종류 한 칸 — 뒤에 한두 개가 겹쳐 보이는 더미 + ×n */
-  .stk.group { margin-right: 12px; }
-  .stk .pile { position: relative; display: inline-flex; align-items: flex-end; }
-  .stk .pile canvas.back { position: absolute; left: 0; bottom: 0; opacity: .5; transform: translate(9px, -4px); }
-  .stk .pile canvas.back2 { opacity: .3; transform: translate(17px, -8px); }
-  .stk .gcount { position: absolute; top: -2px; left: -4px; z-index: 1; font-size: 13px; font-weight: 900; line-height: 1.3; color: var(--accent); background: var(--panel);
-    border-radius: 999px; padding: 0 5px; box-shadow: 0 0 0 1.5px var(--accent); }
-  .stk.group.open .pile { opacity: .45; }
   /* 넣고 뺄 때 판↔방 사이를 날아가는 그림(12/1 가르시아 "선택한 게 넣을 소품으로 가는 애니메이션") */
   .fly-ghost { position: fixed; z-index: 2001; left: 0; top: 0; pointer-events: none; filter: drop-shadow(0 4px 6px rgba(var(--shadow-rgb), .3)); }
   .fly-ghost canvas { display: block; image-rendering: pixelated; }
@@ -7727,7 +7719,7 @@
     if (!editMode || !from) return;
     var box = $('ep-off'), body = $('ep-body'), tgt = null;
     if (epMain === 'item' && epSub.item === 'item') {
-      tgt = box.querySelector('[data-id="' + it.id + '"]') || box.querySelector('[data-ids~="' + it.id + '"]');
+      tgt = box.querySelector('[data-id="' + it.id + '"]');
       if (!tgt) tgt = box.querySelector('.ep-div[data-kind="' + kindOf(it) + '"]');   // 종류 구분선(12/1 — 탭 대신)
       if (tgt && box.contains(tgt)) {   // 판 안에서 안 보이는 자리면 보이게 당겨 놓고 날린다
         var br = body.getBoundingClientRect(), tr = tgt.getBoundingClientRect(), navH = $('ep-nav').offsetHeight;
@@ -7888,27 +7880,11 @@
       var b = el('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(epTab === t[0])); b.setAttribute('data-kind', t[0]);
       b.appendChild(document.createTextNode(t[1])); if (n) b.appendChild(el('small', '', String(n)));
       if (nw.some(function (id) { return kindOf(AZ.byId(AZ.ITEMS, id)) === t[0]; })) b.appendChild(el('i', 'ndot'));
-      b.addEventListener('click', function () { epTab = t[0]; epGroup = ''; fillEdit(); });
+      b.addEventListener('click', function () { epTab = t[0]; fillEdit(); });
       box.appendChild(b);
     });
   }
-  // 같은 종류 한 칸(12/1 — azit-room.js VARIANTS: 방석·공·화분·밥그릇·바구니·장난감·말풍선·액자·팻말). 넣어 둔 것이 둘 넘으면 한 칸(×n),
-  // 누르면 그 줄이 바로 뒤에 펼쳐진다(한 번에 한 줄). 새것은 묶지 않고 맨 앞에 따로(점)
-  var GROUP_NAME = { bed: '방석', ball: '공', plant: '화분', bowl: '밥그릇', basket: '바구니', bone: '장난감', bubble_visited: '말풍선', frame_gold: '액자', sign_snack: '팻말' };
-  var epGroup = '';
-  function groupSlot(key, mates, open) {   // 같은 종류 더미 — 앞에 하나, 뒤에 한두 개가 겹쳐 보이고 ×n(이름은 aria-label·title)
-    var name = GROUP_NAME[key] || mates[0].name, b = el('button', 'stk group' + (open ? ' open' : '')); b.type = 'button';
-    b.setAttribute('data-ids', mates.map(function (x) { return x.id; }).join(' '));
-    b.setAttribute('aria-expanded', String(open)); b.title = name + ' ' + mates.length + '개';
-    b.setAttribute('aria-label', name + ' ' + mates.length + '개 — ' + (open ? '접기' : '펼쳐 보기'));
-    var pile = el('span', 'pile');
-    mates.slice(1, 3).forEach(function (x, k) { var c = stickerPic(x, false); c.classList.add('back'); if (k) c.classList.add('back2'); pile.appendChild(c); });
-    pile.appendChild(stickerPic(mates[0], false));
-    b.appendChild(pile);
-    b.appendChild(el('b', 'gcount', '×' + mates.length));
-    b.addEventListener('click', function () { epGroup = open ? '' : key; fillEdit(); });
-    return b;
-  }
+  // 넣어 둔 소품은 포개지 않고 하나씩(12/25 가르시아 "에셋 저렇게 표현하는걸 유저입장에서 익숙치않은가본데" → "펼쳐 놓고 배포") — 예전엔 같은 종류를 한 칸에 반투명하게 겹치고 ×n
   function fillEdit() {
     iscAllBox();   // 관리자 모드 — 방 대비 크기 막대(12/06)
     if (!editMode) return;
@@ -7930,22 +7906,12 @@
       var have = haveAll.filter(function (it) { return kindOf(it) === t[0]; });
       var outs = have.filter(function (it) { return state.hidden.indexOf(it.id) >= 0; });
       outN += outs.length;
-      if (have.length && !stage) {   // 한 판(12/1) — 새것 맨 앞, 나머지는 소품 순서 그대로(넣고 빼도 자리가 안 바뀜). 넣어 둔 같은 종류 셋 이상은 한 칸(×n)
+      if (have.length && !stage) {   // 한 판(12/1) — 새것 맨 앞, 나머지는 소품 순서 그대로(넣고 빼도 자리가 안 바뀜).
         if (!stage) off.appendChild(divOf(t[0], have.length));
         var fresh = outs.filter(function (it) { return nw.indexOf(it.id) >= 0; }), done = {};
         fresh.forEach(function (it) { off.appendChild(slotOf(it, false, true)); done[it.id] = 1; });
         markShown(fresh.map(function (it) { return it.id; }));
-        var rest = outs.filter(function (it) { return !done[it.id]; });
-        have.forEach(function (it) {
-          if (done[it.id]) return;
-          if (state.hidden.indexOf(it.id) < 0) { off.appendChild(slotOf(it, true)); return; }
-          var g = AZ.variantGroup(it.id), mates = g ? rest.filter(function (x) { return g.indexOf(x.id) >= 0; }) : [];
-          if (mates.length < 2) { off.appendChild(slotOf(it, false)); return; }
-          mates.forEach(function (x) { done[x.id] = 1; });
-          var open = epGroup === g[0];
-          off.appendChild(groupSlot(g[0], mates, open));
-          if (open) mates.forEach(function (x) { var s = slotOf(x, false); s.classList.add('in-group'); off.appendChild(s); });
-        });
+        have.forEach(function (it) { if (!done[it.id]) off.appendChild(slotOf(it, state.hidden.indexOf(it.id) < 0)); });
       }
       // 아직 안 생긴 것 — 접어 두고, 펼치면 종류마다 구분선 아래 회색 그림(누르면 어떻게 생기는지 한 줄)
       var locked = AZ.ITEMS.filter(function (it) { return !it.gone && !(it.need && it.need.house) && !AZ.closedNeed(it.need, prog) && kindOf(it) === t[0] && !AZ.hasItem(it, prog); });   // 12/15 공원 소품은 길 기록이 서랍에 들어가 받을 길이 없어 숨김(받은 사람은 그대로)   // 12/10 모델하우스 전용은 '아직 안 생긴 것'에 안 보임
@@ -12394,7 +12360,7 @@
     if (history.state && history.state.azEdit) try { history.back(); } catch (er) { /* 그대로 */ } ep.hidden = true; if (moveSel) endMove(); hideCard();
     if (dogSel) { dogSel = null; canvas.classList.remove('aim'); $('tip').hidden = true; }
     var hb = $('he-bar'); if (hb && heHome) { heHome.p.insertBefore(hb, heHome.n); hb.classList.remove('in-ep', 'open'); }
-    clearShown(); epGroup = ''; tocRows(); setTimeout(standEnd, 0); giftWatch();   // 자리를 다시 잡은 뒤(fit) 그 자리에서 다시 논다   // 판에서 본 새것은 점을 끈다(12/1)
+    clearShown(); tocRows(); setTimeout(standEnd, 0); giftWatch();   // 자리를 다시 잡은 뒤(fit) 그 자리에서 다시 논다   // 판에서 본 새것은 점을 끈다(12/1)
   }
   function endEdit() {   // 전체 화면에서 연 꾸미기(12/04)는 전체 화면으로, 아니면 방 화면으로
     if (!editMode) return;
