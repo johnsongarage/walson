@@ -1413,7 +1413,7 @@
 <script src="soft-small-data.js?v=2"></script>
 <script src="kit-bake-data.js?v=1"></script>
 <script src="shop-data.js?v=3"></script>
-<script src="azit-room.js?v=135"></script>
+<script src="azit-room.js?v=136"></script>
 <script src="walk-gift.js?v=23"></script>
 <script src="notice-queue.js?v=2"></script>
 <script src="azit-movein.js?v=8"></script>
@@ -12334,12 +12334,22 @@
       var shows = fresh.map(function (id) { return AZ.byId(AZ.ITEMS, id); }).filter(function (x) { return x && x.spr; });
       // 12/22 이정표 가구를 맨 앞에(예전엔 목록 순서로 여섯이라 뒤로 밀려 안 나왔다) · 여섯 넘으면 마지막 카드에 '외 N개'
       shows.sort(function (a, b) { return (b.mile ? b.mile.d : 0) - (a.mile ? a.mile.d : 0); });
+      // 12/25 호텔 세트 — 침대까지 오면 완성 카드 · 여러 날치가 한꺼번에 오면(이미 많이 걸은 사람) 한 장으로 묶음
+      var hot = shows.filter(function (x) { return x.mile && x.mile.hotel; }), hotN = hot.reduce(function (m, x) { return Math.max(m, x.mile.hotel); }, 0), hotCard = null;
+      if (hotN) {
+        var hotMany = hot.some(function (x) { return x.mile.hotel !== hotN; });
+        if (hotMany) shows = shows.filter(function (x) { return hot.indexOf(x) < 0; });
+        if (hotN === 4) hotCard = { src: 'icons/room-style/hotel_set.webp', name: '우리 개 호텔 완성!', sub: '호텔 세트 4/4' + (hotMany ? ' · 소품 ' + hot.length + '개' : '') };
+        else if (hotMany) hotCard = { src: AZ.artSrc(hot[0].spr) || 'icons/azit-hd/' + hot[0].spr + '.webp?v=1', name: '호텔 세트', sub: '호텔 세트 ' + hotN + '/4 · 소품 ' + hot.length + '개' };
+        if (hotMany) mi = shows.map(function (x) { return x.mile; }).filter(Boolean)[0] || null;
+      }
       var moreN = Math.max(0, shows.length - 6);
       shows = shows.slice(0, 6).map(function (x) {
         return { src: (AZ.artSrc && AZ.artSrc(x.spr)) || 'icons/azit-hd/' + x.spr + '.webp?v=1', spr: x.spr, name: x.name,
-          sub: x.mile ? '걸은 날 ' + x.mile.d + '일 선물' : x.need && x.need.films ? '별자리 완성 선물 · 누르면 그 달 필름' :
+          sub: x.mile ? '걸은 날 ' + x.mile.d + '일 선물' + (x.mile.hotel ? ' · 호텔 세트 ' + x.mile.hotel + '/4' : '') : x.need && x.need.films ? '별자리 완성 선물 · 누르면 그 달 필름' :
             x.need && Object.keys(x.need).length && !x.need.gift && AZ.met(x.need, prog) ? AZ.needText(x.need, prog) : '' };   // 12/22 왜 받았는지 한 줄(밤 산책 5번 · 사진 3장)   // 12/21 8일째 흐름 점검 — 프로젝터 카드만 설명 없이 이름만 떴다
       });
+      if (hotCard) shows.push(hotCard);
       shows = shows.concat(styleNew.map(styleCard)); if (styleNew.length) stashed.length = 0;   // 끝 안내는 스타일 쪽 한 줄만
       var plain = new URLSearchParams(location.search);
       if (shows.length && window.WalsonGift && WalsonGift.reveal && !plain.has('tour') && !plain.has('first') && !plain.has('shop') && !plain.has('house') && !plain.has('play') && !plain.has('meme')) {
