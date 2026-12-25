@@ -84,7 +84,14 @@
   // 12/16 가르시아 "배경 그림은 좀 더 연하게": 별자리 뒤 그림을 FIG_DIM만큼 옅게(열두 달 그림자는 같은 날 "산책탭이 아니라 별자리 탭에" — sky.html로)
   var FIG_DIM = .5;
   var FIG = new Image(), FIG_S = 6; FIG.onload = function () { FIG_INK = null; kick(); };
-  if (S.figUrl) S.figUrl(dog, m.ym).then(function (u) { if (u) FIG.src = u; }); else FIG.src = 'icons/walk-home/fig/' + dog + '.png?v=1';
+  // 12/25 렉 — 그림은 완성한 달에만 보이니(12/23) 완성 전엔 만들지 않음: 열 때마다 별자리 모양을 다시 재느라 느린 폰이 1초쯤 멈췄음
+  //   완성한 달은 한 번 만든 그림을 이 탭 세션 동안 다시 씀(그림·달이 바뀌면 새로)
+  if (full && S.figUrl) (function () {
+    var art = ''; try { art = (JSON.parse(localStorage.getItem('walson_dog_art') || 'null') || {}).at || ''; } catch (e) {}
+    var k = [dog, m.ym, art].join('|'), old = null; try { old = JSON.parse(sessionStorage.getItem('walson_wsh_fig') || 'null'); } catch (e) {}
+    if (old && old.k === k && old.u) { FIG.src = old.u; return; }
+    S.figUrl(dog, m.ym).then(function (u) { if (!u) return; FIG.src = u; try { sessionStorage.setItem('walson_wsh_fig', JSON.stringify({ k: k, u: u })); } catch (e) { /* 다음에 다시 만듦 */ } });
+  })(); else if (full) FIG.src = 'icons/walk-home/fig/' + dog + '.png?v=1';
   // 12/13 온몸 옆모습 별자리(dog-constellation.js): 빛 번짐까지 구운 윤곽 — 별이 켜질수록 밝아지고 완성하면 환하게(시안 dog-constellation-sian.html)
   var NEWFIG = !!(S.shapeNew && S.shapeNew(dog, m.ym));
   var REVEAL = false;   // 별자리를 처음 완성한 걸 보는 순간 — 그 달 한 번
@@ -1663,7 +1670,9 @@
 
   // ── 움직임: 화면에 보이고 서랍이 닫혀 있을 때만 ──
   var raf = 0;
-  function loop(t) { raf = 0; if (document.hidden) return; sky(t); if (!REDUCE && !wrap.classList.contains('open')) raf = requestAnimationFrame(loop); }
+  // 12/25 렉 — 풍경 별자리는 천천히만 움직여서 초당 15번이면 충분(예전엔 화면 가득한 판을 초당 60번 다시 그림). 손으로 끄는 동안만 60번
+  var skyAt = 0, x0 = null;
+  function loop(t) { raf = 0; if (document.hidden) return; if (!CALM || x0 != null || t - skyAt >= 62) { skyAt = t; sky(t); } if (!REDUCE && !wrap.classList.contains('open')) raf = requestAnimationFrame(loop); }
   function kick() { if (!raf) raf = requestAnimationFrame(loop); }
   document.addEventListener('visibilitychange', kick);
   window.addEventListener('resize', kick);
@@ -1680,7 +1689,7 @@
   function askSky() { tip.classList.remove('on'); wxTip.classList.remove('on'); ask.classList.add('on'); clearTimeout(ask._t); ask._t = setTimeout(function () { ask.classList.remove('on'); }, 6000); }
 
   // 누르기 — 별·빈 하늘 모두 별자리 보러 갈지 물음, 빈 하늘 = 3D 하늘(sky.html), 옆으로 끌면 별자리를 돌려 봄
-  var x0 = null, base = 0, moved = false;
+  var base = 0, moved = false;
   cv.addEventListener('pointerdown', function (e) { x0 = e.clientX; base = DRAG.yaw; moved = false; });
   cv.addEventListener('pointermove', function (e) { if (x0 == null) return; var dx = e.clientX - x0; if (Math.abs(dx) > 6) moved = true; if (moved) { DRAG.yaw = Math.max(-1.1, Math.min(1.1, base - dx / 160)); kick(); } });   // 12/13 가르시아 "드래그할 때 방향이 반대" — 손가락 쪽으로 잡아 돌리듯(오른쪽으로 끌면 왼쪽 끝이 앞으로 · 바탕 별도 손가락 쪽으로, 3D 하늘과 같게)
   cv.addEventListener('pointerup', function (e) {
