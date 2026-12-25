@@ -136,7 +136,21 @@ def one(dog):
             Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).save(f'{OUT}/{dog}_tail.webp', quality=90, method=4)
             q = px[tail]; q = q[q[:, 3] > 240][:, :3].astype(int); q = q[q.sum(1) > min(330, sum(ink) * 1.5)]
             rec['tail'] = {'w': 2 * H, 'h': int(out.shape[0]), 'pad': ROOT_PAD, 'col': [int(v) for v in np.median(q, 0)], 'ink': list(ink)}
-    return dog, rec
+    tilt(dog, rec['cuts']); return dog, rec
+
+
+def tilt(dog, cuts):
+    # 하늘 컷마다 몸이 기운 각(라디안, 뿌리에서 몸 가운데 쪽) — 화면이 이 차이만큼 돌려 그려 표정이 바뀌어도 몸이 안 튄다
+    #   무게 가운데로 잰 값과, 뿌리를 맞추고 fly2 와 가장 잘 겹치는 각으로 잰 값의 가운데
+    def load(c): return Image.open(f'{OUT}/{dog}_{c}.webp').convert('RGBA').getchannel('A')
+    def mass(c): y, x = np.nonzero(np.array(load(c)) > 60); return np.arctan2(y.mean() - cuts[c]['y'], x.mean() - cuts[c]['x'])
+    def lay(c, deg=0, R=640):
+        b = Image.new('L', (2 * R, 2 * R)); b.paste(load(c), (round(R - cuts[c]['x']), round(R - cuts[c]['y'])))
+        return np.array(b.rotate(-deg, Image.BILINEAR).resize((448, 448))) > 100
+    base = lay('fly2'); a0 = mass('fly2'); cuts['fly2']['tilt'] = round(float(a0), 3)
+    for c in ('fly1', 'flail'):
+        fit = max((((m & base).sum() / (m | base).sum()), g) for g in np.arange(-30, 16, 1.) for m in [lay(c, g)])[1]
+        cuts[c]['tilt'] = round(float((mass(c) + a0 - np.radians(fit)) / 2), 3)
 
 
 def main():
