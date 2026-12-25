@@ -1124,7 +1124,7 @@
 <script src="site-config.js?v=25"></script>
 <script src="inapp.js?v=8"></script>
 <script src="install.js?v=17"></script>
-<script src="track.js?v=19"></script>
+<script src="track.js?v=20"></script>
 <script src="cloud-backup.js?v=32" defer></script>
 <script src="account.js?v=19" defer></script>
 <script src="account-row.js?v=3"></script>
@@ -1188,6 +1188,7 @@
       <button type="button" class="giftbtn" id="giftbtn" hidden></button>
       <button type="button" class="signbtn" id="signbtn" hidden></button>
       <button type="button" class="minebtn" id="minebtn" hidden>‹ 내 방 보러 가기</button>
+      <button type="button" class="minebtn" id="houselist" hidden>집 목록</button>
       <a class="cafebtn" id="cafebtn" href="azit.html?shop=cafe" hidden>멍카페</a><script>(function () { var b = document.getElementById('cafebtn'), I = window.WalsonCafeIcons; if (b && I) b.innerHTML = I.html('cup', 20) + '&nbsp;멍카페'; })();</script>
       <button type="button" class="minebtn lentgo" id="lent-go" hidden>이 방에서 지내보기</button>
       </div>
@@ -1420,7 +1421,7 @@
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=32"></script>
 <script src="dex-card.js?v=7"></script>
-<script src="showrooms-data.js?v=15"></script>
+<script src="showrooms-data.js?v=16"></script>
 <script src="ride-data.js?v=1"></script>
 <script src="dog-anchor-data.js?v=13"></script>
 <script src="dog-anchor.js?v=5"></script>
@@ -1431,7 +1432,8 @@
 <script src="azit-room.js?v=136"></script>
 <script src="walk-gift.js?v=23"></script>
 <script src="notice-queue.js?v=2"></script>
-<script src="azit-movein.js?v=9"></script>
+<script src="azit-movein.js?v=10"></script>
+<script src="azit-rooms.js?v=1"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
 <script src="dog-art.js?v=44"></script>
@@ -1496,7 +1498,7 @@
     else document.body.appendChild(t);
     setTimeout(function () { t.parentNode && t.parentNode.removeChild(t); }, undo ? 6000 : 3200);
   }
-  function cardUp() { return !!document.querySelector('#giftcard:not([hidden]), #skcard:not([hidden]), .mi-back, .tr-endbg, .wi-back, .wg-back, .wg-rv'); }   // 저절로 뜨는 창이 떠 있나
+  function cardUp() { return !!document.querySelector('#giftcard:not([hidden]), #skcard:not([hidden]), .mi-back, .tr-endbg, .wi-back, .wg-back, .wg-rv, .ro'); }   // 저절로 뜨는 창이 떠 있나
   function msgText(m) { return DC.MSGS[m] ? DC.MSGS[m].t : ''; }
   function stampEl(m) { var s = el('span', 'stamp'); s.innerHTML = DC.stampSvg(DC.MSGS[m] ? DC.MSGS[m].s : 'paw'); return s; }   // 우리 코드가 만든 그림만
 
@@ -7580,6 +7582,7 @@
     if ($('mine-box').hidden !== !o.me) { $('mine-box').hidden = !o.me; setTimeout(function () { fit(); staticDirty = true; kick(); }, 0); }
     $('sample-note').hidden = true;   // 12/09 — 안내 상자 대신 방 왼쪽 아래 [내 방 보러 가기](#minebtn), 아래 판은 바로 방 목록
     $('minebtn').hidden = !o.show || !!o.shop || !!HE || (TOUR_ON && !window.__tourStayed) || /[?&](meme|play)=/.test(location.search);   // 첫 소개는 남아서 구경할 때부터(아래 stay)
+    $('houselist').hidden = $('minebtn').hidden || lent();   // 12/26 객실 카드 목록으로 돌아가기
     // 11/29 글자 줄이기 4단계 — "바닥 톡 걸어가기·소품을 누르면…" 글 대신 처음 한 번 손가락(hint-hand.js, 이 휴대폰에서 한 번)
     $('hint').textContent = ''; $('hint').hidden = true;
     // 12/25 비평 — 화면 비율(0.5, 0.8)로 두면 방 전체 보기에서 방 밖 빈 곳을 가리켰다 → 지금 보이는 바닥 중 소품·강아지가 없는 칸
@@ -12185,7 +12188,9 @@
     else if (HE) applyPose(host, HE.rooms[HE.k()], true);
     trReset(); GT = null;
     var tok = ++roomTok;
-    roomEnter(function () { if (tok !== roomTok) return; afterBloom(function () { if (tok !== roomTok) return; guestTourStart(); hdStart(); }, 200); });   // 12/13 — 그림을 다 받고 핀 뒤에 손님이 들어옴(받는 동안 걸으면 버벅임)
+    roomEnter(function () { if (tok !== roomTok) return;
+      var ps = v <= -2 && !lent() && AZ.SHOWROOMS[-2 - v]; if (ps && ps.pose && ps.pose.seat && !host.seat) applyPose(host, ps);   // 12/26 처음 간 집 — 침대 그림을 받기 전엔 못 앉아서 바닥에 서 있던 것
+      afterBloom(function () { if (tok !== roomTok) return; guestTourStart(); hdStart(); }, 200); });   // 12/13 — 그림을 다 받고 핀 뒤에 손님이 들어옴(받는 동안 걸으면 버벅임)
     if (v === -1) afterBloom(function () { enterDirect('room', 0); }, 900);   // 집 장치(12/10) — 내 방에 들어올 때(들어올 때 차례로)
     var on = document.querySelector('#friends .fr[aria-pressed="true"]');   // 고른 친구가 줄 밖에 있으면 보이게
     if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -12193,7 +12198,16 @@
   $('visit').addEventListener('click', function () { goTo(nextOpen()); });
   $('roomsel').addEventListener('change', function () { goTo(Number($('roomsel').value)); });
   // 아래 판 넷째 칸(12/09) — 위 방 고르기의 '모델하우스 · 예시'와 같은 길
-  $('toc-house').addEventListener('click', function () { goTo(-2); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  // 집 구경 = 객실 카드(12/26 가르시아 "1단계 시작하기", azit-rooms.js) — 카드에서 [놀러 가기]를 누르면 그 집으로. 못 불러왔거나 편집 중이면 예전처럼 첫 집으로
+  var ROOMS = null;
+  function houseOpen() {
+    if (!ROOMS && window.WalsonRooms && !HE && !SHOP) ROOMS = WalsonRooms({ AZ: AZ, prog: function () { return prog; }, mi: function () { return MI; }, go: function (k) { houseGo(k); } });
+    if (!HE && ROOMS && ROOMS.open()) return;
+    houseGo(0);
+  }
+  function houseGo(k) { goTo(-2 - k); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  $('houselist').addEventListener('click', houseOpen);
+  $('toc-house').addEventListener('click', houseOpen);
 
   // ── 아래 판(11/28 가르시아 "아지트는 항상 위에, 그 밑은 스크롤, 버튼으로 누르고 끌어올리면 아지트를 가리는 화면") ──
   // 틀(.shell)을 화면 높이(탭 위까지)에 맞추고, 방 아래 것들을 판(#sheet)에 넣어 판 안에서만 스크롤. 판 위치(top)는 방 바로 아래 ↔ 맨 위(방을 덮음)
@@ -13130,7 +13144,7 @@
     var sm = tx.lastChild, sp = sm.textContent.indexOf(' · '); if (sp > 0 && sm.offsetHeight > 26) sm.textContent = sm.textContent.slice(sp + 3);   // 두 줄로 꺾이면 뒤 문장만(12/26 — 방 아래 글이 세 줄이 됐다)
   }
   $('wl-open').addEventListener('click', function () { if (MI && MI.line(window.WalsonGift && !HE ? WalsonGift.pending() : 0)) MI.open(); else giftOpenNow(); });
-  $('wl-house').addEventListener('click', function () { goTo(-2); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  $('wl-house').addEventListener('click', houseOpen);
   if (window.WalsonGift) {
     // 12/22 획득 연출의 글씨 판(말풍선·팻말·판넬 — SIGN_TEXT)이 빈 판으로 나오던 것: 방과 같은 글씨를 얹은 그림으로
     WalsonGift.artOf = function (spr, src, cb) {
@@ -13684,7 +13698,7 @@
         if (back) back.remove(); if (cap) { cap.remove(); cap = null; }
         guestLamp = true; staticDirty = true; dark.classList.add('off'); setTimeout(function () { dark.remove(); }, 1000);
         blockOn(false); freeze(false); kick(); track('house', 'stay'); setS('cer');
-        window.__tourStayed = true; $('minebtn').hidden = false;   // 12/09 — 예전 아래 판 [내 방 보기] 대신 방 왼쪽 아래 버튼으로 내 방(→ 입주식)
+        window.__tourStayed = true; $('minebtn').hidden = $('houselist').hidden = false;   // 12/09 — 예전 아래 판 [내 방 보기] 대신 방 왼쪽 아래 버튼으로 내 방(→ 입주식)
         var iv = setInterval(function () {
           if (!alive) { clearInterval(iv); return; }
           if (view === -1) { clearInterval(iv); freeze(true); at(500, function () { run('cer'); }); }

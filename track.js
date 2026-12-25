@@ -24,6 +24,7 @@
   //   friend     친구 넣음 — first 1이면 처음 넣은 친구
   //   store_visit 가게 카운터 QR(제휴 가게 월간 숫자 — 찍은 가게 번호만)
   //   game       멍카페 한 판(12/10 가르시아 "통계 지표부터") — act start·end·quit · mode rush·reg · lv 단계 · ok 통과(end만)
+  //   rooms      집 구경(12/26 객실 카드 1단계 — 2단계로 갈지 보려고) — act open 열어 봄 · room3 방 셋을 봄 · wish 찜 · visit 놀러 감. 화면을 연 동안 일마다 한 번, 방·소품 이름은 안 보냄
   // 예전 이름으로 부르는 곳(page_view·walk_complete·card_saved·share_click·dex_add …)은 translate가 위 이름으로 바꾸고, 그 밖의 것은 버린다.
   var ALLOWED = {
     open: ['kind'],
@@ -33,7 +34,8 @@
     share: ['what', 'how'],
     friend: ['first'],
     store_visit: ['shop'],
-    game: ['act', 'mode', 'lv', 'ok']
+    game: ['act', 'mode', 'lv', 'ok'],
+    rooms: ['act']
   };
   var OPEN_DAY = 'walson_open_day', START_KEY = 'walson_start_sent', hadDevice = false;
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }

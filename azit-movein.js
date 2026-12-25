@@ -204,6 +204,7 @@
     if (st.pk && st.pk.length) whenCalm(1500, place);
     return {
       line: line, wish: wish, asking: function () { return asking; }, boxes: function () { return boxes().length; }, state: function () { return st; },
+      setWish: function (id) { st.wish = id && it(id) && it(id).mile && !own(id) ? id : ''; save(); H.redraw(); },   // 집 구경 카드에서 찜(12/26 azit-rooms.js)
       open: function () { if (boxes().length) return openBox(); var r = ready(); if (r.length) return claim(r[0]); openList(); },
       moved: function (id) { if (st.end || st.done.move || st.mv.indexOf(id) >= 0) return; st.mv.push(id); save(); H.redraw(); },
       changed: function () { if (check()) H.redraw(); }
