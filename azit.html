@@ -1419,6 +1419,8 @@
 <script src="save-image.js?v=6"></script>
 <script src="canvas-view.js?v=1"></script>
 <script src="gif-maker.js?v=3"></script>
+<script src="icons/soft/copter/tail/tails.js?v=4"></script>
+<script src="copter-tail.js?v=1"></script>
 <script src="dog-constellation-data.js?v=2"></script>
 <script src="constellation-edit-data.js?v=2"></script>
 <script src="constellation-box-data.js?v=8"></script>
@@ -3447,8 +3449,8 @@
   function softMoves(id) { return !SOFT || !!JOB_SRC[id]; }
   // 12/09 가르시아 "앱에 그림 붙여줘 저 강아지들이 이제 앱에 쓰이는걸로" — 그림체 맞춘 견종 판(sian-ref/softcartoon/<견종>_base·pose9·copter → _dev/softcartoon-cut.py):
   // 앉은 그림 = icons/soft/dex/<견종>(_dev/softcartoon-dex.py) · 동작 = pose9 판(사진 강아지 새 동작 판과 같은 칸 — 잠·엎드리기·놀자 / 서기·킁킁·응가 / 조르기·으르렁·배)을
-  // 사진 강아지와 같은 길로(MOTION_MAP_NEW 차례 · 서기 칸 = 기본 키 WALK_H배 · 걷기 한 장 통통 걸음 hop) · 꼬리콥터 = 9컷 한 장씩(SOFT_COP — 꼬리만 세운 판이라 프로펠러는 앱이).
-  // SOFT_PH = 컷 높이(점) [서기, 조르기, 놀자, 배, 킁킁, 으르렁, 잠, 엎드림(12/10 — 소파·침대에서)] — 컷을 다시 자르면 고친다. (꼬리콥터 9컷은 SOFT_COP)
+  // 사진 강아지와 같은 길로(MOTION_MAP_NEW 차례 · 서기 칸 = 기본 키 WALK_H배 · 걷기 한 장 통통 걸음 hop) · 꼬리콥터 = 9컷 한 장씩(12/25부터 꼬리·몸을 나눈 판 icons/soft/copter/tail — copter-tail.js).
+  // SOFT_PH = 컷 높이(점) [서기, 조르기, 놀자, 배, 킁킁, 으르렁, 잠, 엎드림(12/10 — 소파·침대에서)] — 컷을 다시 자르면 고친다. 
   var SOFT_PH = { beagle: [415,437,415,393,365,388,238,391,400], bedlington: [439,436,407,351,319,366,249,388,410], bichon: [422,475,370,430,351,385,251,397,401], chihuahua: [494,506,399,471,370,450,308,452,480], corgi: [503,566,472,498,315,475,291,486,472], dachs: [433,547,438,448,301,411,245,418,409], frenchie: [566,620,459,555,365,556,364,514,555], golden: [498,528,478,483,452,456,297,440,496], husky: [538,565,474,490,348,478,319,466,492], jindo: [552,576,487,490,496,476,301,489,510], maltese: [560,599,530,388,512,532,365,503,545], pom: [531,545,487,514,488,478,347,462,507], poodle: [260,285,232,237,221,228,150,230,245], schnauzer: [538,569,462,474,456,478,314,484,505], shiba: [551,572,469,480,486,486,288,475,523], spitz: [534,555,480,529,475,484,310,465,494], sheltie: [548,582,540,484,397,469,304,447,496], greyhound: [566,558,531,443,407,499,280,474,519], shihtzu: [411,435,393,361,377,380,247,387,388], minpin: [631,625,480,477,393,609,405,529,594], yorkie: [538,565,451,513,420,445,342,446,516], cocker: [504,552,469,380,424,454,303,465,488], bordercollie: [532,550,500,481,333,476,331,469,510], chihuahua_long: [474,518,410,524,389,443,311,418,470], maltipoo: [544,566,466,519,449,502,332,476,530], balloon: [557,582,459,489,411,490,338,475,530] };
   ['pink', 'sky', 'yellow', 'mint', 'lavender'].forEach(function (c) { SOFT_PH['balloon_' + c] = SOFT_PH.balloon; });
   Object.keys(SOFT_PH).forEach(function (b) { if (AZ.byId(AZ.DOGS, 'sketch_' + b)) SOFT_PH['sketch_' + b] = SOFT_PH[b]; });   // 12/24 스케치 강아지(견종 컷을 선만 남긴 그림 — 컷 크기는 견종과 같음)
@@ -3456,8 +3458,6 @@
   // 12/11 시바 새 판 — 서기 칸은 꼬리콥터 살랑 칸(몸 자세 판 서기는 머리가 작아서, _dev/softcartoon-cut.py STAND_FROM_COPTER) · SOFT_PH는 몸 자세 판 값
   // 12/11 푸들·비숑·슈나우저 서기 칸만 앉은 그림 비율로 다시 받아 바꿈(sian-ref/softcartoon/<견종>_stand_v2) — 서기는 늘 WALK_H배로 그려서 SOFT_PH는 옛 판 값 그대로(나머지 칸 비율용)
   var SOFT_PN = ['stand', 'beg', 'bow', 'belly', 'sniff', 'growl', 'sleep', 'lie', 'poop'], SOFT_PCUT = { o_poop: 'poop', o_lie: 'lie', o_walk: 'stand', o_walk2: 'stand', o_happy: 'beg', w1: 'bow', w2: 'belly', w3: 'sniff', o_sniff: 'sniff', r_proud: 'beg', r_oops: 'growl', r_tired: 'sleep' };   // o_sniff — 밥·물 먹기(12/10)
-  var SOFT_COP = ['beagle', 'bedlington', 'bichon', 'bordercollie', 'chihuahua', 'corgi', 'dachs', 'frenchie', 'golden', 'greyhound', 'husky', 'jindo', 'maltese', 'pom', 'poodle', 'schnauzer', 'shiba', 'spitz',
-    'sheltie', 'shihtzu', 'minpin', 'yorkie', 'cocker', 'chihuahua_long', 'maltipoo'];   // 12/11 장모 치와와·말티푸 첫 카툰 판(앉은·pose9·copter) — 이제 카툰 판 없는 견종 없음   // 12/11 셸티·시츄·미니핀·요크셔 꼬리콥터 판 받음 — 이제 카툰 견종은 다 9컷으로 난다(장모 치와와·말티푸는 카툰 판 전이라 한 장으로 · 코카 12/11)
   function softPose(id) { return SOFT && !!SOFT_PH[id]; }
   function softBaseSrc(id) { return 'icons/soft/dex/' + id + '.webp?v=' + SOFT_V; }
   // 12/11 가르시아 "아지트 로딩 과부하" — 예전엔 견종 앉은 그림을 모두(25장, 1.6MB) 처음에 받았다. 컷 높이·동작 주소(JOB_CUTS·JOB_SRC)는 그림 없이 미리 적어 두고,
@@ -4303,7 +4303,7 @@
     var st = kidSt(k.kid), now = Date.now();
     k.copTaps = (k.copTaps || []).filter(function (x) { return now - x < 1400; }); k.copTaps.push(now);
     if (k.copTaps.length >= 3 && copterStart('tap', k)) { k.copTaps = []; return; }   // 세 번 톡톡톡 = 꼬리콥터(12/09 가르시아 "같이 사는 아이도 날게")
-    if (k.copTaps.length >= 3 && photoArtId(kidDogId(k)) && joyTap(k)) { k.copTaps = []; return; }   // 사진 강아지는 폴짝 + 하트(12/22)
+    if (k.copTaps.length >= 3 && !copterOk(kidDogId(k)) && joyTap(k)) { k.copTaps = []; return; }   // 꼬리 그림이 없는 강아지는 폴짝 + 하트(12/22 · 12/25)
     if (now - k.tapT > 20000) k.tapN = 0;
     k.tapT = now; k.tapN++;
     var r = RL && RL.tapFor ? RL.tapFor(st.role, st.fl, k.tapN) : { say: '멍?', belly: false };
@@ -10838,21 +10838,14 @@
     setTimeout(function () { if (view !== -1) goTo(-1); refreshModel(); staticDirty = true; kick(); setTimeout(function () { playStart(PLAY_TEST, 'test', PLAY_REPORT); }, 900); }, 1200);   // 처음 온 휴대폰은 예시 방부터 보여 줘서 — 내 방으로
   }
 
-  // ── 꼬리콥터(12/1 가르시아 "표대로 정하고 아지트에 넣어 줘" — 기획·9컷 정의는 tail-copter-sian.html) ──
-  // 주인을 본 우리 개가 꼬리를 흔들다 빙글빙글 → 웅크림 → 폴짝 → 꼬리 프로펠러로 방 위를 날며 허우적 → 철퍼덕(약 7초).
-  // 그림 = 견종마다 9컷 한 장(icons/copter/견종.webp, dog-sheet.js 'copter'로 자름 — 칸: 살랑·빙글·빙글 / 웅크림·폴짝·비행 / 비행′·허우적·철퍼덕),
-  // 움직임·효과(나는 길·박자·그림자·먼지·도는 선·프로펠러)는 여기서 그린다. 그림은 오른쪽을 본다 — 왼쪽으로 날 땐 바로 돌아섬(종이 뒤집기 X).
-  // 프로펠러: 4판 그림(꼬리만 세움 — 12/1 "앱이 그리기로")은 앱이 꼬리 끝(tipOf)에 날개 4개 번짐을 얹고, 그림에 원반이 있는 예전 판(COPTER_ART)은 그림 그대로.
-  // 나오는 때(표대로): 내 방에서만 — 마지막으로 본 지 6시간 넘어 들어올 때(하루 2번까지) · 우리 개를 빠르게 세 번 톡톡톡. 나는 중에 누르면 바로 철퍼덕.
-  // 안 나오는 때: 견종 그림이 없는 개(파란 니트) · 개모차·방석 · 휴대폰 '동작 줄이기'. 사진으로 만든 우리 개·역할 옷은 12/01부터 그 한 장으로 난다(photoSheet).
-  // 머리 장식은 나는 동안만 숨긴다(9컷마다 머리 자리가 달라서).
-  var COPTER_V = 1, COPTER_KEY = 'walson_copter_v1';
-  var COPTER_IDS = ['beagle', 'bedlington', 'bichon', 'bordercollie', 'chihuahua', 'chihuahua_long', 'cocker', 'corgi', 'dachs', 'frenchie', 'golden', 'greyhound',
-    'jindo', 'maltese', 'maltipoo', 'minpin', 'pom', 'poodle', 'schnauzer', 'sheltie', 'shiba', 'shihtzu', 'spitz', 'yorkie'];
-  var COPTER_ART = { beagle: 1, bedlington: 1, bichon: 1, bordercollie: 1, cocker: 1, corgi: 1, frenchie: 1, golden: 1, greyhound: 1, maltese: 1,
-    minpin: 1, poodle: 1, schnauzer: 1, sheltie: 1, shihtzu: 1, spitz: 1, yorkie: 1 };   // 그림 속에 원반이 있는 예전 판 — 4판으로 다시 받으면 여기서 뺀다
-  if (SOFT) SOFT_COP.forEach(function (id) { delete COPTER_ART[id]; });   // 카툰 시험 견종 판은 꼬리만 세운 판(12/09 — 보더콜리 + 견종 판)
-  var COPTER_SHORT = { schnauzer: 1, frenchie: 1, corgi: 1, yorkie: 1 };   // 짧은 꼬리 — 낮고 짧게, 프로펠러 빨리
+  // ── 꼬리콥터(12/1 가르시아 "표대로 정하고 아지트에 넣어 줘" · 12/25 "꼬리랑 프로펠러랑 그냥 억지로 붙인 거 아니냐" → "A안이 무척 맘에 들어" → "아지트에 넣기") ──
+  // 주인을 본 우리 개가 꼬리를 흔들다 점점 빨라짐 → 웅크림 → 엉덩이부터 뜸 → 도는 꼬리에 매달려 날며 표정이 바뀜 → 꼬리가 느려짐 → 철퍼덕(약 9초).
+  // 프로펠러 그림은 없다 — 그 개의 꼬리가 통째로 돈다. 움직임·꼬리 그리기는 copter-tail.js 한 곳(시안 copter-tail-sian.html과 같이 씀), 여기는 높이·그림자·먼지·나오는 때만.
+  // 나오는 때: 내 방에서만 — 오늘 한 시간 넘게 걸은 날 들어올 때(하루 한 번) · 우리 개를 빠르게 세 번 톡톡톡. 나는 중에 누르면 바로 철퍼덕.
+  // 안 나오는 때: 꼬리 그림이 없는 개(사진으로 그린 우리 개·역할 옷·풍선·스케치 — 세 번 톡톡톡은 폴짝 + 하트) · 개모차·방석 · 휴대폰 '동작 줄이기'.
+  // 머리 장식은 나는 동안만 숨긴다(컷마다 머리 자리가 달라서).
+  var COPTER_KEY = 'walson_copter_v1', CTAIL = window.WalsonCopterTail || null;
+  var COPTER_SHORT = { schnauzer: 1, frenchie: 1, corgi: 1, yorkie: 1 };   // 짧은 꼬리 — 낮고 짧게
   var copter = null, copterSheets = {}, copterTaps = [], copterBusy = false;
   function copterGet() { try { var v = JSON.parse(localStorage.getItem(COPTER_KEY) || 'null'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
   function copterPut(v) { try { localStorage.setItem(COPTER_KEY, JSON.stringify(v)); } catch (e) { /* 못 남겨도 그만 */ } }
@@ -10866,237 +10859,39 @@
     if (k && (SHOP || view !== -1 || kidAlpha() < 1)) return false;   // 아이는 내 방에서만, 상황극으로 비켜 있을 땐 안 남
     return !RM && (view === -1 || !!SHOP) && !HE && !editMode && !!cur && (!!cur.me || !!SHOP) && copterOk(id) && copterSeatOk(k) && !document.hidden;   // 멍카페 피버(12/08)도
   }
-  // 12/01 가르시아 "사진 강아지도 꼬리콥터 나오게" — 사진으로 그린 우리 개(옷 입은 그림도)는 9컷이 없어 그 한 장으로 난다:
-  // 움직임(빙글·웅크림·폴짝·날기·철퍼덕)과 꼬리 끝 프로펠러·도는 선·먼지는 견종과 같은 길, 그림만 한 장(photoSheet). 9컷을 받으면 견종처럼 바꿔 끼우면 된다
-  // 12/03 가르시아 "꼬리콥터가 제대로 안 되는 경우" — 옷 입은 견종(pom_boss 등 12/02)은 9컷이 없어 아예 안 날았다 → 사진 강아지처럼 그 한 장으로(니트만 빼고)
-  // 카툰 방(기본)에서 꼬리콥터 9컷이 없는 개(포메·도트 견종·움직임 없는 사진 캐릭터·역할 옷)는 지금 그림 한 장으로 난다(12/09 — softMoves로 막혀 안 날던 것)
-  function softOne(id) { return SOFT && SOFT_COP.indexOf(id) < 0 && id !== 'knit' && !!dogSrc[id]; }
-  function photoId(id) { return id === PHOTO_ID || id === OUTFIT_ID || softOne(id) || (COPTER_IDS.indexOf(id) < 0 && id !== 'knit' && !(SOFT && SOFT_COP.indexOf(id) >= 0) && !!dogSrc[id]); }
-  // 12/22 가르시아 "이미지로 생성한 강아지 꼬리콥터 — 귀에서 프로펠러가 생성돼 감성 무너져" → 사진 강아지(우리 개 캐릭터·옷 입은 그림·같이 사는 아이 캐릭터)는
-  //   꼬리 그림이 없어 꼬리 자리를 짐작(얼굴 반대쪽 1/3 가장 위 점)하다 앉은 개 뒤통수·귀를 집었다 → 날지 않고, 세 번 톡톡톡은 폴짝 + 하트(joyTap). 짤 버튼도 숨음(memeDogOk)
-  function photoArtId(id) { return id === PHOTO_ID || id === OUTFIT_ID || /^kid:/.test(String(id)); }
-  function copterOk(id) { if (photoArtId(id)) return false; if (SOFT && SOFT_COP.indexOf(id) >= 0) return true; if (SOFT) return softOne(id); return photoId(id) ? !!dogSrc[id] : COPTER_IDS.indexOf(id) >= 0 && !!window.WalsonSheet; }
+  // 꼬리 그림이 있는 견종 25종만 난다. 12/22 가르시아 "이미지로 생성한 강아지 꼬리콥터 — 귀에서 프로펠러가 생성돼 감성 무너져" — 한 장 그림은 꼬리 자리를 알 수 없어
+  //   날지 않고, 세 번 톡톡톡은 폴짝 + 하트(joyTap). 짤 버튼도 숨음(memeDogOk)
+  function copterOk(id) { return !!CTAIL && CTAIL.has(id); }
   function copterSeatOk(k) { if (k) return !k.seat && !k.mode; return !host.seat && !host.mode || deskSeated(); }   // 사장님 책상은 저절로 가서 앉아 있으니 — 내려와서 난다(방석·개모차는 그대로 안 남)
-  function photoSheet(id) {
-    var im = dogSrc[id].im, n = Math.max(1, Math.ceil(180 / im.naturalHeight)), w = im.naturalWidth * n, h = im.naturalHeight * n;
-    var c = document.createElement('canvas'); c.width = w; c.height = h;
-    var g = c.getContext('2d'); g.imageSmoothingEnabled = !dogSrc[id].px; g.drawImage(im, 0, 0, w, h);
-    // 프로펠러 자리(12/16 가르시아 "그렇게 해" — 비교 시안 copter-photo-sian.html '새 자리'): 얼굴 방향을 재서(dog-anchor.js)
-    //   옆모습 → 얼굴 반대쪽 끝 33% 안 가장 위 점(꼬리 끝), 그림 앞에 — 카툰 9컷과 같은 길
-    //   정면·잴 수 없음 → 몸 아래 절반 가운데·엉덩이 높이(아래에서 30%) 몸 뒤에, 날개는 몸 폭보다 넓게(양옆 끝이 보이게)
-    //   색 = 머리 둘레 털(옷 색을 피함, 밝기 35~85%) · 날개는 받은 털 날개·원반 그림(sh.soft — 나는 높이도 카툰 1.8배)
-    // 예전(12/01~12/16): 가로 60%·세로 62% 고정, 몸 뒤, 선 날개, 그 자리 색 — 정면 개는 날개가 몸에 다 가렸다
-    var dd = g.getImageData(0, 0, w, h).data, x, y, top = h, bot = 0, left = w, right = 0, st = Math.max(1, Math.round(w / 240));
-    for (y = 0; y < h; y += st) for (x = 0; x < w; x += st) if (dd[(y * w + x) * 4 + 3] > 128) { if (y < top) top = y; if (y > bot) bot = y; if (x < left) left = x; if (x > right) right = x; }
-    if (bot <= top) { top = 0; bot = h - 1; left = 0; right = w - 1; }
-    var a = null; try { a = window.WalsonAnchor && WalsonAnchor.measure(c); } catch (e) { a = null; }
-    function col(x0, y0, x1, y1) {
-      var px = [], s2 = Math.max(1, Math.round((x1 - x0) / 80));
-      for (var yy = Math.max(0, y0 | 0); yy < Math.min(h, y1); yy += s2) for (var xx = Math.max(0, x0 | 0); xx < Math.min(w, x1); xx += s2) {
-        var i = (yy * w + xx) * 4; if (dd[i + 3] < 230) continue;
-        px.push([dd[i] * 0.3 + dd[i + 1] * 0.59 + dd[i + 2] * 0.11, dd[i], dd[i + 1], dd[i + 2]]);
-      }
-      if (!px.length) return [200, 160, 120];
-      px.sort(function (p1, p2) { return p1[0] - p2[0]; });
-      var q0 = Math.floor(px.length * 0.35), q1 = Math.max(q0 + 1, Math.floor(px.length * 0.85)), r = 0, gg = 0, b = 0;
-      for (var q = q0; q < q1; q++) { r += px[q][1]; gg += px[q][2]; b += px[q][3]; }
-      return [Math.round(r / (q1 - q0)), Math.round(gg / (q1 - q0)), Math.round(b / (q1 - q0))];
-    }
-    var cl = a ? col((a.fx - a.hw / 2) * w, a.hy * h, (a.fx + a.hw / 2) * w, (a.fy + (a.fy - a.hy) * 0.6) * h) : col(0, 0, w, h);
-    var p = null;
-    if (a && a.dir !== 'f') {   // 옆모습 — 꼬리 끝
-      var tl = a.dir === 'r', x0 = tl ? left : right - (right - left) * 0.33, x1 = tl ? left + (right - left) * 0.33 : right;
-      for (y = top; y <= bot && !p; y++) {
-        var xs = 0, k = 0;
-        for (x = Math.round(x0); x <= x1; x++) if (dd[(y * w + x) * 4 + 3] > 128) { xs += x; k++; }
-        if (k >= 2) p = { tip: { x: xs / k, y: y + h * 0.02 }, back: false };
-      }
-    }
-    if (!p) {   // 정면 — 엉덩이 뒤
-      var sx = 0, sn = 0;
-      for (y = Math.round(top + (bot - top) * 0.5); y <= bot; y += 2) for (x = left; x <= right; x += 2) if (dd[(y * w + x) * 4 + 3] > 128) { sx += x; sn++; }
-      p = { tip: { x: sn ? sx / sn : w / 2, y: bot - (bot - top) * 0.3 }, back: true, span: right - left };
-    }
-    p.c = c; p.w = w; p.h = h; p.col = cl;
-    var poses = {}; ['wag', 'spin1', 'spin2', 'crouch', 'jump', 'fly1', 'fly2', 'flail', 'land'].forEach(function (k2) { poses[k2] = p; });
-    return { poses: poses, im: im, one: true, soft: !!SOFT };
-  }
-  function copterTips(sh, xf) {   // 꼬리 끝 — 오른쪽을 보는 그림이라 왼쪽 xf(기본 55%) 안에서 가장 위의 점, 색은 그 아래 털
-    // 12/09 가르시아 "꼬리콥터 프로펠러 위치를 견종마다" — 카툰 견종 9컷은 머리·귀가 45~55%까지 와서(점프·포메·말티즈) 귀에 프로펠러가 붙었다 → 왼쪽 33% 안에서만(꼬리는 모두 30% 안 — 열일곱 견종 다섯 컷 확인)
-    ['crouch', 'jump', 'fly1', 'fly2', 'flail'].forEach(function (n) {
-      var p = sh.poses[n]; if (!p) return;
-      var w = p.w, h = p.h, dd = p.c.getContext('2d').getImageData(0, 0, w, h).data, xr = Math.floor(w * (xf || 0.55));
-      for (var y = 0; y < h; y++) {
-        var xs = 0, k = 0, x;
-        for (x = 0; x < xr; x++) if (dd[(y * w + x) * 4 + 3] > 128) { xs += x; k++; }
-        if (k < 2) continue;
-        var tx = Math.round(xs / k), r = 0, g2 = 0, b = 0, m = 0;
-        if (xf) {   // 카툰 9컷(12/10 받은 프로펠러 그림을 이 색으로 칠함) — 테두리·그늘·흰 반사를 빼고 밝기 35~85% 털만 평균
-          var px = [], st2 = Math.max(1, Math.round(w / 120));   // 몸 전체의 대표 털 색(꼬리 끝만 보면 포메처럼 끝이 옅은 개는 크림색이 됨 — 12/10)
-          for (var yy2 = 0; yy2 < h; yy2 += st2) for (x = 0; x < w; x += st2) {
-            var i2 = (yy2 * w + x) * 4; if (dd[i2 + 3] < 230) continue;
-            px.push([dd[i2] * 0.3 + dd[i2 + 1] * 0.59 + dd[i2 + 2] * 0.11, dd[i2], dd[i2 + 1], dd[i2 + 2]]);
-          }
-          px.sort(function (a2, b2) { return a2[0] - b2[0]; });
-          for (var q = Math.floor(px.length * 0.35); q < Math.floor(px.length * 0.85); q++) { r += px[q][1]; g2 += px[q][2]; b += px[q][3]; m++; }
-        } else
-        for (var yy = y + 2; yy < Math.min(h, y + 20); yy++) for (x = Math.max(0, tx - 8); x < Math.min(w, tx + 9); x++) {
-          var i = (yy * w + x) * 4; if (dd[i + 3] < 200 || dd[i] * 0.3 + dd[i + 1] * 0.59 + dd[i + 2] * 0.11 < 55) continue;
-          r += dd[i]; g2 += dd[i + 1]; b += dd[i + 2]; m++;
-        }
-        p.tip = { x: tx, y: y + 6 }; p.col = m ? [Math.round(r / m), Math.round(g2 / m), Math.round(b / m)] : [200, 160, 120];
-        return;
-      }
-    });
-    [['wag', 'spin1', 'spin2'], ['fly1', 'fly2', 'flail']].forEach(function (grp) {   // 코끝 맞추기 — 꼬리만 바뀌는 칸끼리 몸이 덜 흔들리게
-      var ps = grp.map(function (n) { return sh.poses[n]; }).filter(Boolean); if (ps.length < 2) return;
-      var wa = ps.reduce(function (t, p) { return t + p.w; }, 0) / ps.length;
-      ps.forEach(function (p) { p.nax = p.w - wa / 2; });
-    });
-  }
-  function copterSheet(id) {
-    if (photoId(id)) {   // 사진 강아지 — 그림이 바뀌면 다시
-      if (!dogSrc[id]) return Promise.reject();
-      if (!copterSheets[id] || copterSheets[id].im !== dogSrc[id].im) copterSheets[id] = photoSheet(id);
-      return Promise.resolve(copterSheets[id]);
-    }
+  function copterSheet(id) {   // 몸 6컷 + 꼬리 한 장 — 날 때 처음 받는다
+    if (!copterOk(id)) return Promise.reject();
     if (copterSheets[id]) return Promise.resolve(copterSheets[id]);
-    if (SOFT && SOFT_COP.indexOf(id) >= 0) {   // 카툰 시험 — 9컷이 한 장씩(꼬리만 세운 판이라 프로펠러는 앱이) — 보더콜리·견종 판(12/09)
-      var NM = ['wag', 'spin1', 'spin2', 'crouch', 'jump', 'fly1', 'fly2', 'flail', 'land'];
-      return Promise.all(NM.map(function (n) { return loadImg('icons/soft/' + id + '/copter/' + n + '.webp?v=' + SOFT_V); })).then(function (ims) {
-        var poses = {}, maxH = 0;
-        ims.forEach(function (im, k) {
-          if (!im) return;
-          var c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0);
-          poses[NM[k]] = { c: c, w: c.width, h: c.height, ax: c.width / 2, ay: c.height }; maxH = Math.max(maxH, c.height);
-        });
-        if (!poses.fly1 || !poses.wag) return Promise.reject();
-        var sh = { poses: poses, maxH: maxH, soft: true }; copterTips(sh, 0.33); return (copterSheets[id] = sh);
-      });
-    }
-    if (SOFT) return Promise.reject();   // 12/11 예전 도트 꼬리콥터 판(icons/copter)은 안 받음 — 9컷 없는 개는 한 장으로 남(softOne)
-    return new Promise(function (ok, no) {
-      var im = new Image();
-      im.onload = function () {
-        var sh = null; try { sh = WalsonSheet.cut(im, 'copter'); } catch (e) { sh = null; }
-        if (!sh || !sh.poses.fly1) { no(); return; }
-        copterTips(sh); copterSheets[id] = sh; ok(sh);
-      };
-      im.onerror = function () { no(); };
-      im.src = 'icons/copter/' + id + '.webp?v=' + COPTER_V;
+    return CTAIL.load(id).then(function () {
+      var cuts = CTAIL.info[id].cuts, sh = { poses: {}, soft: true };
+      Object.keys(cuts).forEach(function (n) { sh.poses[n] = { c: CTAIL.img(id, n), w: cuts[n].w, h: cuts[n].h }; });
+      return (copterSheets[id] = sh);
     });
   }
-  function copterPlan(id, fps) {   // 몸·꼬리 → 높이·넓이·나는 시간·프로펠러 빠르기·흔들림(시안과 같은 셈, 단위는 시안 화면 점 — 그릴 때 방 점으로)
-    // fps(짤 — 12/01 "프로펠러가 중간에 튀네"): 장면이 띄엄띄엄이라 날갯짓·빙글 바꾸기를 장면 두 칸·한 칸에 맞춘다(안 맞추면 들쭉날쭉 튀어 보임)
-    var body = BREED_GAIT[id] || 'small', P = { alt: 104, amp: 88, fly: 2.7, fdt: 0.085, wob: 6, short: !!COPTER_SHORT[id] };
-    if (body === 'small') { P.alt = 116; P.amp = 100; P.fly = 3.0; }
-    if (body === 'big') { P.alt = 86; P.amp = 68; P.fly = 2.4; P.fdt = 0.1; P.wob = 4; }
-    if (P.short) { P.alt = Math.round(P.alt * 0.72); P.fly -= 0.4; P.fdt = 0.055; P.wob += 3; }
-    if (fps) P.fdt = 2 / fps;
-    var S = [], M = {}, at = 0;
-    function seg(k, d) { var g1 = { k: k, t0: at, t1: at + d }; S.push(g1); M[k] = g1; at += d; }
-    seg('see', 0.7); seg('wag', 0.6); seg('spin', 0.9); seg('crouch', 0.5); seg('jump', 0.35); seg('fly', P.fly); seg('down', 0.7); seg('land', 1.1);
-    P.S = S; P.M = M; P.T = at;
-    function sw(sg, iv, k, min) { if (fps) { min = Math.max(min, 1 / fps); iv = Math.max(iv, min); } var a = sg.t0, out = []; while (a < sg.t1) { out.push(a); a += iv; iv = Math.max(min, iv * k); } return out; }
-    P.sw = sw(M.wag, 0.28, 0.9, 0.2); P.ss = sw(M.spin, 0.16, 0.8, 0.045);
+  function copterPlan(id) {   // 몸·꼬리 → 높이·넓이·나는 시간(단위는 시안 화면 점 — 그릴 때 방 점으로)
+    var body = BREED_GAIT[id] || 'small', P = { alt: 104, amp: 88, fly: 3.4, short: !!COPTER_SHORT[id] };
+    if (body === 'small') { P.alt = 116; P.amp = 100; P.fly = 3.7; }
+    if (body === 'big') { P.alt = 86; P.amp = 68; P.fly = 3.1; }
+    if (P.short) { P.alt = Math.round(P.alt * 0.72); P.fly -= 0.4; }
+    var M = {}, at = 0;
+    function seg(k, d) { M[k] = { k: k, t0: at, t1: at + d }; at += d; }
+    seg('see', 0.5); seg('wag', 1.15); seg('crouch', 0.3); seg('jump', 0.75); seg('fly', P.fly); seg('down', 1.0); seg('land', 1.05);
+    P.M = M; P.T = at;
+    P.SEG = [['wind', 1.15], ['crouch', 0.3], ['up', 0.75], ['fly', P.fly], ['slow', 0.6], ['fall', 0.4], ['land', 1.05]];   // copter-tail.js 차례(위 wag부터와 시각이 같아야 함)
     return P;
   }
-  var CP_LOOP = 2.4;
-  function cpNth(list, t) { var n = 0; for (var i = 0; i < list.length; i++) if (t >= list[i]) n = i; return n; }
-  function cpEase(k) { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }
-  function copterState(P, t) {   // dx·lift는 시안 화면 점(아래에서 방 점으로 줄인다)
-    var s = { cut: 'idle', dx: 0, lift: 0, rot: 0, sx: 1, sy: 1, face: 1, seg: 'end', k: 0, e: 0 };
-    var sg = null; for (var i = 0; i < P.S.length; i++) if (t < P.S[i].t1) { sg = P.S[i]; break; }
-    var uEnd = P.M.fly.t1 - P.M.fly.t0;
-    if (!sg) return s;
-    var k = t - sg.t0, dur = sg.t1 - sg.t0; s.seg = sg.k; s.k = k; s.e = k / dur;
-    if (sg.k === 'see') { s.cut = 'see'; if (k > 0.18 && k < 0.5) s.lift = 9 * Math.sin(Math.PI * (k - 0.18) / 0.32); }
-    else if (sg.k === 'wag') s.cut = cpNth(P.sw, t) % 2 ? 'spin1' : 'wag';
-    else if (sg.k === 'spin') { s.cut = ['wag', 'spin1', 'spin2'][cpNth(P.ss, t) % 3]; s.rot = 2.6 * s.e * Math.PI / 180 * Math.sin(t * 38); }
-    else if (sg.k === 'crouch') { var c = cpEase(k / 0.22); s.cut = 'crouch'; s.sy = 1 - 0.13 * c; s.sx = 1 + 0.07 * c; }
-    else if (sg.k === 'jump') { s.cut = 'jump'; s.lift = P.alt * (1 - Math.pow(1 - s.e, 2.2)); s.sy = 1.12 - 0.12 * s.e; s.sx = 0.94 + 0.06 * s.e; }
-    else if (sg.k === 'fly') {   // 한 번 왔다 갔다(사인) — 끝나면 처음 자리로 돌아와 앉는다
-      var ph = 2 * Math.PI * k / CP_LOOP;
-      s.dx = P.amp * Math.sin(ph) * Math.min(1, (uEnd - k) / 0.4); s.face = Math.cos(ph) >= 0 ? 1 : -1;
-      s.lift = P.alt + 7 * Math.sin(2 * Math.PI * 2.1 * k) * Math.min(1, k / 0.3);
-      s.rot = P.wob * Math.PI / 180 * Math.sin(2 * Math.PI * 1.05 * k);
-      var turn = false; for (i = 1; i < 6; i++) if (Math.abs(k - CP_LOOP / 4 * (2 * i - 1)) < 0.18) turn = true;
-      s.cut = turn ? 'flail' : (Math.floor(k / P.fdt) % 2 ? 'fly2' : 'fly1');
-    } else if (sg.k === 'down') {
-      var top = P.alt + 7 * Math.sin(2 * Math.PI * 2.1 * uEnd);
-      s.face = 1; s.lift = top * (1 - Math.pow(s.e, 1.8));
-      var a1 = P.fdt, a2 = 0.2, nn = dur / (a2 - a1) * Math.log((a1 + (a2 - a1) * s.e) / a1);
-      s.cut = Math.floor(nn) % 2 ? 'fly2' : 'fly1'; s.rot = P.wob * 0.5 * Math.PI / 180 * Math.sin(2 * Math.PI * 1.05 * k) * (1 - s.e);
-    } else if (sg.k === 'land') { var bb = Math.exp(-6 * k) * Math.cos(13 * k); s.cut = 'land'; s.sy = 1 - 0.2 * bb; s.sx = 1 + 0.12 * bb; }
-    return s;
+  function copterState(P, t) {   // 지금 어느 대목인지 — 떠 있으면 lift 1(맨 앞에 그림)
+    var k = 'end'; for (var n in P.M) if (t < P.M[n].t1) { k = n; break; }
+    return { seg: k, k: P.M[k] ? t - P.M[k].t0 : 0, lift: k === 'jump' || k === 'fly' || k === 'down' ? 1 : 0 };
   }
   function copterBmp(p, w, h) {   // 화면 픽셀 크기로 곱게 줄여 둔 컷(Z가 바뀌면 다시)
     var key = Z + ':' + w.toFixed(2);
     if (p.bmpKey !== key) { p.bmp = smallCopy(p.c, Math.max(1, Math.round(w * Z)), Math.max(1, Math.round(h * Z))); p.bmpKey = key; }
     return p.bmp;
-  }
-  function cpArcs(cx, cy, r, ry, n, ang, lw) {   // 도는 선 — 흰 선에 갈색 테
-    ctx.save(); ctx.lineCap = 'round';
-    for (var i = 0; i < n; i++) {
-      var a = ang + i * Math.PI * 2 / n;
-      ctx.strokeStyle = 'rgba(90,70,60,.5)'; ctx.lineWidth = lw * 2.2; ctx.beginPath(); ctx.ellipse(cx, cy, r, ry, 0, a, a + 0.95); ctx.stroke();
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = lw; ctx.beginPath(); ctx.ellipse(cx, cy, r, ry, 0, a, a + 0.95); ctx.stroke();
-    }
-    ctx.restore();
-  }
-  // 받은 프로펠러 그림(12/10 가르시아 "프로펠러 부분을 그림으로 · 색상은 견종하고 닮게") — 털 날개 셋(뜰 때·내릴 때)·도는 원반(날 때), 흰색·옅은 회색만 받아
-  // 견종 꼬리 털 색(copterTips가 뽑은 col)을 곱해 칠한다. 위에서 본 그림을 세로 0.5로 눌러 방 각도(2:1)에, 돌리며 그림(_dev/copter-prop-cut.py)
-  var PROP = {}, PROP_V = 1, propTint = {};
-  ['blade', 'disc'].forEach(function (n) { loadImg('icons/soft/copter/prop_' + n + '.webp?v=' + PROP_V).then(function (im) { if (im) PROP[n] = im; }); });
-  function propOf(n, c) {
-    var im = PROP[n]; if (!im) return null;
-    var key = n + c.join(','); if (propTint[key]) return propTint[key];
-    var w = im.naturalWidth, h = im.naturalHeight, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-    var g = cv.getContext('2d'); g.drawImage(im, 0, 0);
-    var lt = c.map(function (v) { return Math.min(255, Math.round(v * 1.08 + 6)); });   // 털 색 — 조금 밝게(곱하면 그림 그늘만큼 어두워져서)
-    g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(' + lt + ')'; g.fillRect(0, 0, w, h);
-    g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0);
-    return (propTint[key] = cv);
-  }
-  function cpProp(X, Y, R, c, t, fast, lw, spin) {   // spin = 나는 중(원반) — 아니면 털 날개 셋
-    var im = propOf(spin ? 'disc' : 'blade', c); if (!im) return false;
-    var th = t * (clockAt != null ? 5.6 : fast ? 34 : 24) * (spin ? 0.25 : 1), r = R * (spin ? 0.8 : 0.9);
-    ctx.save(); ctx.translate(X, Y); ctx.scale(1, 0.5); ctx.rotate(th);
-    ctx.imageSmoothingEnabled = true; if (spin) ctx.globalAlpha = 0.88; ctx.drawImage(im, -r, -r, r * 2, r * 2);   // 원반은 살짝 비쳐 도는 느낌
-    ctx.restore();
-    var off = Math.floor(t * (clockAt != null ? 6.25 : fast ? 16 : 10)) % 2 ? lw * 1.5 : 0, rr = Math.max(lw * 3, r * 0.45);   // 양옆 (( )) — 예전 날개와 같게
-    ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(70,50,40,0.85)'; ctx.lineWidth = lw;
-    for (var j = 0; j < 2; j++) {
-      var dd = r + lw * 1.5 + j * lw * 2.5 + off;
-      ctx.beginPath(); ctx.arc(X - dd + rr, Y, rr, Math.PI * 0.78, Math.PI * 1.22); ctx.stroke();
-      ctx.beginPath(); ctx.arc(X + dd - rr, Y, rr, -Math.PI * 0.22, Math.PI * 0.22); ctx.stroke();
-    }
-    ctx.restore();
-    return true;
-  }
-  function cpBlades(X, Y, R, c, t, fast, lw) {   // 꼬리 4개 날개 — 털색 날개 넷이 납작한 원을 돌고 지나간 자리에 옅은 날개(번짐)
-    var dk = c.map(function (v) { return Math.round(v * 0.62); }), lt = c.map(function (v) { return Math.round(v + (255 - v) * 0.35); });
-    var ky = 0.3, wb = R * 0.2, th = t * (clockAt != null ? 5.6 : fast ? 34 : 24);   // 짤(장면 12.5장/초)은 한 장에 0.45바퀴쯤만 — 빠르면 거꾸로 도는 듯 튄다
-    function blade(a, fill) {
-      var ca = Math.cos(a), sa = Math.sin(a), tx = X + R * ca, ty = Y + R * ky * sa, mx = X + R * 0.55 * ca, my = Y + R * 0.55 * ky * sa, px = -sa * wb, py = ca * wb * ky;
-      ctx.beginPath(); ctx.moveTo(X, Y); ctx.quadraticCurveTo(mx + px, my + py, tx, ty); ctx.quadraticCurveTo(mx - px, my - py, X, Y); ctx.closePath();
-      ctx.fillStyle = fill; ctx.fill();
-    }
-    ctx.save();
-    ctx.fillStyle = 'rgba(' + lt + ',0.16)'; ctx.beginPath(); ctx.ellipse(X, Y, R, R * ky, 0, 0, Math.PI * 2); ctx.fill();
-    for (var i = 6; i >= 1; i--) for (var k = 0; k < 4; k++) blade(th - i * 0.11 + k * Math.PI / 2, 'rgba(' + lt + ',' + (0.07 + (6 - i) * 0.035).toFixed(3) + ')');
-    ctx.lineWidth = lw * 0.6; ctx.strokeStyle = 'rgba(' + dk + ',0.75)';
-    for (var k2 = 0; k2 < 4; k2++) { blade(th + k2 * Math.PI / 2, 'rgba(' + c + ',0.9)'); ctx.stroke(); }
-    ctx.fillStyle = 'rgb(' + c + ')'; ctx.beginPath(); ctx.ellipse(X, Y, Math.max(1.2, R * 0.13), Math.max(1, R * 0.1), 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(' + dk + ',0.9)'; ctx.lineWidth = lw * 0.75; ctx.stroke();
-    var off = Math.floor(t * (clockAt != null ? 6.25 : fast ? 16 : 10)) % 2 ? lw * 1.5 : 0, rr = Math.max(lw * 3, R * ky * 0.9);   // 양옆 (( ))
-    ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(70,50,40,0.85)'; ctx.lineWidth = lw;
-    for (var j = 0; j < 2; j++) {
-      var dd = R + lw * 1.5 + j * lw * 2.5 + off;
-      ctx.beginPath(); ctx.arc(X - dd + rr, Y, rr, Math.PI * 0.78, Math.PI * 1.22); ctx.stroke();
-      ctx.beginPath(); ctx.arc(X + dd - rr, Y, rr, -Math.PI * 0.22, Math.PI * 0.22); ctx.stroke();
-    }
-    ctx.restore();
   }
   function cpDust(x, y, k, n, u) {
     if (k < 0 || k > 1) return;
@@ -11115,66 +10910,36 @@
     ctx.closePath(); ctx.fill(); ctx.restore();
   }
   // 그리기 — drawDog가 우리 개 대신 부른다. 반환 = 머리 꼭대기 y(말풍선 자리)
-  var CP_SOFT_FLY = [1.8, 1.35];   // 카툰 9컷 견종 — [높이, 옆 폭] 배율
+  var CP_SOFT_FLY = [1.8, 0.55];   // [높이, 옆 폭] 배율 — 높이는 12/10 가르시아 "1,2번 고치고", 옆 폭은 꼬리에 매달려 살랑이는 만큼(12/25)
   var CP_SHOP_LIFT = 0.4;   // 멍카페에선 나는 높이만 줄임 — 사장이 1.35배라 방 위로 사라졌다(12/11 가르시아 "카페 꼬리콥터 하늘 위로 사라져버리네" 0.55 → 같은 날 "피버 때도 너무 높이" 0.4)
   function drawCopter(d, dogId, px, py) {
     var sk = sizeK(d), V = DOG_VIS * sk;   // 12/08 가르시아 "따라가" — 날 때도 방 키 배율(견종 크기)
     var c = copter, sh = c.sh, P = c.P, t = nowSec() - c.t0, s = copterState(P, t), u = V / 92;   // u = 시안 화면 점 하나의 방 점
-    var fk = sh.soft ? CP_SOFT_FLY : [1, 1];   // 12/10 가르시아 "1,2번 고치고" — 카툰 견종은 그림이 커서 같은 높이면 반 키쯤만 떴다: 높이·폭을 키움
-    var x = px + s.dx * u * fk[1], lift = s.lift * u * fk[0] * (SHOP ? CP_SHOP_LIFT : 1), foot = py - lift;
-    var kk = Math.min(1, s.lift / Math.max(1, P.alt));
-    shadowOn(ctx, x, py + 1, V * 0.36 * (1 - 0.45 * kk), 0.22 * (1 - 0.5 * kk));
-    if (s.cut === 'see' || s.cut === 'idle') {   // 주인 봄·끝 = 평소 그림(기본 그림)
+    if (s.seg === 'see' || s.seg === 'end') {   // 주인 봄·끝 = 평소 그림(기본 그림)
+      var hop = s.seg === 'see' && s.k > 0.1 && s.k < 0.42 ? 9 * u * Math.sin(Math.PI * (s.k - 0.1) / 0.32) : 0;
+      shadowOn(ctx, px, py + 1, V * 0.36, 0.22);
       var b = dogBitmap(dogId, false, sk); if (!b) return py - V;
-      var bw = b.width / Z, bh = b.height / Z, bx = Math.round((x - bw / 2) * Z) / Z, by = Math.round((foot - bh + 1) * Z) / Z;
+      var bw = b.width / Z, bh = b.height / Z, bx = Math.round((px - bw / 2) * Z) / Z, by = Math.round((py - hop - bh + 1) * Z) / Z;
       ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(b, bx, by, bw, bh); ctx.restore();
       d.box = { x: bx, y: by, w: bw, h: bh };
-      if (s.cut === 'see') {   // 머리 위 반짝
-        var a = s.k < 0.1 ? s.k / 0.1 : s.k > 0.6 ? Math.max(0, 1 - (s.k - 0.6) / 0.2) : 1;
-        cpStar(x - 13 * u, by - 10 * u, 5 * u * a, '#E8B23A'); cpStar(x, by - 19 * u, 7 * u * a, '#DB8DA5'); cpStar(x + 13 * u, by - 9 * u, 4 * u * a, '#E8B23A');
+      if (s.seg === 'see') {   // 머리 위 반짝
+        var a = s.k < 0.1 ? s.k / 0.1 : s.k > 0.35 ? Math.max(0, 1 - (s.k - 0.35) / 0.15) : 1;
+        cpStar(px - 13 * u, by - 10 * u, 5 * u * a, '#E8B23A'); cpStar(px, by - 19 * u, 7 * u * a, '#DB8DA5'); cpStar(px + 13 * u, by - 9 * u, 4 * u * a, '#E8B23A');
       }
       return by;
     }
-    var p = sh.poses[s.cut] || sh.poses[{ spin1: 'wag', spin2: 'spin1', flail: 'fly1', fly2: 'fly1', land: 'wag', crouch: 'wag', jump: 'fly1' }[s.cut]] || sh.poses.wag;
-    var base = sh.poses.wag || sh.poses.fly1, sc = V * 0.95 / base.h, w = p.w * sc, h = p.h * sc;
-    var air = s.seg === 'fly' || s.seg === 'down' || s.seg === 'jump', ax = p.nax != null ? p.nax * sc : w / 2, top0 = air ? -h / 2 : -h;
-    ctx.save();
-    if (air) ctx.translate(x, foot - h * s.sy / 2); else ctx.translate(x, foot);
-    ctx.rotate(s.rot); ctx.scale(s.sx * s.face, s.sy);
-    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    var rotorSeg = s.seg === 'crouch' || s.seg === 'jump' || s.seg === 'fly' || s.seg === 'down';
-    if (rotorSeg && p.back) {   // 사진 강아지 정면 — 몸 뒤에서(그림이 앞을 가림), 몸 폭보다 넓게(12/16)
-      var bX = -ax + p.tip.x * sc, bY = top0 + p.tip.y * sc, bR = p.span ? Math.min(w * 0.7, h * 0.9, Math.max(30 * u, p.span * sc * 0.68)) : Math.max(8, Math.min(30, w * 0.62));
-      if (!(sh.soft && cpProp(bX, bY, bR, p.col, t, P.short, u * 2, s.seg === 'fly'))) cpBlades(bX, bY, bR, p.col, t, P.short, u * 2);
-    }
-    ctx.drawImage(copterBmp(p, w, h), -ax, top0, w, h);
-    if (rotorSeg && !COPTER_ART[c.id] && p.tip && !p.back) {   // 4판 — 꼬리 끝에 앱 프로펠러
-      var R = Math.max(6, Math.min(24, w * (P.short ? 0.26 : 0.4))), tx = -ax + p.tip.x * sc, ty = top0 + p.tip.y * sc;
-      var f1 = sh.poses.fly1, f2 = sh.poses.fly2;
-      if (air && s.seg !== 'jump' && !sh.soft && f1 && f2 && f1.tip && f2.tip) {   // 카툰 견종 9컷(sh.soft)은 그 컷 꼬리 끝 그대로 — 두 컷 가운데로 모으면 보더콜리·포메·스피츠는 꼬리 옆 허공에 떴다(12/09)
-          // 12/01 "프로펠러가 중간에 튀네" — 날갯짓 두 그림의 꼬리 끝이 옆으로 많게는 몸 40%씩 달라서, 나는 동안은 두 끝의 가운데 한 자리에(몸 가운데 기준)
-        var rel = function (q) { return [-(q.nax != null ? q.nax * sc : q.w * sc / 2) + q.tip.x * sc, -q.h * sc / 2 + q.tip.y * sc]; }, a1 = rel(f1), a2 = rel(f2);
-        tx = (a1[0] + a2[0]) / 2; ty = (a1[1] + a2[1]) / 2;
-      }
-      if (!(sh.soft && cpProp(tx, ty + R * 0.06, R, p.col || [200, 160, 120], t, P.short, u * 2, s.seg === 'fly'))) cpBlades(tx, ty + R * 0.06, R, p.col || [200, 160, 120], t, P.short, u * 2);   // 카툰 견종은 받은 프로펠러 그림(12/10)
-    }
-    if (s.seg === 'wag' || s.seg === 'spin') {   // 꼬리 둘레 도는 선
-      var e2 = s.seg === 'spin' ? s.e : 0;
-      cpArcs(-ax + w * 0.14, top0 + h * 0.3, Math.max(5, w * 0.2), Math.max(5, w * 0.2), 1 + Math.floor(e2 * 2.99), -t * (clockAt != null ? 5 + 2 * e2 : 5 + 28 * e2), u * 2);
-    }
-    if (rotorSeg && COPTER_ART[c.id]) cpArcs(-ax + w * 0.3, top0 + 1, Math.max(7, w * 0.3), Math.max(7, w * 0.3) * 0.28, 2, -t * (clockAt != null ? 5.6 : P.short ? 26 : 16), u * 2);   // 그림 원반 둘레 도는 선
+    var m = c.sim || (c.sim = new CTAIL.Dog(c.id, 0, P.SEG)); m.at(t - P.M.wag.t0);
+    var base = CTAIL.info[c.id].cuts.wag, sc = V * 0.95 / base.h, kk = Math.max(0, Math.min(1, m.lift));
+    var lift = P.alt * u * CP_SOFT_FLY[0] * (SHOP ? CP_SHOP_LIFT : 1), drift = P.amp * u * CP_SOFT_FLY[1];
+    shadowOn(ctx, px + m.dx * drift, py + 1, V * 0.36 * (1 - 0.45 * kk), 0.22 * (1 - 0.5 * kk));
+    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    m.draw(ctx, px, py, sc, lift, drift, { res: Z, ghosts: [7, 0.24], body: function (n, w, h) { return copterBmp(sh.poses[n], w, h); } });
     ctx.restore();
-    if (s.seg === 'fly') {   // 뒤로 남는 바람 줄
-      ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = u * 2; ctx.lineCap = 'round';
-      for (var i = 0; i < 2; i++) { var yy = foot - h * (0.55 - i * 0.22), x0 = x - s.face * (w * 0.55 + 4 * u); ctx.beginPath(); ctx.moveTo(x0, yy); ctx.lineTo(x0 - s.face * (12 + i * 5) * u, yy); ctx.stroke(); }
-      ctx.restore();
-    }
     cpDust(px, py, (t - P.M.crouch.t0) / 0.45, 2, u);
     cpDust(px, py, (t - P.M.jump.t0) / 0.5, 3, u);
     cpDust(px, py, (t - P.M.land.t0) / 0.55, 4, u);
-    var topY = air ? foot - h * s.sy : foot - h * s.sy;
-    d.box = { x: x - w / 2, y: topY, w: w, h: h * s.sy };
-    return topY;
+    d.box = { x: m.box.x, y: m.head, w: m.box.w, h: sh.poses[m.cut].h * sc };
+    return m.head;
   }
   function copterStart(how, k) {   // k = 같이 사는 아이(없으면 대표)
     if (copter || copterBusy || !copterCan(k) || PLAY || PLAY_TEST) return false;   // 상황극 중·시험 판엔 안 남
@@ -11224,7 +10989,7 @@
     if (copterTaps.length >= 3) {   // 세 번 톡톡톡 — 상황극 중이어도 그만두고 난다(12/03)
       var was = PLAY; if (was) playAbort();
       if (copterStart('tap')) { copterTaps = []; return; }
-      if (!was && photoArtId(myDogId()) && joyTap(host)) { copterTaps = []; return; }
+      if (!was && !copterOk(myDogId()) && joyTap(host)) { copterTaps = []; return; }
       if (was) return;
     }
     if (PLAY) { playDogTap(); return; }   // 상황극 중 — 대본의 tap 한마디(낮잠이면 깸)
@@ -12720,8 +12485,8 @@
     if (!copter && !MEME_DOG) copterStart('meme');   // 화면에서도 날기(안 되는 때 — 동작 줄이기·방석 위 — 엔 짤만)
     var fonts = document.fonts && document.fonts.load ? Promise.all(['900 26px Pretendard', '900 20px Pretendard', '700 14px Pretendard'].map(function (f) { return document.fonts.load(f).catch(function () {}); })) : Promise.resolve();
     Promise.all([copterSheet(id), fonts]).then(function (r) {
-      var sh = r[0], PL = copterPlan(id, MEME_FPS), u = DOG_VIS / 92, hp = P(host.i, host.j);
-      var wR = 2 * PL.amp * u + DOG_VIS * 2.4, hR = PL.alt * u + DOG_VIS * 2.4, side = Math.min(Math.max(wR, hR), RW, RH);
+      var sh = r[0], PL = copterPlan(id), u = DOG_VIS / 92, hp = P(host.i, host.j);
+      var wR = 2 * PL.amp * u * CP_SOFT_FLY[1] + DOG_VIS * 2.4, hR = PL.alt * u * CP_SOFT_FLY[0] + DOG_VIS * 1.9, side = Math.min(Math.max(wR, hR), RW, RH);
       var ox = Math.max(0, Math.min(RW - side, hp.x - side / 2)), oy = Math.max(0, Math.min(RH - side, hp.y + DOG_VIS * 0.45 - side));
       var c = document.createElement('canvas'), Zm = MEME_PX / side;
       c.width = MEME_PX; c.height = MEME_PX;
