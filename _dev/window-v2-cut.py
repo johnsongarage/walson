@@ -33,9 +33,12 @@ for nm in sys.argv[1:] or ['big']:
     col[..., 2] = np.minimum(col[..., 2] + 6 * np.clip((col[..., 2] - 80) / 120, 0, 1), 255)
     ys, xs = np.nonzero(glass); xa, xb = xs.min(), xs.max(); X, Y = [], []
     for x in range(int(xa + (xb - xa) * .1), int(xa + (xb - xa) * .9)):
-        c = np.nonzero(glass[:, x])[0]; X.append(x); Y.append(c.max())
-    m, c0 = np.polyfit(X, Y, 1); assert m > 0, '오른벽용이 아님(왼쪽이 높아야 함)'
-    H = np.median([np.ptp(np.nonzero(glass[:, x])[0]) for x in range(int((xa * 3 + xb * 2) / 5), int((xa * 2 + xb * 3) / 5))])
+        c = np.nonzero(glass[:, x])[0]
+        if len(c): X.append(x); Y.append(c.max())   # 창살 기둥은 건너뜀
+    m, c0 = np.polyfit(X, Y, 1)
+    if nm == 'arch': k0 = max(c0_ for c0_ in (y - m * x for x, y in zip(X, Y))); c0 = np.median([y - m * x for x, y in zip(X, Y) if y - m * x > k0 - 12])
+    assert m > 0, '오른벽용이 아님(왼쪽이 높아야 함)'
+    H = max(m * x + c0 - np.nonzero(glass[:, x])[0].min() for x in range(xa + 8, xb - 7) if glass[:, x].any())   # 유리 아랫선에서 가장 높은 곳까지(아치는 꼭대기)
     ys, xs = np.nonzero(al > 0); x0, x1, y0, y1 = xs.min() - 3, xs.max() + 4, ys.min() - 3, ys.max() + 4
     s = GX[nm] / (xb - xa); size = (round((x1 - x0) * s), round((y1 - y0) * s))
     A8 = (al[y0:y1, x0:x1] * 255)
