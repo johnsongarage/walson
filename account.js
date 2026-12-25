@@ -176,11 +176,11 @@
   // 돌아온 화면(profile.html)이 부른다 → { remote: 서버에 맡긴 기록(없으면 null) } — 합치기·되찾기는 화면이 정한다
   function finish() {
     var p = read(PKCE), login = !!(p && p.lo); write(PKCE, null);
-    if (login) return finishWith(p, true).then(null, function (e) { e.login = true; throw e; });
+    if (login) return finishWith(p, true).then(null, function (e) { e.login = true; e.nojoin = e.message === NOT_JOINED; throw e; });
     return finishWith(p, false);
   }
   function finishWith(p, login) {
-    if (pendingError) { var why = pendingError; pendingError = null; pendingCode = null; if (login && /saving new user/i.test(why)) return Promise.reject(new Error(NOT_JOINED)); if (invited() && /saving new user/i.test(why)) return Promise.reject(new Error(NO_SEAT)); return Promise.reject(new Error('카카오 로그인을 마치지 못했어요(' + why + ').')); }
+    if (pendingError) { var why = pendingError; pendingError = null; pendingCode = null; if (login && /saving new user/i.test(why)) return Promise.reject(new Error(NOT_JOINED)); if (invited() && /saving new user/i.test(why)) return Promise.reject(new Error(NO_SEAT)); return Promise.reject(new Error(/denied/i.test(why) ? '로그인을 취소했어요.' : '카카오 로그인을 마치지 못했어요(' + why + ').')); }
     var code = pendingCode; pendingCode = null;
     if (!code || !p || !p.v) return Promise.reject(new Error('카카오 로그인을 처음부터 다시 해 주세요.'));
     var signIn;
