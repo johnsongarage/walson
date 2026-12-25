@@ -1815,7 +1815,7 @@ window.WalsonCafeShop = function (E) {
   function shShareLabel() { var m = window.WalsonSave && WalsonSave.isMobile() && !(WalsonSave.inApp && WalsonSave.inApp()); return SH_GIF ? (m ? '짤 보내기' : '짤 저장') : (m ? '카드 보내기' : '카드 저장'); }
   function shShareSend(g, what) {
     var b = what === 'card' ? null : g && g.gifBlob; if (what === 'card' ? !(g && g.card) : !b) return;
-    var txt = shBoss() + ' 사장님 오늘 커피 ' + (g ? g.served : 0) + '잔 뽑았어요. 나는 산책 줄만 잡았어요. ☕\n너네 강아지도 손님으로 와 줄래?\n' + shLink(g);   // 12/16 밈 문구 + 도전 링크(받은 사람 가게에 우리 개가 손님으로)
+    var txt = shBoss() + ' 사장님 오늘 커피 ' + (g ? g.served : 0) + '잔 뽑았어요. 나는 산책 줄만 잡았어요.\n너네 강아지도 손님으로 와 줄래?\n' + shLink(g);   // 12/16 밈 문구 + 도전 링크(받은 사람 가게에 우리 개가 손님으로)
     if (what === 'card') WalsonSave.canvas(g.card, 'walson-cafe.png', txt); else WalsonSave.blob(b, 'walson-cafe.gif', txt);
     try { if (window.WalsonTrack) WalsonTrack.send('share', { what: what === 'card' ? 'cafe_card' : 'cafe_gif', how: WalsonSave.isMobile() ? 'share' : 'save' }); } catch (e) { /* 통계 실패는 그냥 */ }
   }

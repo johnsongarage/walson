@@ -327,8 +327,8 @@
   }
   function shareText(kind, name, from) {
     var K = KINDS[kind], base = String(CFG.appUrl || 'https://walson.co.kr').replace(/\/+$/, '');
-    if (K.page) return K.title(name || '') + ' 🐾\n우리 집 강아지도 해 보기 👉 ' + base + '/' + K.page + '?from=' + (from || 'hyodo') + '\n' + BRAND.name + ' · ' + BRAND.tagline;
-    return K.title(name || '') + ' 🐾\n' + BRAND.name + ' · ' + BRAND.tagline + '\n' + base + '/?from=' + (from || 'suit-' + kind);
+    if (K.page) return K.title(name || '') + '\n우리 집 강아지도 해 보기 ' + base + '/' + K.page + '?from=' + (from || 'hyodo') + '\n' + BRAND.name + ' · ' + BRAND.tagline;
+    return K.title(name || '') + '\n' + BRAND.name + ' · ' + BRAND.tagline + '\n' + base + '/?from=' + (from || 'suit-' + kind);
   }
   // 글꼴이 늦게 오면 다시 그리게(캔버스 글씨가 기본 글꼴로 남지 않게)
   function fonts() {

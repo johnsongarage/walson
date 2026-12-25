@@ -61,7 +61,15 @@
     return a < 0.03 || a > 0.97 ? '그믐' : a < 0.22 ? '초승달' : a < 0.29 ? '상현달' : a < 0.46 ? '차오르는 달' : a < 0.54 ? '보름달'
       : a < 0.71 ? '기우는 달' : a < 0.78 ? '하현달' : '그믐달';
   }
-  function moonIcon(a) { return Array.from('🌑🌒🌓🌔🌕🌖🌗🌘')[Math.round(a * 8) % 8]; }
+  // 12/25 가르시아 "이모지와 소개 문구부터 고쳐줘" — 달력·해·달 이모지 대신 앱 선 그림(휴대폰마다 다르게 보이지 않게)
+  function flowIcon(b) { return '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke="#6b4226" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none">' + b + '</svg>'; }
+  var IC_CAL = '<rect x="4" y="5.6" width="16" height="14.4" rx="2" fill="#fff4e3"/><path d="M4 10h16M8.4 3.6v3.6M15.6 3.6v3.6"/><path d="M8 14h2.4M13.6 14H16" stroke="#c98a4b"/>';
+  var IC_SUN = '<path d="M6.6 17a5.4 5.4 0 0 1 10.8 0z" fill="#f4bf4f"/><path d="M3 17h18M7 20.4h10M12 5.6v2.6M4.8 9.4l1.7 1.6M19.2 9.4l-1.7 1.6"/>';
+  function moonIcon(a) {   // a 0 = 삭 · 0.5 = 보름 — 밝은 쪽을 실제 모양대로(작은 그림이라 초승달은 조금 굵게)
+    var r = 8, k = Math.cos(a * 2 * Math.PI), wax = a < 0.5, lit = '';
+    if (a > 0.03 && a < 0.97) lit = '<path d="M12 4A8 8 0 0 ' + (wax ? 1 : 0) + ' 12 20A' + Math.max(0.1, Math.abs(k) * r * (k > 0 ? 0.7 : 1)).toFixed(1) + ' 8 0 0 ' + ((wax ? k > 0 : k <= 0) ? 0 : 1) + ' 12 4z" fill="#f4bf4f" stroke="none"/>';
+    return flowIcon('<circle cx="12" cy="12" r="8" fill="#e6dccb" stroke="none"/>' + lit + '<circle cx="12" cy="12" r="8"/>');
+  }
   // 절기(해마다 하루쯤 달라짐 — 앞뒤 하루로 본다)
   var TERMS = [['01-05', '소한'], ['01-20', '대한'], ['02-04', '입춘'], ['02-19', '우수'], ['03-05', '경칩'], ['03-20', '춘분'], ['04-05', '청명'], ['04-20', '곡우'],
     ['05-05', '입하'], ['05-21', '소만'], ['06-05', '망종'], ['06-21', '하지'], ['07-07', '소서'], ['07-22', '대서'], ['08-07', '입추'], ['08-23', '처서'],
@@ -320,7 +328,7 @@
       '<div class="wsm-head"><div><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></div><button type="button" class="wsm-x" data-a="close" aria-label="닫기">×</button></div>' +
       '<p class="wsm-part">① 그날의 하늘</p>' +
       '<div class="wsm-scene"><canvas aria-hidden="true"></canvas><span class="wsm-tag"></span></div>' +
-      '<div class="wsm-flow"><div>🗓️<small>' + esc(seasonText(r.date)) + '</small></div><div>🌇<small>해 짐 ' + hmText(ss) + '</small></div>' +
+      '<div class="wsm-flow"><div>' + flowIcon(IC_CAL) + '<small>' + esc(seasonText(r.date)) + '</small></div><div>' + flowIcon(IC_SUN) + '<small>해 짐 ' + hmText(ss) + '</small></div>' +
         (r.start == null ? '' : '<div>' + moonIcon(ma) + '<small>' + esc(moonName(ma)) + '</small></div>') + '</div>' +
       '<p class="wsm-part">② 그날의 기록</p>' +
       '<div class="wsm-facts">' + [

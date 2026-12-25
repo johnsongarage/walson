@@ -246,8 +246,10 @@
       } else {
         // 사진이 없을 때 — 디자인의 빈 칸 안내(그림 + 도트 글씨)
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.font = "24px 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif";
-        ctx.fillText('🖼️', PI.x + PI.w / 2, PI.y + PI.h / 2 - 24);
+        // 12/25 액자 이모지 대신 네모로 그린 도트 액자(가르시아 "이모지와 소개 문구부터 고쳐줘")
+        var fx = Math.round(PI.x + PI.w / 2 - 14), fy = Math.round(PI.y + PI.h / 2 - 36);
+        ctx.fillStyle = GUIDE; ctx.fillRect(fx, fy, 28, 2); ctx.fillRect(fx, fy + 20, 28, 2); ctx.fillRect(fx, fy, 2, 22); ctx.fillRect(fx + 26, fy, 2, 22);
+        ctx.fillRect(fx + 6, fy + 5, 4, 4); ctx.fillRect(fx + 16, fy + 9, 4, 2); ctx.fillRect(fx + 14, fy + 11, 8, 2); ctx.fillRect(fx + 8, fy + 13, 16, 2); ctx.fillRect(fx + 6, fy + 15, 18, 2);
         ctx.fillStyle = GUIDE; ctx.font = '13px ' + PIX;
         String(data.emptyText || '여기를 눌러\n강아지 사진 넣기').split('\n').forEach(function (l, i) { ctx.fillText(l, PI.x + PI.w / 2, PI.y + PI.h / 2 + 8 + i * 18); });
       }
