@@ -1420,7 +1420,7 @@
 <script src="canvas-view.js?v=1"></script>
 <script src="gif-maker.js?v=3"></script>
 <script src="icons/soft/copter/tail/tails.js?v=4"></script>
-<script src="copter-tail.js?v=2"></script>
+<script src="copter-tail.js?v=3"></script>
 <script src="dog-constellation-data.js?v=2"></script>
 <script src="constellation-edit-data.js?v=2"></script>
 <script src="constellation-box-data.js?v=8"></script>
@@ -10882,6 +10882,7 @@
     seg('see', 0.5); seg('wag', 1.15); seg('crouch', 0.3); seg('jump', 0.75); seg('fly', P.fly); seg('down', 1.0); seg('land', 1.05);
     P.M = M; P.T = at;
     P.SEG = [['wind', 1.15], ['crouch', 0.3], ['up', 0.75], ['fly', P.fly], ['slow', 0.6], ['fall', 0.4], ['land', 1.05]];   // copter-tail.js 차례(위 wag부터와 시각이 같아야 함)
+    P.SEG.swing = CP_SWING;
     return P;
   }
   function copterState(P, t) {   // 지금 어느 대목인지 — 떠 있으면 lift 1(맨 앞에 그림)
@@ -10910,7 +10911,9 @@
     ctx.closePath(); ctx.fill(); ctx.restore();
   }
   // 그리기 — drawDog가 우리 개 대신 부른다. 반환 = 머리 꼭대기 y(말풍선 자리)
-  var CP_SOFT_FLY = [1.8, 0.55];   // [높이, 옆 폭] 배율 — 높이는 12/10 가르시아 "1,2번 고치고", 옆 폭은 꼬리에 매달려 살랑이는 만큼(12/25)
+  // 휘둘리는 비행 시험 — 주소에 ?swing=1일 때만(시안 copter-swing-sian.html)
+  var CP_SWING = /[?&]swing=1/.test(location.search);
+  var CP_SOFT_FLY = [1.8, CP_SWING ? 1.35 : 0.55];   // [높이, 옆 폭] 배율 — 높이는 12/10 가르시아 "1,2번 고치고", 옆 폭은 꼬리에 매달려 살랑이는 만큼(12/25)
   var CP_SHOP_LIFT = 0.4;   // 멍카페에선 나는 높이만 줄임 — 사장이 1.35배라 방 위로 사라졌다(12/11 가르시아 "카페 꼬리콥터 하늘 위로 사라져버리네" 0.55 → 같은 날 "피버 때도 너무 높이" 0.4)
   function drawCopter(d, dogId, px, py) {
     var sk = sizeK(d), V = DOG_VIS * sk;   // 12/08 가르시아 "따라가" — 날 때도 방 키 배율(견종 크기)
