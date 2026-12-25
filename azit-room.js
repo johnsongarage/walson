@@ -350,10 +350,10 @@
     { id: 'magazine', spr: 'magazine', face: 'R', both: true, wall: 'L', u: 50, h: 96, name: '잡지 표지 액자', stash: true },
     { id: 'neon_walk', spr: 'neon_walk', face: 'R', both: true, wall: 'L', u: 30, h: 108, name: '산책 네온사인', stash: true },
     { id: 'throne', spr: 'throne', face: 'R', both: true, wall: 'L', u: 60, h: 98, name: '왕좌 초상화', stash: true },
-    // 12/25 호텔 세트(가르시아 "호텔예약 감성을 활용" → 받은 그림 — _dev/hotel-items.py). 받는 날을 정하기 전까지 모델하우스·관리자만(need.house)
+    // 12/25 호텔 세트(가르시아 "호텔예약 감성을 활용" → 받은 그림 — _dev/hotel-items.py). 받는 날은 아래 MILESTONES 22·26·27·29일(12/25 가르시아 "추천대로 앱에 넣기")
     { id: 'hotel_bed', spr: 'hotel_bed', i: 36, j: 46, mirror: true, name: '호텔 침대', need: { house: 1 }, slot0: 95, slots: [[106, 66, 56]], stash: true },
     { id: 'hotel_headboard', spr: 'hotel_headboard', face: 'L', wall: 'L', u: 27, h: 32, name: '침대 머리판', need: { house: 1 }, slot0: 90, slots: [[20, 50, 20], [58, 31, 20], [96, 12, 20]], stash: true },
-    { id: 'hotel_pendant', spr: 'hotel_pendant', face: 'L', wall: 'L', u: 74, h: 100, name: '천장 조명', need: { house: 1 }, stash: true },
+    { id: 'hotel_pendant', spr: 'hotel_pendant', face: 'L', wall: 'L', u: 60, h: 102, name: '천장 조명', need: { house: 1 }, stash: true },
     { id: 'hotel_table', spr: 'hotel_table', i: 10, j: 72, name: '원목 협탁', need: { house: 1 }, slot0: 94, slots: [[19, 13, 32]], stash: true },
     { id: 'hotel_lamp', spr: 'hotel_lamp', shelf: true, i: 20, j: 74, name: '버섯 램프', need: { house: 1 }, stash: true },
     { id: 'hotel_art', spr: 'hotel_art', face: 'L', wall: 'L', u: 27, h: 98, name: '파란 발바닥 그림', need: { house: 1 }, stash: true },
@@ -1276,7 +1276,9 @@
     [6, '음악', ['house_speaker', 'house_speaker2']], [7, '식탁 세트', ['house_table', 'house_chair', 'house_chair2', 'house_chair3']], [8, '명화 「개흐의 자화상」', ['art_gogh']],
     [9, '가랜드', ['garland']], [10, '수납 · 방 넓히기', ['house_sideboard', 'house_cabinet']], [11, '왈슨 배구공', ['volleyball']], [12, '냉장고', ['house_fridge']], [14, '벽난로', ['cozy_fireplace']],
     [16, '주방', ['house_counter', 'house_hood', 'coffee_machine']], [18, '시원한 집', ['house_aircon']], [20, '명화 「개크의 절규」', ['art_munch']], [21, '현관', ['house_bench', 'house_rug']],
-    [25, '큰 주방', ['house_lcounter']], [30, '정원 · 마당', ['house_bush', 'house_fence', 'house_stones']], [35, '공원 한 켠 · 마당 넓히기', ['park_bench', 'park_lamp']], [37, '공원 나무', ['park_tree']],
+    [22, '호텔 협탁과 버섯 램프', ['hotel_table', 'hotel_lamp'], 1],   // 넷째 값 = 호텔 세트 몇 번째(획득 카드 '호텔 세트 1/4')
+    [25, '큰 주방', ['house_lcounter']], [26, '천장 조명', ['hotel_pendant'], 2], [27, '발바닥 그림과 긴 베개', ['hotel_art', 'hotel_art_black', 'hotel_bolster', 'hotel_bolster_brown'], 3],
+    [29, '호텔 침대', ['hotel_bed', 'hotel_headboard'], 4], [30, '정원 · 마당', ['house_bush', 'house_fence', 'house_stones']], [35, '공원 한 켠 · 마당 넓히기', ['park_bench', 'park_lamp']], [37, '공원 나무', ['park_tree']],
     [40, '간식 선반', ['jar_shelf']], [42, '편의점 파라솔', ['parasol_set']], [45, '담요 텐트', ['cozy_tent']], [50, '책장', ['cozy_bookshelf']], [55, '스탠드 에어컨', ['house_aircon_stand']]
   ];
   MILESTONES.forEach(function (m) {
@@ -1284,7 +1286,7 @@
       var it = byId(ITEMS, id); if (!it || it.gone) return;
       var old = it.need || {}, o = { days: m[0] };
       if (!old.house && !old.walks && Object.keys(old).length) o.or = old;   // 강아지 소파(예전 산책 20번)는 1일이 더 빨라 안 둠
-      it.need = o; it.mile = { d: m[0], name: m[1] }; it.stash = true;   // 생기면 넣어 둠(방이 갑자기 엉키지 않게)
+      it.need = o; it.mile = { d: m[0], name: m[1], hotel: m[3] || 0 }; it.stash = true;   // 생기면 넣어 둠(방이 갑자기 엉키지 않게)
     });
   });
   // 12/16 방 넓히기·마당(가르시아 "집 확장·베란다 확장 어떻게 개방" → "그렇게 하고"): 걸은 날로 열고, 넓히는 건 꾸미기 [스킨] [창·문]에서 내가 원할 때(되돌리기도).
