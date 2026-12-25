@@ -774,7 +774,7 @@
   // 12/11 도트만 있던 강아지(니트·옷 입은 견종 일곱 — 서랍)는 카툰 그림이 있는 원래 견종으로 읽는다. 목록(DOGS) 자리는 그대로 —
   //   친구에게 가는 방 모습 글자가 목록 번호라서 빼지 않는다
   var DOT_ALIAS = { knit: 'bichon', pom_boss: 'pom', maltipoo_boss: 'maltipoo', bordercollie_chef: 'bordercollie', dachs_chef: 'dachs',
-    beagle_house: 'beagle', bichon_house: 'bichon', frenchie_rider: 'frenchie' }, DEX_V = 45;   // DEX_V = azit.html SOFT_V와 같이
+    beagle_house: 'beagle', bichon_house: 'bichon', frenchie_rider: 'frenchie' }, DEX_V = 46;   // DEX_V = azit.html SOFT_V와 같이
   function liveDog(id) { return DOT_ALIAS[id] || id; }
   // 소품 카툰 원본이 있는 판(icons/soft/<판>/<이름>.webp) — azit.html SOFT_SRC와 선물 창(walk-gift.js)이 같이 읽음. 판을 바꾸면 DEX_V도 올림
   // 12/23 파란 줄무늬·분홍 꽃 방석은 2a에 서로 바뀌어 들어가 있어 바로 넣은 fix 판을 씀

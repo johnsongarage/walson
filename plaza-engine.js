@@ -34,7 +34,7 @@
   // 이름표에 쓰는 짧은 이름(보통 부르는 대로)
   const SHORT = { golden: '골든', corgi: '코기', yorkie: '요크셔', cocker: '코카', sheltie: '셸티', frenchie: '프렌치', greyhound: '그레이하운드', chihuahua_long: '장모치와와' };
   const nick = (id) => SHORT[id] || D.breeds[id].name;
-  const breedSrc = (id) => 'icons/plaza/' + id + '.webp?v=1', bgSrc = (n) => 'icons/plaza/bg-' + n + '.webp?v=1';
+  const breedSrc = (id) => 'icons/plaza/' + id + '.webp?v=2', bgSrc = (n) => 'icons/plaza/bg-' + n + '.webp?v=1';
   // 컷마다: 그림자 너비 비율 · 머리 자리(가운데에서 앞쪽으로, 컷 너비 비율) · 정면인지
   const CUT = {
     sit: [0.62, 0, 1], beg: [0.6, 0, 1], lie: [0.86, -0.1, 1], stand: [0.74, 0.26], sniff: [0.8, 0.32], bow: [0.84, 0.26], growl: [0.76, 0.28], poop: [0.6, 0.18],
