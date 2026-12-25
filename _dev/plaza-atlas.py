@@ -10,7 +10,7 @@
 모든 컷은 발바닥(그림 아래 끝)이 바닥, 오른쪽을 보게 맞춘다(왼쪽을 보던 요크셔 응가 · 셸티 놀자는 뒤집는다).
 """
 import argparse, json, os, re
-from PIL import Image, ImageDraw
+from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WALK_H = 0.97
@@ -34,34 +34,8 @@ def table(src, name):
     return {k: [float(x) for x in v.split(',')] for k, v in re.findall(r'(\w+): \[([^\]]*)\]', m.group(1))}
 
 
-def mend_minpin_sleep(im):
-    """원본에서 오른쪽 귀 끝이 그림 밖으로 잘려 있다 — 귀 끝만 이어 그린다(원본 파일은 그대로)."""
-    k, ext, w, h = 4, 30, im.width, im.height
-    big = Image.new('RGBA', (ext * k, h * k), (0, 0, 0, 0))
-    d = ImageDraw.Draw(big)
-
-    def tip(y0, y1, x, y, col):   # 위·아래 두 점에서 끝점으로 둥글게 모이는 조각
-        q = lambda a, c, b, t: tuple((1 - t) ** 2 * a[i] + 2 * t * (1 - t) * c[i] + t * t * b[i] for i in (0, 1))
-        up = [q((-1, y0), (x * 0.62, y0 + (y - y0) * 0.35), (x, y), t / 14) for t in range(15)]
-        dn = [q((x, y), (x * 0.72, y + (y1 - y) * 0.42), (-1, y1), t / 14) for t in range(15)]
-        d.polygon([(px * k, py * k) for px, py in up + dn], fill=col)
-    edge, body = im.getpixel((w - 2, 141)), im.getpixel((w - 2, 160))
-    tip(138, 184, 25, 150, edge[:3] + (255,))
-    tip(146, 173.5, 12, 153, body[:3] + (255,))
-    out = Image.new('RGBA', (w + ext, h), (0, 0, 0, 0))
-    out.paste(im, (0, 0))
-    out.paste(big.resize((ext, h), Image.LANCZOS), (w, 0))
-    return out.crop((0, 0, w + 27, h))
-
-
-MEND = {'minpin/pose9/sleep.webp': mend_minpin_sleep}
-
-
 def load(path, h, flip):
     im = Image.open(path).convert('RGBA')
-    fix = MEND.get('/'.join(path.replace(os.sep, '/').split('/')[-3:]))
-    if fix:
-        im = fix(im)
     w = max(1, round(im.width * h / im.height))
     # 미리 곱한 알파로 줄여야 가장자리에 검은·흰 테가 안 생긴다
     im = im.convert('RGBa').resize((w, h), Image.LANCZOS).convert('RGBA')
