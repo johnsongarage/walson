@@ -4539,7 +4539,7 @@
   function xrGo() { xrSet('on'); LENT = true; goTo(xrView(), true); }
   function xrBtn() {   // 내 방 = [크리스마스 방 가기] · 집 구경의 그 방 = [이 방에서 지내보기]
     var b = $('lent-go'), mine = view === -1 && !!cur && cur.me;
-    b.hidden = !xrOpen() || lent() || !(mine ? xrGet() : view === xrView());
+    b.hidden = !xrOpen() || lent() || !(mine ? xrGet() || day2() && !(MI && MI.boxes()) : view === xrView());   // 12/25 — 카드를 기다리지 않고 버튼부터: 안 연 선물 상자가 있는 동안 카드는 쉬고, 가는 길은 바로 보이게
     b.textContent = mine ? '크리스마스 방 가기' : '이 방에서 지내보기';
     b.classList.toggle('home', mine);
   }
@@ -6473,8 +6473,9 @@
   }, show: function () { giftOp = false; giftUrl = false; offerDone(); giftCard('ask'); } });
   WalsonQueue.add({ id: 'photo', want: function () { return !!giftKinds() && (photoOp || !offerRest() && photoAsk()); }, calm: function () { return boxLeft() ? 20000 : 1500; }, show: function () { photoOp = false; offerDone(); giftCard('photo'); } });   // 안 연 상자가 있으면 먼저 열게 20초쯤 더 기다림
   WalsonQueue.add({ id: 'install', want: function () { return !!giftKinds() && giftWalked() && !offerRest() && !!window.WalsonInstall && !!WalsonInstall.fresh && WalsonInstall.fresh(); }, show: function () { offerDone(); WalsonInstall.offer(); }, calm: function () { return boxLeft() ? 20000 : 3000; } });   // 첫 산책 뒤 한 번(그다음은 [산책] 탭)
+  // 안 연 선물 상자가 있으면 카드는 안 뜸(12/25 비평 — 상자 11개를 두고 카드가 [열기]를 덮었다). 그동안은 [크리스마스 방 가기] 버튼(xrBtn)이 바로 보임
   // 크리스마스 방은 맨 마지막 — 이사 상자를 다 놓았고, 앞 차례가 하나도 없고, 1.5초 조용할 때(12/25 가르시아 "시간을 당겨줘 너무 늦게떠" — 예전 5초·안 연 선물 상자가 있으면 20초, 그사이 마중 장면이 끼면 처음부터 다시 세어 30초까지 갔음)
-  WalsonQueue.add({ id: 'xmas', want: function () { return !!giftKinds() && xrOpen() && !xrGet() && day2() && !offerRest() && !(MI && MI.boxes()); }, show: function () { offerDone(); giftCard('xmas'); } });
+  WalsonQueue.add({ id: 'xmas', want: function () { return !!giftKinds() && xrOpen() && !xrGet() && day2() && !offerRest() && !boxLeft(); }, show: function () { offerDone(); giftCard('xmas'); } });
   function giftWatch() { WalsonQueue.wake(); }   // 열 때, 꾸미기를 나올 때, 상자를 닫을 때, 그림이 왔을 때
   function photoButton() {
     var box = $('dog-photo'); box.innerHTML = '';
