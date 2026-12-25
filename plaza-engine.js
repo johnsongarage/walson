@@ -410,7 +410,8 @@
     st.fit = (cw, ch, dpr) => { canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr); ink.clear(); bgKey = bgPrev = ''; const s = Math.max(cw / 1620, ch / H) * dpr; st.view = { s, ox: (canvas.width - W * s) / 2, oy: canvas.height - H * s, vw: canvas.width / s, vh: canvas.height / s }; };
 
     // 단체 사진 자리 — 큰 개가 뒷줄, 맨 앞 가운데 한 자리(540,1590)가 빈다. 세 편의 끝 장면이 같다
-    st.klass = () => { const s = st.rows([[930, 6, 168], [1070, 5, 184], [1226, 5, 196], [1400, 5, 208]]).concat([164, 352, 728, 916].map((x) => ({ x, y: 1590 }))); return KLASS.map((id, i) => ({ d: st.dog(id), x: s[i].x, y: s[i].y })); };
+    //   빈자리 바로 뒤도 비운다: 거기 앉은 개의 이름표를 빈자리 강아지 머리가 가린다
+    st.klass = () => { const s = st.rows([[930, 6, 168], [1070, 5, 184], [1226, 6, 172]]).concat([128, 330, 750, 952].map((x) => ({ x, y: 1400 })), [164, 352, 728, 916].map((x) => ({ x, y: 1590 }))); return KLASS.map((id, i) => ({ d: st.dog(id), x: s[i].x, y: s[i].y })); };
     st.sitDown = (list) => list.forEach((q) => { const d = q.d; d.run(null); Object.assign(d, { x: q.x, y: q.y, z: 0, vz: 0, rot: 0, face: 1, on: true, pop: 1, still: false, emo: null, a: 1 }); d.set('sit'); d.sv = -3.6; });
 
     // ── 끝 카드 — "한 자리 비워 뒀어요" ──

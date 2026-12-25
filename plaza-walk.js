@@ -53,7 +53,7 @@
   // ══ 영상 ══
   function story(st) {
     const D = st.dog, S = st.at, WIDE = { x: 540, y: 1045, z: 1.1 }, all = BEDS.map((q) => D(q[0])), SZ = D('shihtzu'), rest = all.filter((d) => d !== SZ); st.dustCol = '#fff4dc'; st.shade = 0.8;
-    const lead = { k: 0, t0: 0 }; st.over.push((g) => leash(g, 905, lead.k, st.t - lead.t0)); pads(st); st.camTo(WIDE); st.music(0.32);
+    const lead = { k: 0, t0: 0 }; st.over.push((g) => leash(g, 944, lead.k, st.t - lead.t0)); pads(st); st.camTo(WIDE); st.music(0.32);
     const say = sayer(st), type = (t, a) => a.forEach((w, i) => S(t + i * 0.075, () => { say(w[0], w[1]); st.snd('type', { v: 0.8 }); }));
     S(0, () => st.caption(['강아지 앞에서 절대', '*말하면 안 되는* 단어'], { y: 318, px: 88, now: 1 }));
     // 하나둘 생겨서 저마다 논다
@@ -159,7 +159,7 @@
     ui.hold((on) => { if (on) tap(); }); ui.key = (c) => { if (c === 'Enter') tap(); };
     function hit(t, late) {
       const tok = S.tok, n = 1 + S.others.filter((x) => x < t).length; S.mode = 'hit'; S.rt.push(t); me.say(late ? '…' : '!', 0.7); st.snd(late ? 'whine1' : 'bark3', { v: 0.6 });
-      if (late) { me.set('sleep'); st.tag(me, '꿀잠 중', 1.1); } else { me.run(A.loop(me, [['beg', 0.4, 640], ['beg', 0.34, 520]])); say('산*책*'); st.caption([`*${t.toFixed(2)}초* · ${n}등`], { y: 512, px: 104, keep: 1 }); if (n <= 3) { st.snd('ding', { v: 0.7 }); for (let i = 0; i < 14; i++) st.part('spark', { x: me.x, y: me.y - me.h * 0.6 }); } }
+      if (late) { me.set('sleep'); st.tag(me, '꿀잠 중', 1.1); } else { me.run(A.loop(me, [['beg', 0.4, 640], ['beg', 0.34, 520]])); say('산*책*'); st.caption([`*${t.toFixed(2)}초* · ${n}등`], { y: 512, px: 90, keep: 1 }); if (n <= 3) { st.snd('ding', { v: 0.7 }); for (let i = 0; i < 14; i++) st.part('spark', { x: me.x, y: me.y - me.h * 0.6 }); } }
       if (S.i === 8) { st.after(1.2, finish); return; }
       st.after(1.25, () => { if (S.tok !== tok) return; st.caps = []; st.caption(['조금 이따가!'], { y: 372, px: 128, now: 1 }); st.snd('down', { v: 0.6 }); st.tw(0.2, (k) => { st.dim = 0.36 * k; lead.k = 1 - k; }); flop(st, every); st.after(0.95, next); });
     }
