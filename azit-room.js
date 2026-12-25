@@ -651,7 +651,7 @@
     else if (need.stamps) how = '발도장 ' + need.stamps + '곳 받으면 생겨요';
     else if (need.shop) how = need.shop > 1 ? '가게 QR을 ' + need.shop + '번 찍으면 생겨요' : '가게 QR을 찍으면 생겨요';
     else if (need.steady) how = '꾸준함 도장 ' + need.steady + '개 받으면 생겨요';   // 12/16 도장은 주가 아니라 걸은 날 도장판에서
-    else if (need.pass) how = '워킹패스를 만들면 생겨요';
+    else if (need.pass) how = '우리 강아지를 등록하면 생겨요';
     else if (need.photos) how = '산책 사진을 ' + need.photos + '장 남기면 생겨요';
     else if (need.poop) how = '산책 끝에 응가를 ' + need.poop + '번 치우면 생겨요';
     else if (need.keyring) how = '키링을 받으면 생겨요';
@@ -692,7 +692,7 @@
     if (need.stamps) return ok ? '발도장 ' + need.stamps + '곳' : '발도장 ' + (need.stamps - p.stamps) + '곳 더';
     if (need.shop) return need.shop > 1 ? (ok ? '가게 QR ' + need.shop + '번' : '가게 QR ' + (need.shop - (p.shop || 0)) + '번 더') : (ok ? '가게 QR' : '가게 QR 찍으면');
     if (need.steady) return ok ? '꾸준함 도장 ' + need.steady + '개' : '꾸준함 도장 ' + (need.steady - p.steady) + '개 더';
-    if (need.pass) return ok ? '워킹패스' : '워킹패스 만들면';
+    if (need.pass) return ok ? '강아지 등록' : '강아지 등록하면';
     if (need.photos) return ok ? '사진 ' + need.photos + '장' : '사진 ' + (need.photos - (p.photos || 0)) + '장 더';
     if (need.poop) return ok ? '응가 치움 ' + need.poop + '번' : '응가 치움 ' + (need.poop - (p.poop || 0)) + '번 더';
     if (need.keyring) return ok ? '키링' : '키링 받으면';
