@@ -2862,7 +2862,14 @@
     var one = n === 1 && K.n === 2, nm = (one ? 'win_small' : K.p) + '_' + side;
     var gw = one ? KIT_KIND.small.gw : K.gw, vb = one ? KIT_KIND.small.vb : K.vb, J = KOPJ && KOPJ[nm];
     var top = J ? vb + J.gh / (J.gx / (gw * Math.cos(J.ang * Math.PI / 180))) : vb + (K.door ? 1.45 : 0.85);
-    return { s: s, K: K, n: n, nm: nm, gw: gw, vb: vb, uA: n / 2 - gw / 2, top: top, bars: K.bars ? (one ? [2, 2] : K.bars) : null };
+    var uA = n / 2 - gw / 2;
+    if (J && !K.door) {   // 12/25 가르시아 "삐져나가는거 막아줘 모서리에 너무 붙이니까" — 방 모서리·벽 끝 칸에선 창턱·커튼 봉이 넘는 만큼 안쪽으로
+      var pu = gw / J.gx, inA = side === 'R' ? J.A[0] : J.w - 1 - J.A[0], cu = s === 'round' ? 0 : 0.31, at = side === 'L' ? j : i, len = side === 'L' ? KIT.cj : KIT.ci;
+      var lo = uA - Math.max(inA * pu, cu), hi = uA + Math.max((J.w - inA) * pu, gw + cu);
+      if (at === 0 && lo < 0.05) uA += 0.05 - lo;
+      else if (at + n >= len && hi > n - 0.05) uA -= hi - n + 0.05;
+    }
+    return { s: s, K: K, n: n, nm: nm, gw: gw, vb: vb, uA: uA, top: top, bars: K.bars ? (one ? [2, 2] : K.bars) : null };
   }
   // 격자 창 창살(12/10) — 조각 판 픽셀 자리에서: 유리 아랫선은 A에서 벽 기울기대로(오른벽은 오른쪽으로, 왼벽은 왼쪽으로 내려감), 세로 창살은 수직.
   // 유리 자리 판에 그린 뒤 유리 지도로 자르니 창틀 밖으로 안 나감. bars = [세로 칸 수, 가로 칸 수]
