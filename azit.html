@@ -840,6 +840,14 @@
   .skies .slot { min-width: 54px; }
   /* 방 분위기(12/12) — 칸마다 지금 방을 작게 그려 그 분위기로 보여 줌 */
   .walls.vibes { display: grid; grid-template-columns: repeat(3, 1fr); }   /* 아홉 = 3×3 */
+  /* 방 스타일(12/25) — 빈 방 그림 칸. 안 열린 것은 흐리게, 눌러서 미리 보기 */
+  .walls.styles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .styles .slot { min-width: 0; padding: 4px 4px 6px; display: flex; flex-direction: column; align-items: stretch; gap: 2px; font-size: 14px; font-weight: 800; line-height: 1.3; }
+  .styles .slot img, .styles .slot svg { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; }
+  .styles .slot.lock img { opacity: .5; }
+  .styles .slot small { font-size: 13px; font-weight: 500; color: inherit; }
+  .style-say { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; margin: 0 0 8px; font-size: 14px; line-height: 1.4; color: var(--ink); word-break: keep-all; }
+  .style-say button { flex: none; min-height: 44px; }
   .vibes .slot { min-width: 0; padding: 4px 4px 6px; display: flex; flex-direction: column; align-items: stretch; gap: 4px; font-size: 13px; font-weight: 800; }
   .vibes .slot canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 8px; }   /* 창밖 풍경 여섯(11/29) */
   /* 바닥 색·재질(11/30 Cornerlet 롤러) — 칩 넷 + 벽지 내 색과 같은 막대 판(.wall-mine) */
@@ -1290,6 +1298,10 @@
           <p class="ep-note">등급·꾸준함으로 생겨요</p>
           <div class="accs" id="accs"></div>
         </div>
+        <div class="ep-pane" id="pane-skin-style" hidden>
+          <div class="style-say"><span id="style-say" role="status"></span><button type="button" class="pbtn" id="style-back" hidden>내 방 보기</button></div>
+          <div class="walls styles" id="styles"></div>
+        </div>
         <div class="ep-pane" id="pane-skin-wall" hidden>
           <p class="ep-note">내 색 = 위 벽·아래 판벽 따로</p>
           <div class="walls" id="walls"></div>
@@ -1400,10 +1412,10 @@
 <script src="soft-small-data.js?v=2"></script>
 <script src="kit-bake-data.js?v=1"></script>
 <script src="shop-data.js?v=3"></script>
-<script src="azit-room.js?v=132"></script>
+<script src="azit-room.js?v=133"></script>
 <script src="walk-gift.js?v=23"></script>
 <script src="notice-queue.js?v=2"></script>
-<script src="azit-movein.js?v=6"></script>
+<script src="azit-movein.js?v=7"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
 <script src="dog-art.js?v=44"></script>
@@ -1513,6 +1525,7 @@
     o.cell = o.C * Math.sqrt(5); o.hh = o.WH * o.cell;
     return o;
   })() : null;
+  var styleTry = null, STYLE_ON = !!KIT && !KIT.shop && !!AZ.STYLES;   // 방 스타일(12/25) — 미리 보는 안 열린 스타일 · 스타일 칸은 조각 방에서만(가게는 없음)
   var KIT_MINE = KIT ? { slot: JSON.parse(JSON.stringify(KIT.slot)), ext: { r: KIT.ext.r, l: KIT.ext.l }, garden: KIT.garden | 0 } : null;
   function kitGeom() {   // 방 넓이에서 나오는 값 — 처음에 한 번, 넓이가 다른 집으로 갈 때 다시
     KIT.ci = KIT.base + KIT.add * KIT.ext.r; KIT.cj = KIT.base + KIT.add * KIT.ext.l;
@@ -2838,6 +2851,7 @@
   // 벽 칸 하나에 놓인 창·문 — 큰 창은 옆 칸이 없으면 작은 창으로. 유리 왼쪽 끝(칸)·폭·아래·위 높이(칸)도 같이
   function kitOpening(side, i, j) {
     var s = KIT.slot[side + ':' + i + ',' + j], K = KIT_KIND[s]; if (!K) return null;
+    if (styleTry && view === -1) { s = styleKind(s, styleTry); K = KIT_KIND[s]; }   // 안 열린 스타일 미리 보기 — 그릴 때만
     var n = K.n; if (n === 2 && !(side === 'L' ? kitIsWall('L', i, j + 1) : kitIsWall('R', i + 1, j))) n = 1;
     var one = n === 1 && K.n === 2, nm = (one ? 'win_small' : K.p) + '_' + side;
     var gw = one ? KIT_KIND.small.gw : K.gw, vb = one ? KIT_KIND.small.vb : K.vb, J = KOPJ && KOPJ[nm];
@@ -3213,7 +3227,7 @@
   //   창·문·커튼(④⑤)은 가벼워서 그대로 한 번에. 벽·바닥은 창밖(sky)과 상관없어 따로 기억(roomCache.base) — 시간대가 바뀌어도 다시 안 만듦
   var BAKE = window.WALSON_KIT_BAKE || {}, BAKE_V = 1, BAKE_ON = !/[?&]bake=0/.test(location.search), bakeImg = {}, bakeP = {}, bakeSkip = false;
   var kitBusy = 0, kitJob = null, kitSliceOK = false, kitLast = null, kitReq = null;
-  function kitLayKey() { return JSON.stringify([KIT.slot, KIT.ext, KIT.zones || [], KIT.garden | 0]); }
+  function kitLayKey() { return JSON.stringify([KIT.slot, KIT.ext, KIT.zones || [], KIT.garden | 0]) + (styleTry && view === -1 ? styleTry.id : ''); }
   function kitBaseKey(L) { return kitLayKey() + '|' + kitLookKey(L) + (wallMasks.paw ? 'p' : '') + '|' + KIT_V + '|' + BAKE_V; }
   function kitHash(t) { var h = 5381; for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) >>> 0; return h.toString(36); }
   function kitRun(it) { while (!it.next().done); }
@@ -4023,6 +4037,7 @@
   }
   function histGo(back) {
     if (!hist) return;
+    styleSee(null);
     var from = back ? hist.u : hist.r, to = back ? hist.r : hist.u; if (!from.length) return;
     var h0 = histNow(), h1 = JSON.parse(from[from.length - 1]); if (h1[2] !== JSON.parse(h0)[2]) { histStart(); return; }
     from.pop(); to.push(h0); var o = h1[0], kitTo = KIT && h1[1] && JSON.stringify(h1[1]) !== JSON.stringify(KIT.slot) ? h1[1] : null;
@@ -5120,6 +5135,7 @@
   // 방 색 — 벽지 내 색·바닥·커튼. 내 방(모델하우스 편집 중엔 그 집)은 state, 모델하우스는 그 집 값(12/10), 가게는 가게 바닥, 친구 방은 없음
   function roomLook(o) {
     var sr = o && o.show && !o.shop ? o.sr : null;
+    if (styleTry && o.me) return { wall: styleTry.wall, floor: styleTry.floor, curtain: styleTry.curtain };   // 12/25 스타일 미리 보기
     var wall = o.me ? state.wall || null : sr ? sr.wall || null : null;
     var floor = o.me ? state.floor || null : sr ? sr.floor || null : null;
     if (SHOP && o.shop) floor = (o.sr && o.sr.floor) || null;   // 멍카페 가게 바닥(12/08 가르시아 "바닥 스타일 변경 가능하게" — shop-data.js room.floor)
@@ -7246,6 +7262,60 @@
     ed.appendChild(briB.el);
     ed.appendChild(el('p', 'wm-note', '방 전체 색만 바뀌고 소품 그림은 그대로예요. 방 사진에도 담겨요.'));
   }
+  // ── 방 스타일(12/25 — 값·여는 날은 azit-room.js STYLES) ──
+  // 누르면 벽·바닥·커튼·창·문이 한꺼번에. 고르기 전 내 방은 state.look에 — [원래 방]으로 돌아감(직접 꾸민 방에서 다른 스타일로 갈 때마다 새로 기억).
+  // 안 열린 것은 미리 보기(styleTry): 저장된 방은 그대로 두고 그릴 때만 바꾼다(roomLook·kitOpening). 판·탭을 떠나면 끝
+  function styleKind(k, s) { return !KIT_KIND[k] ? k : KIT_KIND[k].door ? s.door : KIT_KIND[k].n === 2 ? s.win : k; }   // 한 칸 창은 그대로
+  function styleNow() {
+    var a = JSON.stringify([state.wall || null, state.floor || null, state.curtain || '']);
+    return (AZ.STYLES || []).filter(function (s) { return JSON.stringify([s.wall, s.floor, s.curtain]) === a; })[0] || null;
+  }
+  function styleSee(s) {
+    if (styleTry === s) return;
+    styleTry = s; if (KIT) { kitAnchors(); if (KOPJ) kitPrefetch(); flipCache = {}; } refreshModel(); kick(); stylePane();
+  }
+  function styleSet(s) {   // s = 스타일, null = 원래 방
+    var now = styleNow(), cp = function (x) { return x ? JSON.parse(JSON.stringify(x)) : null; }, keys = Object.keys(KIT.slot);
+    if (s ? now === s : !now) { styleSee(null); return; }
+    styleTry = null;
+    if (s) {
+      if (!now) state.look = { wall: cp(state.wall), floor: cp(state.floor), curtain: state.curtain || '', slot: cp(KIT.slot) };
+      state.wall = cp(s.wall); state.floor = cp(s.floor); state.curtain = s.curtain;
+      keys.forEach(function (k) { KIT.slot[k] = styleKind(KIT.slot[k], s); });
+    } else {
+      var l = state.look || { wall: null, floor: null, curtain: '', slot: {} }, left = cp(l.slot);
+      state.wall = cp(l.wall); state.floor = cp(l.floor); state.curtain = l.curtain; state.look = null;
+      // 창·문은 지금 자리 그대로 모양만 — 같은 칸 먼저, 그새 옮긴 것은 남은 것 중 같은 갈래로
+      var like = function (a, b) { return !!KIT_KIND[a] && !!KIT_KIND[b] && !!KIT_KIND[a].door === !!KIT_KIND[b].door && KIT_KIND[a].n === KIT_KIND[b].n; };
+      keys.filter(function (k) { if (!left[k] || !like(left[k], KIT.slot[k])) return true; KIT.slot[k] = left[k]; delete left[k]; return false; }).forEach(function (k) {
+        var f = Object.keys(left).filter(function (q) { return like(left[q], KIT.slot[k]); })[0]; if (f) { KIT.slot[k] = left[f]; delete left[f]; }
+      });
+    }
+    save(); kitSave(false); refreshModel(); ui(); stylePane(); kick();
+  }
+  function stylePane() {
+    var box = $('styles'); if (!STYLE_ON || !box || $('pane-skin-style').hidden) return;
+    var now = styleNow(), days = prog.days || 0;
+    $('style-say').textContent = styleTry ? styleTry.name + ' 미리 보기 · ' + (styleTry.days - days) + '일 더 걸으면 열려요' : '누르면 방이 통째로 바뀌어요';
+    $('style-back').hidden = !styleTry;
+    var y = $('ep-body').scrollTop, foc = document.activeElement && box.contains(document.activeElement) ? document.activeElement.getAttribute('data-style') : null;
+    box.innerHTML = '';
+    [null].concat(AZ.STYLES).forEach(function (s) {
+      var open = !s || !!HE || AZ.styleOpen(s, prog), on = now === s, b = el('button', 'slot' + (open ? '' : ' lock')); b.type = 'button';
+      b.setAttribute('data-style', s ? s.id : 'own'); b.setAttribute('aria-pressed', String(styleTry ? styleTry === s : on));
+      if (s) { var im = el('img'); im.alt = ''; im.width = 640; im.height = 480; im.src = 'icons/room-style/' + s.id + '_room.webp'; b.appendChild(im); }
+      else {   // 원래 방 — 내가 고른 색으로 작은 방
+        var l = now ? state.look || {} : state, up = l.wall ? wallCss(l.wall.up) : ROOM[state.theme].paper, dn = l.wall ? wallCss(l.wall.down) : up, fl = l.floor ? floorCss(l.floor) : '#e0cdb4', ln = ' stroke="rgba(90,60,40,.35)" stroke-width="1.5" stroke-linejoin="round"/>';
+        b.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 120 90" aria-hidden="true"><path d="M60 5L112 27V63L60 41 8 63V27z" fill="' + up + '"' + ln + '<path d="M60 27L112 49V63L60 41 8 63V49z" fill="' + dn + '"' + ln + '<path d="M60 41L112 63 60 85 8 63z" fill="' + fl + '"' + ln + '</svg>');
+      }
+      b.appendChild(el('span', null, s ? s.name : '원래 방'));
+      if (on || !open) b.appendChild(el('small', null, on ? '쓰는 중' : s.days + '일 걸으면'));
+      b.addEventListener('click', function () { if (open) styleSet(s); else styleSee(s); });
+      box.appendChild(b); if (foc === (s ? s.id : 'own')) b.focus({ preventScroll: true });
+    });
+    $('ep-body').scrollTop = y;
+  }
+  $('style-back').addEventListener('click', function () { styleSee(null); });
   function wallEditor() {
     var box = $('wall-mine'); if (!box) return;
     box.innerHTML = '';
@@ -7739,8 +7809,8 @@
   // 창밖 풍경은 말에 없었지만 방 겉모습이라 스킨 맨 끝. 칸(pane-큰탭-작은탭)은 HTML에 있고, 고른 것만 보인다. 판을 닫아도 고른 탭은 이 화면에서 기억
   var EP_MAIN = [['dog', '강아지', [['dog', '강아지']].concat(DRAWER ? [['role', '역할']] : [])],   // 12/09 역할은 서랍 — 서랍 보기에서만
     ['item', '소품', [['item', '아이템']].concat(KIT ? [['open', '창·문']] : [], DRAWER ? [['acc', '머리 장식']] : [])],   // 12/13 가르시아 "창·문도 다른 에셋처럼 그림으로 보고 고르게" — [스킨]에서 [소품]으로   // 12/10 가르시아 "모자·리본·왕관도 일단 서랍" — 머리 장식은 서랍 보기에서만(고른 값 state.acc는 그대로 둠)
-    ['skin', '스킨', [['wall', '벽지'], ['floor', '바닥'], ['curtain', '커튼'], ['sky', '창밖'], ['vibe', '분위기']]]];
-  var epMain = 'item', epSub = { dog: 'dog', item: 'item', skin: 'wall' };
+    ['skin', '스킨', (STYLE_ON ? [['style', '스타일']] : []).concat([['wall', '벽지'], ['floor', '바닥'], ['curtain', '커튼'], ['sky', '창밖'], ['vibe', '분위기']])]];
+  var epMain = 'item', epSub = { dog: 'dog', item: 'item', skin: STYLE_ON ? 'style' : 'wall' };
   var EP_ICON = {   // 선 아이콘(우리가 그린 것 — 화면 글자색을 따른다)
     dog: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9c-1.5-1-2-4-1-5 2 0 3.5 1.5 4 3"/><path d="M19 9c1.5-1 2-4 1-5-2 0-3.5 1.5-4 3"/><path d="M6 10c0-3 2.7-4.5 6-4.5S18 7 18 10v3c0 4-2.7 6.5-6 6.5S6 17 6 13z"/><circle cx="9.5" cy="11.5" r=".6"/><circle cx="14.5" cy="11.5" r=".6"/><path d="M11 15h2l-1 1.2z"/></svg>',
     item: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11V8.5A2.5 2.5 0 0 1 7.5 6h9A2.5 2.5 0 0 1 19 8.5V11"/><path d="M3.5 11.5a1.5 1.5 0 0 1 3 0V14h11v-2.5a1.5 1.5 0 0 1 3 0V17h-17z"/><path d="M6 17v2M18 17v2"/></svg>',
@@ -7770,6 +7840,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('#ep-body .ep-pane'), function (p) { p.hidden = p.id !== id; });
     if (epMain === 'item' && epSub.item === 'acc') markShown(newOwned().accs);
     if (id !== 'pane-item-open') kitPick = null;
+    if (id !== 'pane-skin-style') styleSee(null);
     if (id !== 'pane-skin-floor' && (zoneDraw || zoneSel >= 0)) { zoneDraw = false; zoneSel = -1; kick(); }
     fillEdit(); kitPane();
     var nav = $('ep-nav'), body = $('ep-body');
@@ -7841,7 +7912,7 @@
   function fillEdit() {
     iscAllBox();   // 관리자 모드 — 방 대비 크기 막대(12/06)
     if (!editMode) return;
-    epNav();
+    epNav(); stylePane();
     $('ep-save').hidden = !HE;   // 모델하우스 편집 — 판 머리에도 [저장소에 저장](편집 막대는 접혀 있어서)
     if (epMain !== 'item' || epSub.item !== 'item') return;
     var off = $('ep-off'), on = $('ep-on'); off.innerHTML = ''; on.innerHTML = '';
@@ -12223,16 +12294,21 @@
     return out;
   }
   // 12/16 방 넓히기·마당이 새로 열렸으면 한 번 알림(walson_expand_seen — 이 휴대폰만). 처음 여는 사람은 알림 없이 지금 것을 기억만
-  var expMsg = '';
+  //   12/25 방 스타일도 같은 자리에 — 새로 열린 것(styleNew)은 획득 카드로
+  var expMsg = '', styleNew = [];
   (function () {
     if (!AZ.expandOpen || (AZ.adminOn && AZ.adminOn()) || /[?&](tour|first|shop|house|play|meme)=/.test(location.search)) return;
-    var lim = AZ.expandOpen(), old = null; try { old = JSON.parse(localStorage.getItem('walson_expand_seen') || 'null'); } catch (e) { old = null; }
+    var lim = AZ.expandOpen(), old = null, stOpen = STYLE_ON ? AZ.STYLES.filter(function (s) { return AZ.styleOpen(s, prog); }) : []; lim.style = stOpen.length;
+    try { old = JSON.parse(localStorage.getItem('walson_expand_seen') || 'null'); } catch (e) { old = null; }
     try { localStorage.setItem('walson_expand_seen', JSON.stringify(lim)); } catch (e) { /* 무시 */ }
     if (!old || state.seen === null) return;
+    if (typeof old.style === 'number') styleNew = stOpen.slice(old.style);   // 예전부터 쓰던 사람은 이미 열린 것까지 알리지 않음
     if (lim.garden > (old.garden | 0)) expMsg = lim.garden > 1 ? '마당을 한 칸 더 넓힐 수 있어요' : '우리 집에 마당을 만들 수 있어요';
     else if (lim.room > (old.room | 0)) expMsg = '방을 넓힐 수 있어요';
     if (expMsg) expMsg += ' — [✎ 꾸미기] [소품] [창·문]';
   })();
+  var STYLE_HOW = '[✎ 꾸미기] [스킨] [스타일]에서 바꿔요';
+  function styleCard(s) { return { src: 'icons/room-style/' + s.id + '_room.webp', name: s.name, sub: '걸은 날 ' + s.days + '일 선물 · 방 스타일' }; }
   if (state.seen === null) { state.seen = gotNow; stashNew(gotNow); save(); }
   else {
     var fresh = gotNow.filter(function (id) { return state.seen.indexOf(id) < 0; });
@@ -12256,16 +12332,20 @@
           sub: x.mile ? '걸은 날 ' + x.mile.d + '일 선물' : x.need && x.need.films ? '별자리 완성 선물 · 누르면 그 달 필름' :
             x.need && Object.keys(x.need).length && !x.need.gift && AZ.met(x.need, prog) ? AZ.needText(x.need, prog) : '' };   // 12/22 왜 받았는지 한 줄(밤 산책 5번 · 사진 3장)   // 12/21 8일째 흐름 점검 — 프로젝터 카드만 설명 없이 이름만 떴다
       });
+      shows = shows.concat(styleNew.map(styleCard)); if (styleNew.length) stashed.length = 0;   // 끝 안내는 스타일 쪽 한 줄만
       var plain = new URLSearchParams(location.search);
       if (shows.length && window.WalsonGift && WalsonGift.reveal && !plain.has('tour') && !plain.has('first') && !plain.has('shop') && !plain.has('house') && !plain.has('play') && !plain.has('meme')) {
         enterReveal = function (next) {   // 12/16 들어올 때 차례(enterDirect) — 귀가가 있으면 귀가 뒤에, 없으면 먼저
           veilReady.then(function () {
-            WalsonGift.reveal(shows, { title: mi ? '걸은 날 ' + mi.d + '일 이정표!' : '새로 생겼어요!', more: moreN, done: function () { if (expMsg) toast(expMsg); else if (stashed.length) toast('[✎ 꾸미기]에서 방에 놓아요'); expMsg = ''; if (next) next(); } });
+            WalsonGift.reveal(shows, { title: mi ? '걸은 날 ' + mi.d + '일 이정표!' : '새로 생겼어요!', more: moreN, done: function () { if (expMsg) toast(expMsg); else if (styleNew.length) toast(STYLE_HOW); else if (stashed.length) toast('[✎ 꾸미기]에서 방에 놓아요'); expMsg = ''; if (next) next(); } });
           });
         };
       } else toast(newMsg);
     }
   }
+  if (styleNew.length && !enterReveal && state.seen !== null && window.WalsonGift && WalsonGift.reveal) enterReveal = function (next) {   // 그날 소품이 없으면 스타일만
+    veilReady.then(function () { WalsonGift.reveal(styleNew.map(styleCard), { title: '새 스타일이 열렸어요!', done: function () { toast(expMsg || STYLE_HOW); expMsg = ''; if (next) next(); } }); });
+  };
   veilReady.then(shelfTidy);   // 12/22 예전 방의 빈 아래 선반·창에 걸린 소품 정리
   if (projNew) veilReady.then(projPlace);
   if (expMsg) veilReady.then(function () { setTimeout(function () { if (expMsg && !enterReveal && !document.querySelector('.wg-rv')) { toast(expMsg); expMsg = ''; } }, 2600); });   // 획득 연출이 떠 있으면 닫을 때(done)
@@ -12310,7 +12390,7 @@
   // 꾸미기 끝(방 화면으로 돌아갈 준비) — [다 했어요]·뒤로·전체 화면 끝. 자리(fit)는 부른 쪽에서
   function leaveEdit() {
     var stg = $('stage'), ep = $('editpanel');
-    editMode = false; setTimeout(dogFaces, 0); histStop(); zoom = 1; zc = null; CAM = null; stg.classList.remove('edit', 'bleed'); ep.classList.remove('bottom', 'rotp'); ep.style.transform = ''; ep.style.height = ''; $('fullback').classList.remove('sky');
+    styleSee(null); editMode = false; setTimeout(dogFaces, 0); histStop(); zoom = 1; zc = null; CAM = null; stg.classList.remove('edit', 'bleed'); ep.classList.remove('bottom', 'rotp'); ep.style.transform = ''; ep.style.height = ''; $('fullback').classList.remove('sky');
     if (history.state && history.state.azEdit) try { history.back(); } catch (er) { /* 그대로 */ } ep.hidden = true; if (moveSel) endMove(); hideCard();
     if (dogSel) { dogSel = null; canvas.classList.remove('aim'); $('tip').hidden = true; }
     var hb = $('he-bar'); if (hb && heHome) { heHome.p.insertBefore(hb, heHome.n); hb.classList.remove('in-ep', 'open'); }
@@ -13027,7 +13107,7 @@
     hold: miHold,
     say: function (t) { if (view === -1) sayFor(host, t, 2.4); }, redraw: function () { giftBtn(); giftWatch(); },
     calm: function () { return view === -1 && playOnly() && !document.hidden && !document.querySelector('.itemcard:not([hidden]), .azset:not([hidden]), .wg-rv, .wg-back, .tr-endbg'); }, boxEnd: function () { var f = boxEnd; boxEnd = null; if (f) f(); },
-    goMove: function () { epSub.item = 'item'; openEdit('item'); }, goWall: function () { epSub.skin = 'wall'; openEdit('skin'); }, goDog: function () { if (skCan()) { skOpen(); return; } epSub.dog = 'dog'; openEdit('dog'); }, goWalk: goWalk
+    goMove: function () { epSub.item = 'item'; openEdit('item'); }, goWall: function () { epSub.skin = STYLE_ON ? 'style' : 'wall'; openEdit('skin'); }, goDog: function () { if (skCan()) { skOpen(); return; } epSub.dog = 'dog'; openEdit('dog'); }, goWalk: goWalk
   });
   giftBtn();
   // ?place=소품 — 선물 카드 [아지트에 놓기]에서 오면 꾸미기를 열고 그 소품을 놓을 곳을 고르게(빼 둔 상태면 넣으면서)

@@ -15,7 +15,7 @@
   ];
   var TODO = [
     { id: 'move', t: '소품 3개 옮기기', go: '옮기기', gift: ['plant', 'hanging_plant', 'house_lavender', 'house_flowers'] },
-    { id: 'wall', t: '벽 색 바꾸기', go: '색 고르기', gift: ['mirror_wall', 'house_clock', 'house_calendar'] },
+    { id: 'wall', t: '벽 색 바꾸기', go: '고르기', gift: ['mirror_wall', 'house_clock', 'house_calendar'] },
     { id: 'dog', t: '사진으로 우리 개 그리기', go: '그리기', gift: ['photo', 'throne', 'house_vase'] },
     { id: 'visit', t: '모델하우스 구경하기', go: '구경하기', gift: ['donut_cushion', 'cozy_basket', 'house_shoes'] },
     { id: 'walk', t: '첫 산책 다녀오기', sub: '강아지 소파와 선물 상자가 와요' }

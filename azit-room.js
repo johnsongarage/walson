@@ -1102,6 +1102,7 @@
       curtain: CURTAINS.indexOf(s.curtain) > 0 ? s.curtain : '',
       curtainPat: CURTAIN_PATS.indexOf(s.curtainPat) > 0 ? s.curtainPat : '',
       vibe: cleanVibe(s.vibe),   // 방 분위기(12/12) — null이면 원래 색
+      look: cleanLook(s.look),   // 방 스타일(12/25)을 고르기 전 내 방
       sky: SKIES.indexOf(s.sky) > 0 ? s.sky : '',   // 창밖 풍경(11/29 가르시아 "방 꾸미기에서 고르기") — '' = 시간 따라(낮·노을·밤)
       lampOn: s.lampOn === true,   // 스탠드 조명 켬(11/24 — 톡 누르면 켜고 끔)
       neonOff: s.neonOff === true, neonWalkOff: s.neonWalkOff === true,
@@ -1122,6 +1123,7 @@
     if (st.cozyOff && Object.keys(st.cozyOff).length) o.cozyOff = st.cozyOff;
     if (st.sky) o.sky = st.sky;
     if (st.vibe) o.vibe = cleanVibe(st.vibe);
+    if (st.look) o.look = st.look;
     if (st.wall) o.wall = st.wall;
     if (st.floor) o.floor = st.floor;
     if (st.dye && Object.keys(st.dye).length) o.dye = st.dye;
@@ -1278,6 +1280,31 @@
   // 12/16 방 넓히기·마당(가르시아 "집 확장·베란다 확장 어떻게 개방" → "그렇게 하고"): 걸은 날로 열고, 넓히는 건 꾸미기 [스킨] [창·문]에서 내가 원할 때(되돌리기도).
   //   room = 뒤 벽 따라 4칸씩 넓힐 수 있는 횟수(내 방은 오른쪽으로만 — 12/16, 왼쪽 앞 끝은 마당 자리), garden = 방 앞 마당 깊이(칸). 관리자 모드는 다 열림
   var EXPAND = { room: [10], garden: [30, 35] };   // 12/16 가르시아 "지금 모델하우스만큼만" — 가장 넓은 마당 있는 멍하우스(오른쪽 +4칸·마당 2칸)까지
+  // 12/25 방 스타일(가르시아 "벽지나 타일 방의 스타일을 개조할수있게" → 처음 3개만, 나머지는 산책으로 "응" → "앱에 바로 넣기", 시안 room-style-sian.html):
+  //   누르면 벽·바닥·커튼·창(두 칸)·문이 한꺼번에. 창·문은 있던 자리 그대로 모양만. days = 여는 걸은 날(0 = 처음부터). 벽·바닥·커튼을 따로 고르는 칸은 늘 다 열림
+  //   값은 앱에 있는 벽 무늬·바닥·창·문·커튼만(새 그림 없음). 날을 바꾸면 rewards.html 이정표 줄도. 목록 그림 icons/room-style/<id>_room.webp(빈 방)
+  function styleOf(id, name, days, up, down, floor, curtain, win, door) {
+    function w(a) { return { h: a[0], t: a[1], pat: a[2], s: a[3] }; }
+    return { id: id, name: name, days: days, wall: cleanWall({ up: w(up), down: w(down) }), floor: cleanFloor({ m: floor[0], h: floor[1], t: floor[2] }), curtain: curtain, win: win, door: door };
+  }
+  var STYLES = [
+    styleOf('cabin', '나무 별장', 0, [42, .1, 'none', .3], [28, .55, 'board', .4], ['wood', 30, .4], 'none', 'grid', 'door_panel'),
+    styleOf('check', '분홍 체크', 0, [345, .14, 'stripe', .35], [345, .2, 'check', .35], ['tile', 345, .1], 'pink', 'dome', 'door_pane'),
+    styleOf('nordic', '하얀 북유럽', 0, [40, .04, 'none', .08], [40, .1, 'shiplap', .08], ['wood', 36, .1], 'none', 'duo', 'door_pane'),
+    styleOf('mint', '민트 주방', 5, [150, .14, 'none', .2], [45, .05, 'wainscot', .15], ['tile', 150, .14], 'mint', 'dome', 'door_arch'),
+    styleOf('brick', '벽돌 공방', 13, [14, .45, 'brick', .38], [14, .45, 'brick', .38], ['wood', 24, .62], 'none', 'wood', 'door'),
+    styleOf('beach', '바닷가 집', 17, [205, .16, 'none', .35], [205, .05, 'shiplap', .15], ['wood', 38, .14], 'sky', 'dome', 'door_panel'),
+    styleOf('forest', '숲속 오두막', 23, [95, .42, 'none', .22], [95, .55, 'wainscot', .24], ['wood', 28, .5], 'none', 'wood', 'door'),
+    styleOf('navy', '밤바다 서재', 28, [215, .62, 'none', .28], [215, .72, 'flute', .3], ['wood', 26, .55], 'navy', 'wood', 'door_arch')
+  ];
+  function styleOpen(s, p) { return adminOn() || !s.days || ((p || progress()).days || 0) >= s.days; }
+  // 스타일을 고르기 전 내 방(되돌아가는 [원래 방]) — { wall, floor, curtain, slot: { 'R:2,0': 창·문 종류 } }
+  function cleanLook(l) {
+    if (!l || typeof l !== 'object') return null;
+    var o = { wall: cleanWall(l.wall), floor: cleanFloor(l.floor), curtain: CURTAINS.indexOf(l.curtain) > 0 ? l.curtain : '', slot: {} }, sl = l.slot;
+    if (sl && typeof sl === 'object') Object.keys(sl).slice(0, 40).forEach(function (k) { if (/^[LR]:\d{1,2},\d{1,2}$/.test(k) && typeof sl[k] === 'string' && /^[a-z_]{2,12}$/.test(sl[k])) o.slot[k] = sl[k]; });
+    return o;
+  }
   function expandOpen(p) {
     if (adminOn()) return { room: 6, garden: 3 };
     var d = ((p || progress()) || {}).days || 0;
@@ -1489,7 +1516,7 @@
     SHOWROOMS: SHOWROOMS, sampleState: sampleState, copyRoom: copyRoom, undoCopy: undoCopy,
     guessDog: guessDog, dogFromBreed: dogFromBreed, myDog: myDog, starDog: starDog, starter: starter, sketchOf: sketchOf, MIX_FUR: MIX_FUR, mixDog: mixDog, BALLOON_COLORS: BALLOON_COLORS,
     VIBES: VIBES, cleanVibe: cleanVibe, loadState: loadState, saveState: saveState, unlockedItems: unlockedItems, hasItem: hasItem,
-    variantGroup: variantGroup, giftMode: giftMode, isGiftItem: isGiftItem, giftPending: giftPending, giftDeal: giftDeal, giftDraw: giftDraw, giftPick: giftPick, giftBox: giftBox, giftBonus: giftBonus, giftTreat: giftTreat, giftFxToday: giftFxToday, giftBoxesToday: giftBoxesToday, MILESTONES: MILESTONES, nextMile: nextMile, EXPAND: EXPAND, expandOpen: expandOpen, jarMonths: jarMonths, GIFT_BONUS: GIFT_BONUS, walkThemes: walkThemes, giftLeft: giftLeft, giveItem: giveItem, giftState: giftState, isLive: isLive, placedItems: placedItems, accOn: accOn,
+    variantGroup: variantGroup, giftMode: giftMode, isGiftItem: isGiftItem, giftPending: giftPending, giftDeal: giftDeal, giftDraw: giftDraw, giftPick: giftPick, giftBox: giftBox, giftBonus: giftBonus, giftTreat: giftTreat, giftFxToday: giftFxToday, giftBoxesToday: giftBoxesToday, MILESTONES: MILESTONES, nextMile: nextMile, EXPAND: EXPAND, expandOpen: expandOpen, STYLES: STYLES, styleOpen: styleOpen, jarMonths: jarMonths, GIFT_BONUS: GIFT_BONUS, walkThemes: walkThemes, giftLeft: giftLeft, giveItem: giveItem, giftState: giftState, isLive: isLive, placedItems: placedItems, accOn: accOn,
     snapshot: snapshot, mySnapshot: mySnapshot, parseRoom: parseRoom, todayKey: todayKey,
     linkEncode: linkEncode, linkRoom: linkRoom, addLinkRoom: addLinkRoom,   // 12/17 방 구경 링크
     // 12/11 가르시아 "도트를 카툰으로 대체하고 도트를 앱에서 제거" — 견종 그림은 모두 카툰 앉은 그림(icons/soft/dex). 예전 도트(icons/dot-dogs)는 안 받음.
