@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>집 구경 — 객실 카드</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 객실 카드 시안(12/25 가르시아 "여자들 호텔예약 감성을 활용하는건 어떤데" → "객실 카드 시안 만들기") — home-visit-sian.html의 목록을 호텔 예약 화면처럼.
+     방 그림 한 장(icons/room-card/<id>_room.webp — 진짜 아지트 화면)을 view [왼쪽, 위, 너비](그림 너비 500 기준)로 당겨 보임. 카드·상세 사진·내 카드 자리 고르기가 모두 같은 그림.
+     모두 예시 집. 눌러 본 것은 이 화면 안에서만 — 저장·전송 없음. */
+  :root { --bg: #fdfcfa; --edge: #e6dfd3; --ink: #2c2018; --soft: #6b5a46; --main: #f2b52f; --accent: #6e2f38; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body { min-height: 100dvh; background: var(--bg); color: var(--ink); font: 400 16px/1.5 Pretendard, -apple-system, 'Noto Sans KR', sans-serif; word-break: keep-all; }
+  .page { max-width: 560px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom)); }
+  h1, h2, p, ul { margin: 0; padding: 0; }
+  ul { list-style: none; }
+  h1 { font-size: 24px; font-weight: 700; line-height: 1.3; }
+  button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button:focus-visible, .shots:focus-visible, .frame:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .btn { min-height: 50px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--main); font-weight: 700; }
+  .btn.sub { background: none; border: 1px solid var(--edge); font-weight: 600; }
+  .text { min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font-weight: 600; }
+
+  .ph { position: relative; overflow: hidden; background: #efe9de; }
+  .ph img { position: absolute; max-width: none; height: auto; display: block; -webkit-user-drag: none; user-select: none; }
+
+  /* 목록 */
+  .homes { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 12px; margin-top: 16px; }
+  .homes li > button:first-child { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; border-radius: 6px; }
+  .homes .ph { aspect-ratio: 3 / 4; border-radius: 6px; }
+  .homes .ph img { transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
+  @media (hover: hover) { .homes button:hover .ph img { transform: scale(1.03); } }
+  @media (prefers-reduced-motion: reduce) { .homes .ph img { transition: none; } }
+  .stay { display: block; margin-top: 10px; font-size: 14px; line-height: 1.35; color: var(--soft); }
+  .rm { display: block; font-size: 20px; font-weight: 700; line-height: 1.3; letter-spacing: .01em; }
+  .mine .btn { width: 100%; min-height: 44px; margin-top: 8px; padding: 0 8px; }
+
+  /* 방 상세 */
+  .hero { position: relative; margin: calc(-14px - env(safe-area-inset-top)) -16px 0; }
+  .shots { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .shots::-webkit-scrollbar { display: none; }
+  .shots .ph { flex: 0 0 100%; aspect-ratio: 4 / 5; max-height: 66dvh; scroll-snap-align: center; }
+  .ic { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .92); }
+  .ic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .hero .ic { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; }
+  .hero #more { left: auto; right: 12px; }
+  .cnt { position: absolute; right: 14px; bottom: 14px; padding: 2px 10px; border-radius: 12px; background: rgba(44, 32, 24, .72); color: #fff; font-size: 14px; }
+  .info { padding: 18px 0 100px; }
+  .info .stay { margin: 0; font-size: 16px; }
+  .info h1 { font-size: 30px; letter-spacing: .01em; }
+  .info h2 { margin: 24px 0 4px; font-size: 17px; }
+  .has li { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; min-height: 68px; border-bottom: 1px solid var(--edge); }
+  .has img { width: 56px; height: 52px; object-fit: contain; }
+  .has b { font-weight: 600; }
+  .has span { font-size: 14px; color: var(--soft); }
+  .has .go { color: var(--accent); font-weight: 600; }
+  .foot { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--edge); }
+  .foot .btn { display: block; width: 100%; max-width: 528px; margin: 0 auto; }
+
+  /* 놀러 간 모습 */
+  .bar { display: flex; align-items: center; gap: 4px; margin: 0 -8px 8px; }
+  .bar h1 { flex: 1; font-size: 20px; }
+  .bar .ic { background: none; }
+  #v-img { margin: 0 -16px; } #v-img .ph { aspect-ratio: 1 / .84; }
+  .ask { margin: 18px 0 10px; font-weight: 700; }
+  .says { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .says button { min-height: 50px; padding: 6px 10px; border: 1px solid var(--edge); border-radius: 10px; background: #fff; line-height: 1.3; }
+  .says button[aria-pressed="true"] { background: var(--main); border-color: var(--main); font-weight: 700; }
+  .left { min-height: 24px; margin: 14px 0; font-weight: 600; }
+  .full { width: 100%; }
+
+  /* 내 카드 만들기 */
+  .frame { width: min(72vw, 38dvh, 300px); aspect-ratio: 3 / 4; margin: 8px auto 0; border-radius: 6px; touch-action: none; cursor: grab; }
+  .frame:active { cursor: grabbing; }
+  .cap { width: min(72vw, 38dvh, 300px); margin: 0 auto; }
+  .zoom { display: flex; justify-content: center; gap: 8px; margin: 14px 0 22px; }
+  .zoom .btn { min-height: 44px; }
+  .names { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 22px; }
+  .names button { min-height: 44px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 10px; background: #fff; font-weight: 600; }
+  .names button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .lab { font-weight: 700; }
+  .see { margin-bottom: 14px; color: var(--soft); font-size: 15px; }
+
+  dialog { width: min(100%, 560px); max-width: none; margin: auto auto 0; padding: 22px 18px calc(18px + env(safe-area-inset-bottom)); border: 0; border-radius: 18px 18px 0 0; background: #fff; color: var(--ink); }
+  dialog::backdrop { background: rgba(44, 32, 24, .45); }
+  dialog h2 { font-size: 20px; }
+  .menu { display: grid; gap: 8px; margin-top: 14px; }
+  #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 12px 16px; border-radius: 10px; background: var(--ink); color: #fff; font-weight: 600; }
+</style>
+</head>
+<body>
+<main class="page" id="p-list"><h1 tabindex="-1">집 구경</h1><ul class="homes" id="homes"></ul></main>
+
+<main class="page" id="p-room" hidden>
+  <div class="hero">
+    <div class="shots" id="shots" tabindex="0" role="group" aria-label="방 사진"></div>
+    <button type="button" class="ic" data-home aria-label="집 목록으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button type="button" class="ic" id="more" aria-label="숨기기·신고"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg></button>
+    <span class="cnt" id="cnt"></span>
+  </div>
+  <div class="info">
+    <span class="stay" id="r-stay"></span><h1 id="r-name" tabindex="-1"></h1>
+    <h2>이 방에 있는 것</h2><ul class="has" id="has"></ul>
+  </div>
+  <div class="foot"><button type="button" class="btn" id="visit"></button></div>
+</main>
+
+<main class="page" id="p-visit" hidden>
+  <div class="bar"><button type="button" class="ic" id="v-back" aria-label="방 사진으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="v-name" tabindex="-1"></h1></div>
+  <div id="v-img"></div>
+  <p class="ask" id="v-ask"></p><div class="says" id="says"></div><p class="left" id="v-left" role="status"></p>
+  <button type="button" class="btn sub full" id="next">다음 방 보기</button>
+</main>
+
+<main class="page" id="p-make" hidden>
+  <div class="bar"><button type="button" class="ic" data-home aria-label="집 목록으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 tabindex="-1">내 방 카드</h1></div>
+  <div class="ph frame" id="frame" tabindex="0" role="group" aria-label="카드 사진 자리. 끌거나 화살표 키로 옮겨요"></div>
+  <div class="cap"><span class="stay">콩이네 스테이</span><span class="rm" id="m-name"></span></div>
+  <div class="zoom"><button type="button" class="btn sub" id="z-in">가까이</button><button type="button" class="btn sub" id="z-out">멀리</button></div>
+  <p class="lab" id="n-lab">방 이름</p><div class="names" id="names" role="group" aria-labelledby="n-lab"></div>
+  <p class="see">강아지 이름과 방만 보여요. 위치, 산책 기록, 사진은 안 보여요.</p>
+  <button type="button" class="btn full" id="m-ok"></button>
+  <button type="button" class="text full" id="m-off">그만 공개하기</button>
+</main>
+
+<dialog id="more-d" aria-labelledby="more-h"><h2 id="more-h"></h2>
+  <div class="menu"><button type="button" class="btn sub" id="hide">이 방 숨기기</button><button type="button" class="btn sub" id="report">이름이나 방이 불쾌해요 (신고)</button><button type="button" class="text" data-x>닫기</button></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var RATIO = 1685 / 2200 * 500, DAYS = 21;   // 그림 높이(너비 500일 때) · 예시 내 걸은 날
+  // 소품: [그림, 이름, 받는 걸은 날] — azit-room.js MILESTONES 그대로
+  var IT = {
+    bed: ['new/hotel_bed', '호텔 침대', 29], lamp: ['new/hotel_lamp', '버섯 램프', 22], pend: ['new/hotel_pendant', '천장 조명', 26], bol: ['new/hotel_bolster', '파란 줄무늬 베개', 27],
+    bolb: ['new/hotel_bolster_brown', '갈색 줄무늬 베개', 27], art: ['new/hotel_art', '파란 발바닥 그림', 27], artb: ['new/hotel_art_black', '먹 발바닥 그림', 27],
+    sofa: ['new/house_sofa', '소파', 3], tea: ['new/house_coffee_table', '거실 테이블', 3], fire: ['new/cozy_fireplace', '벽난로', 14], tent: ['new/cozy_tent', '담요 텐트', 45],
+    plant: ['new/house_plant', '큰 화분', 4], rug: ['new/house_rug', '러그', 21], fridge: ['new/house_fridge', '냉장고', 12], table: ['new/house_table', '식탁', 7]
+  };
+  // a = 카드 사진, b = 가까이 [왼쪽, 위, 너비]
+  var ROOMS = [
+    { id: 'ddang', n: '땅콩', r: 'SINGLE', no: 1, a: [112, 44, 172], b: [160, 118, 122], it: ['bed', 'lamp', 'art', 'bol'] },
+    { id: 'gureum', n: '구름', r: 'BLUE', no: 2, a: [104, 42, 178], b: [92, 60, 122], it: ['bed', 'pend', 'lamp', 'artb'] },
+    { id: 'bam', n: '밤이', r: 'FOREST', no: 7, a: [160, 82, 182], b: [172, 168, 122], it: ['tent', 'fire'] },
+    { id: 'choco', n: '초코', r: 'PINK', no: 4, a: [246, 46, 164], b: [262, 120, 122], it: ['sofa', 'tea', 'plant'] },
+    { id: 'bori', n: '보리', r: 'GREY', no: 3, a: [104, 42, 178], b: [160, 118, 122], it: ['bed', 'pend', 'lamp', 'bolb'] },
+    { id: 'hodu', n: '호두', r: 'SKY', no: 5, a: [200, 92, 164], b: [212, 150, 122], it: ['rug', 'plant'] },
+    { id: 'gamja', n: '감자', r: 'NIGHT', no: 6, dark: 1, a: [104, 42, 178], b: [92, 80, 122], it: ['bed', 'pend', 'lamp', 'art'] },
+    { id: 'mandu', n: '만두', r: 'MINT', no: 8, a: [136, 88, 170], b: [142, 176, 122], it: ['fridge', 'table', 'plant'] }
+  ];
+  var MINE = { id: 'kong', n: '콩이', r: 'HOME', no: 9, a: [232, 58, 170], me: 1 };
+  var NAMES = ['HOME', 'SINGLE', 'WHITE', 'SOFA', 'SUNDAY', 'LAZY'];
+  // 한마디는 앱에 있는 말 그대로(dex-card.js MSGS) — 자유 글 없음
+  var SAYS = ['킁킁! 반가웠어', '코 인사 고마워', '꼬리 흔든 거 봤지?', '다음에 또 놀자'];
+  var open = false, cur = null, said = {}, gone = {}, scroll = 0, tt = 0, ed = null;
+
+  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  function no(h) { return h.r + ' ' + (h.no < 10 ? '0' : '') + h.no; }
+  function stay(h) { return h.n + '네 스테이'; }
+  function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(function () { $('toast').hidden = true; }, 2400); }
+  function shown() { return ROOMS.filter(function (h) { return !gone[h.id]; }); }
+  function page(p) { ['list', 'room', 'visit', 'make'].forEach(function (k) { $('p-' + k).hidden = k !== p; }); if (p !== 'list') scrollTo(0, 0); var h = $('p-' + p).querySelector('h1'); h.focus({ preventScroll: true }); }
+
+  // 그림을 view만큼 당겨 놓기(%라서 칸 크기가 바뀌어도 그대로)
+  function put(im, v, hOverW) {
+    im.style.width = 50000 / v[2] + '%'; im.style.left = -v[0] / v[2] * 100 + '%'; im.style.top = -v[1] / (v[2] * hOverW) * 100 + '%';
+    im.style.transformOrigin = (v[0] + v[2] / 2) / 5 + '% ' + (v[1] + v[2] * hOverW / 2) / RATIO * 100 + '%';
+  }
+  function photo(h, v, hw, alt, k) { var d = el('div', 'ph'), im = el('img'); if (h.dark) d.style.background = '#482d27'; im.src = 'icons/room-card/' + h.id + '_' + (k || 'room') + '.webp?v=1'; im.alt = alt || ''; im.draggable = false; put(im, v, hw); d.appendChild(im); return d; }
+
+  function card(h) {
+    var li = el('li', h.me ? 'mine' : ''), b = el('button'); b.type = 'button';
+    b.appendChild(photo(h, h.a, 4 / 3, '', 'list')); b.appendChild(el('span', 'stay', stay(h))); b.appendChild(el('span', 'rm', h.me && !open ? '나만 보는 방' : no(h)));
+    b.addEventListener('click', function () { scroll = scrollY; h.me ? make() : room(h); });
+    li.appendChild(b);
+    if (h.me && !open) { var m = el('button', 'btn', '카드 만들기'); m.type = 'button'; m.addEventListener('click', function () { scroll = scrollY; make(); }); li.appendChild(m); }
+    return li;
+  }
+  function list() { var u = $('homes'); u.textContent = ''; u.appendChild(card(MINE)); shown().forEach(function (h) { u.appendChild(card(h)); }); }
+  function home() { list(); page('list'); scrollTo(0, scroll); }
+
+  function room(h) {
+    cur = h; var s = $('shots'); s.textContent = '';
+    page('room');
+    var hw = s.clientHeight / s.clientWidth || 1.25; s.textContent = '';
+    [h.a, h.b, null].forEach(function (v, i) { var d = photo(h, [0, 0, 500], 1.25, stay(h) + ' 사진 ' + (i + 1)); d.view = v; s.appendChild(d); });
+    fit(); s.scrollLeft = 0; count();
+    $('r-stay').textContent = stay(h); $('r-name').textContent = no(h); $('visit').textContent = h.n + '네 놀러 가기';
+    var u = $('has'); u.textContent = '';
+    h.it.map(function (k) { return IT[k]; }).sort(function (a, b) { return b[2] - a[2]; }).forEach(function (t) {
+      var li = el('li'), im = el('img'); im.src = 'icons/soft/' + t[0] + '.webp'; im.alt = '';
+      li.appendChild(im); li.appendChild(el('b', '', t[1])); li.appendChild(t[2] <= DAYS ? el('span', '', '나도 있어요') : el('span', 'go', (t[2] - DAYS) + '일 더 걸으면 받아요')); u.appendChild(li);
+    });
+  }
+  // 칸 모양이 화면마다 달라서 보는 자리 가운데를 맞춤. 셋째는 방 전체
+  function fit() {
+    Array.prototype.forEach.call($('shots').children, function (d) {
+      var hw = d.clientHeight / d.clientWidth, v = d.view, r;
+      if (!v) { var w = Math.max(470, RATIO / hw); r = [250 - w / 2, RATIO / 2 - w * hw / 2, w]; }
+      else { var h0 = v[2] * 4 / 3, w2 = Math.min(v[2] * 1.08, h0 / hw); r = [v[0] + v[2] / 2 - w2 / 2, v[1] + h0 / 2 - w2 * hw / 2, w2]; }
+      put(d.firstChild, r, hw);
+    });
+  }
+  function count() { var s = $('shots'); $('cnt').textContent = (Math.round(s.scrollLeft / s.clientWidth) + 1) + ' / ' + s.children.length; }
+
+  function visit() {
+    page('visit'); $('v-name').textContent = no(cur); $('v-img').textContent = ''; $('v-img').appendChild(photo(cur, [100, 64, 300], .84, stay(cur) + '에 우리 개가 놀러 간 모습', 'visit'));
+    $('v-ask').textContent = cur.n + '에게 한마디';
+    var box = $('says'); box.textContent = ''; $('next').hidden = shown().length < 2;
+    SAYS.forEach(function (t, i) { var b = el('button', '', t); b.type = 'button'; b.addEventListener('click', function () { said[cur.id] = i; mark(); }); box.appendChild(b); });
+    mark();
+  }
+  function mark() {
+    Array.prototype.forEach.call($('says').children, function (c, k) { c.setAttribute('aria-pressed', String(said[cur.id] === k)); });
+    $('v-left').textContent = said[cur.id] == null ? '' : cur.n + '네 방명록에 남겼어요';
+  }
+
+  // 내 방 카드 — 끌어서 자리, 가까이·멀리, 이름 고르기
+  function make() {
+    ed = { a: MINE.a.slice(), r: MINE.r }; page('make');
+    var f = $('frame'); f.textContent = ''; f.appendChild(photo(MINE, ed.a, 4 / 3, '내 방').firstChild);
+    var box = $('names'); box.textContent = '';
+    NAMES.forEach(function (t) { var b = el('button', '', t); b.type = 'button'; b.addEventListener('click', function () { ed.r = t; draw(); }); box.appendChild(b); });
+    $('m-ok').textContent = open ? '이대로 바꾸기' : '이 카드로 공개하기'; $('m-off').hidden = !open; draw();
+  }
+  function draw() {
+    var a = ed.a; a[2] = Math.max(110, Math.min(250, a[2]));
+    a[0] = Math.max(30, Math.min(470 - a[2], a[0])); a[1] = Math.max(0, Math.min(RATIO - a[2] * 4 / 3, a[1]));
+    put($('frame').firstChild, a, 4 / 3); $('m-name').textContent = no({ r: ed.r, no: MINE.no });
+    $('z-in').disabled = a[2] <= 110; $('z-out').disabled = a[2] >= 250;
+    Array.prototype.forEach.call($('names').children, function (b) { b.setAttribute('aria-pressed', String(b.textContent === ed.r)); });
+  }
+  function zoom(k) { var a = ed.a, w = Math.max(110, Math.min(250, a[2] * k)), d = a[2] - w; a[0] += d / 2; a[1] += d * 2 / 3; a[2] = w; draw(); }
+  (function () {
+    var f = $('frame'), pts = {}, dist = 0;
+    function two() { var k = Object.keys(pts); return k.length < 2 ? 0 : Math.hypot(pts[k[0]].x - pts[k[1]].x, pts[k[0]].y - pts[k[1]].y); }
+    f.addEventListener('pointerdown', function (e) { f.setPointerCapture(e.pointerId); pts[e.pointerId] = { x: e.clientX, y: e.clientY }; dist = two(); });
+    f.addEventListener('pointermove', function (e) {
+      var o = pts[e.pointerId]; if (!o) return; var n = Object.keys(pts).length, u = ed.a[2] / f.clientWidth;
+      ed.a[0] -= (e.clientX - o.x) * u / n; ed.a[1] -= (e.clientY - o.y) * u / n; o.x = e.clientX; o.y = e.clientY;
+      if (n > 1) { var d = two(); if (dist && d) zoom(dist / d); dist = d; } draw();
+    });
+    ['pointerup', 'pointercancel'].forEach(function (t) { f.addEventListener(t, function (e) { delete pts[e.pointerId]; dist = two(); }); });
+    f.addEventListener('keydown', function (e) { var k = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[e.key]; if (!k) return; e.preventDefault(); ed.a[0] += k[0]; ed.a[1] += k[1]; draw(); });
+  })();
+
+  $('z-in').addEventListener('click', function () { zoom(.86); }); $('z-out').addEventListener('click', function () { zoom(1 / .86); });
+  $('m-ok').addEventListener('click', function () { var was = open; MINE.a = ed.a.slice(); MINE.r = ed.r; open = true; scroll = 0; home(); toast(was ? '카드를 바꿨어요' : '우리 집을 공개했어요'); });
+  $('m-off').addEventListener('click', function () { open = false; home(); toast('이제 나만 봐요'); });
+  $('shots').addEventListener('scroll', count, { passive: true });
+  addEventListener('resize', function () { if (!$('p-room').hidden) { fit(); count(); } });
+  $('shots').addEventListener('keydown', function (e) { var d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); this.scrollBy({ left: d * this.clientWidth }); } });
+  $('visit').addEventListener('click', visit); $('v-back').addEventListener('click', function () { room(cur); });
+  $('next').addEventListener('click', function () { var a = shown(); room(a[(a.indexOf(cur) + 1) % a.length]); });
+  document.querySelectorAll('[data-home]').forEach(function (b) { b.addEventListener('click', home); });
+  $('more').addEventListener('click', function () { $('more-h').textContent = stay(cur); $('more-d').showModal(); });
+  function drop(t) { gone[cur.id] = true; $('more-d').close(); scroll = 0; home(); toast(t); }
+  $('hide').addEventListener('click', function () { drop('숨겼어요'); });
+  $('report').addEventListener('click', function () { drop('신고했어요. 이 방은 이제 안 보여요'); });
+  document.querySelector('[data-x]').addEventListener('click', function () { $('more-d').close(); });
+  $('more-d').addEventListener('click', function (e) { if (e.target === this) this.close(); });
+  list();
+})();
+</script>
+</body>
+</html>
