@@ -1,6 +1,7 @@
 # 소프트 카툰 판(초록 바탕 3×3) → 컷마다 투명 바탕 webp (도트로 줄이지 않음 — 매끈한 그림 그대로)
 # 12/06 가르시아 "소프트카툰 전환테스트" — 시안 softcartoon-sian.html
-# 쓰는 법: python3 _dev/softcartoon-cut.py [견종 …]  (SHEETS에 한 줄 더하면 그 판도, 견종을 주면 그 견종만)
+# 쓰는 법: python3 _dev/softcartoon-cut.py [견종 … | 견종/칸 …]  (SHEETS에 한 줄 더하면 그 판도, 견종을 주면 그 견종만, minpin/sleep처럼 주면 그 칸만)
+#   다시 자른 그림은 _dev/soft-defringe.py(둘레 테) → _dev/starter-sketch.py(스케치 강아지)도 돌리고 azit-room.js DEX_V를 올린다
 import os, sys, json
 import numpy as np
 from PIL import Image
@@ -45,6 +46,13 @@ SHEETS = [('bordercollie', '3x3', 'bordercollie_3x3.webp'),   # 12/11 보더콜�
 
 
 FLIP = {('yorkie', 'poop')}   # 12/10 요크셔 응가 칸이 왼쪽을 봄
+MARGIN = 0.07   # 옆 칸으로 넓혀 자르는 만큼(칸 폭의 비율)
+WIDE = {('minpin', 'sleep'): 0.12}   # 12/25 더 넓게 자를 칸 — 미니핀 자는 컷은 오른쪽 귀 끝이 칸 밖으로 62점 나가 있어 7%(46점)로는 귀가 잘렸다
+
+
+PICK = sys.argv[1:]
+def picked(dog, name=None):   # 이름을 안 주면 모두 · 견종 = 그 견종 모든 칸 · 견종/칸 = 그 칸만
+    return not PICK or dog in PICK or any(p == dog + '/' + name if name else p.startswith(dog + '/') for p in PICK)
 
 
 def ground(out):
@@ -111,18 +119,19 @@ def unmark(rgb):
 
 info = {}
 for dog, kind, fn in SHEETS:
-    if len(sys.argv) > 1 and dog not in sys.argv[1:]: continue   # 견종 이름을 주면 그 견종만
+    if not picked(dog): continue
     rgb = np.asarray(Image.open(os.path.join(ROOT, 'sian-ref', 'softcartoon', fn)).convert('RGB'))
     old = (dog, kind) == ('bordercollie', '3x3')
     if not old: rgb = unmark(rgb)   # 예전 판은 이미 앱에 들어간 그대로 둠
     H, W = rgb.shape[:2]
     out = os.path.join(ROOT, 'icons', 'soft', dog, kind); os.makedirs(out, exist_ok=True)
     for i, name in enumerate(NAMES[kind]):
+        if not picked(dog, name): continue
         r, c = divmod(i, 3)
         if old:
             cell = rgb[r * H // 3 + 2:(r + 1) * H // 3 - 2, c * W // 3 + 2:(c + 1) * W // 3 - 2]
         else:   # 12/09 칸 경계를 넘어 그려 온 꼬리·머리(말티즈 배·잠)가 잘리지 않게 옆 칸으로 7% 넓혀 자름 — 옆 칸 부스러기는 key()가 가장 큰 덩어리만 남겨 뺌
-            m = int(W / 3 * 0.07)
+            m = int(W / 3 * WIDE.get((dog, name), MARGIN))
             y0, y1 = max(0, r * H // 3 - m), min(H, (r + 1) * H // 3 + m)
             x0, x1 = max(0, c * W // 3 - m), min(W, (c + 1) * W // 3 + m)
             cell = rgb[y0:y1, x0:x1]
@@ -134,6 +143,6 @@ for dog, kind, fn in SHEETS:
 STAND_FROM_COPTER = {'shiba'}
 import shutil
 for dog in STAND_FROM_COPTER:
-    if len(sys.argv) > 1 and dog not in sys.argv[1:]: continue
+    if not picked(dog, 'stand'): continue
     shutil.copy(os.path.join(ROOT, 'icons', 'soft', dog, 'copter', 'wag.webp'), os.path.join(ROOT, 'icons', 'soft', dog, 'pose9', 'stand.webp'))
 print(json.dumps(info))
