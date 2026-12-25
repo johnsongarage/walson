@@ -38,9 +38,11 @@ window.WalsonCopterTail = (function () {
     var pt = function (r, s) { return [r[0] - r[2][1] * hw * s, r[1] + r[2][0] * hw * s]; };
     for (i = 0; i < rows.length - 1; i++) {
       var A = rows[i], B = rows[i + 1], al = pt(A, -1), ar = pt(A, 1), bl = pt(B, -1), br = pt(B, 1);
-      // 이음매 실금이 안 보이게 앞뒤 조각이 조금씩 겹치고, 첫 세모는 네모 전체를 칠한 뒤 둘째 세모를 덮는다
+      // 이음매 실금이 안 보이게 앞뒤 조각이 조금씩 겹친다
       var e = Math.min(0.8, 0.22 * Math.hypot(bl[0] + br[0] - al[0] - ar[0], bl[1] + br[1] - al[1] - ar[1]) / 2), ta = A[2], tb = B[2], al2 = [al[0] - ta[0] * e, al[1] - ta[1] * e], ar2 = [ar[0] - ta[0] * e, ar[1] - ta[1] * e], bl2 = [bl[0] + tb[0] * e, bl[1] + tb[1] * e], br2 = [br[0] + tb[0] * e, br[1] + tb[1] * e];
-      tri(g, im, al, ar, bl, 0, A[3], t.w, A[3], 0, B[3], [al2, ar2, br2, bl2]); tri(g, im, ar, br, bl, t.w, A[3], t.w, B[3], 0, B[3], [ar2, br2, bl2]);
+      // 한 조각은 한 번에 그린다(폭이 늘 같아 기울기 하나면 된다) — 세모 둘로 나누면 빗금 자리에서 둘레 선이 톱니나 실금으로 보인다
+      var nx = (ar[0] - al[0] + br[0] - bl[0]) / 4, ny = (ar[1] - al[1] + br[1] - bl[1]) / 4, nm = hw / (Math.hypot(nx, ny) || 1); nx *= nm; ny *= nm;
+      tri(g, im, [A[0] - nx, A[1] - ny], [A[0] + nx, A[1] + ny], [B[0] - nx, B[1] - ny], 0, A[3], t.w, A[3], 0, B[3], [al2, ar2, br2, bl2]);
     }
   }
   function tri(g, im, a, b, c, u0, v0, u1, v1, u2, v2, clip) {
@@ -72,6 +74,7 @@ window.WalsonCopterTail = (function () {
   var FACE = [[0.07, 'flail'], [0.38, 'fly2'], [0.8, 'fly1'], [1.01, 'fly2']];
   // ── 움직임 ── 살랑 → 빨라짐 → 웅크림 → 엉덩이부터 뜸 → 매달려 돎 → 꼬리가 느려짐 → 떨어짐 → 철퍼덕
   var SEG = [['wind', 1.15], ['crouch', 0.3], ['up', 0.75], ['fly', 3.8], ['slow', 0.6], ['fall', 0.3], ['land', 1.05]];
+  // 머리가 큰 캐릭터(사진으로 그린 우리 개)는 덜 숙이게 그 개 값(hang)을 따로 준다
   var HANG = 0.76;   // 하늘에서 몸이 매달린 각(뿌리에서 몸 가운데 쪽) — 컷마다 몸이 기운 각(tilt)을 빼고 돌려서 어느 표정이든 몸이 같은 자리에 온다
   function Dog(id, i, seg) { this.id = id; this.SEG = seg || SEG; this.was = null; this.seg = 'idle'; this.t = 0; this.k = 0; this.cut = 'wag'; this.q = { lean: -0.72, a: 0.5, th: i * 2, z: 0, lag: 0.7 }; this.v = 13; this.lift = 0; this.dx = 0; this.vx = 0; this.rot = 0; this.sy = 1; this.ry = null; this.dust = 9; this.clock = i; }
   Dog.prototype.start = function () { if (this.seg === 'idle') { this.seg = 'wind'; this.t = 0; this.k = 0; } };
@@ -85,13 +88,13 @@ window.WalsonCopterTail = (function () {
       if (this.seg === 'land' || this.seg === 'up') this.dust = 0;
       if (this.seg === 'land') this.sy = 0.7;
     }
-    var s = this.seg, t = this.t, i2 = this.SEG.map(function (x) { return x[0]; }).indexOf(s), e = i2 >= 0 ? t / this.SEG[i2][1] : 0, q = this.q;
+    var hang = T[this.id].hang || HANG, s = this.seg, t = this.t, i2 = this.SEG.map(function (x) { return x[0]; }).indexOf(s), e = i2 >= 0 ? t / this.SEG[i2][1] : 0, q = this.q;
     var g = { lean: -0.72, a: 0.5, z: 0, lag: 0.7, v: 13, rot: 0, sy: 1 }; this.cut = 'wag'; var air = s === 'up' || s === 'fly' || s === 'slow';
     if (s === 'wind') { g.a = 0.5 + 0.75 * e; g.z = ease((e - 0.25) / 0.6); g.lean = -0.72 + 0.5 * ease(e); g.v = 13 + 9 * e; g.rot = 0.02 * Math.sin(q.th) * e; }
     else if (s === 'crouch') { this.cut = 'crouch'; g.a = 1.45; g.z = 1; g.lean = -0.1; g.v = 23; g.sy = 0.86; }
-    else if (s === 'up' || s === 'fly') { this.cut = s === 'up' ? 'flail' : FACE.filter(function (f) { return e < f[0]; })[0][1]; g.a = 1.62; g.z = 1; g.lean = 0; g.v = 23; g.lag = 0.95; g.rot = HANG - this.vx * 0.22 + 0.01 * Math.sin(q.th - 1); }
-    else if (s === 'slow') { this.cut = 'flail'; g.a = 1.62 - 0.8 * e; g.z = 1; g.lean = 0; g.v = 23 - 17 * ease(e); g.rot = HANG - 0.06 + 0.015 * Math.sin(this.clock * 30); }
-    else if (s === 'fall') { this.cut = 'flail'; g.a = 0.25; g.z = 0.4; g.lean = 0; g.v = 5; g.rot = HANG - 0.1; }
+    else if (s === 'up' || s === 'fly') { this.cut = s === 'up' ? 'flail' : FACE.filter(function (f) { return e < f[0]; })[0][1]; g.a = 1.62; g.z = 1; g.lean = 0; g.v = 23; g.lag = 0.95; g.rot = hang - this.vx * 0.22 + 0.01 * Math.sin(q.th - 1); }
+    else if (s === 'slow') { this.cut = 'flail'; g.a = 1.62 - 0.8 * e; g.z = 1; g.lean = 0; g.v = 23 - 17 * ease(e); g.rot = hang - 0.06 + 0.015 * Math.sin(this.clock * 30); }
+    else if (s === 'fall') { this.cut = 'flail'; g.a = 0.25; g.z = 0.4; g.lean = 0; g.v = 5; g.rot = hang - 0.1; }
     else if (s === 'land') { this.cut = 'land'; g.a = 0.22 + 0.22 * e; g.lean = -0.62; g.v = 9; }
     var cs = T[this.id].cuts, off = cs[this.cut].tilt || 0, was = cs[this.was] && cs[this.was].tilt || 0;
     if (this.was && off !== was) this.rot += (s === 'land' ? 0.1 - this.rot : was - off + (s === 'up' ? 0.3 : 0));   // 그림이 바뀐 만큼 되돌려 몸은 그대로
@@ -148,7 +151,7 @@ window.WalsonCopterTail = (function () {
   function need(id) {   // 고른 견종 그림만 받는다
     if (IM[id]) return IM[id].ok;
     var m = IM[id] = {};
-    return (m.ok = Promise.all(CUTS.concat('tail').map(function (c) { return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { m[c] = im; ok(); }; im.onerror = no; im.src = DIR + id + '_' + c + '.webp?v=' + V; }); })).then(function () { m.soft = softTail(m.tail, T[id].tail.col); }, function (e) { delete IM[id]; throw e; }));
+    return (m.ok = Promise.all(CUTS.concat('tail').map(function (c) { return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { m[c] = im; ok(); }; im.onerror = no; im.src = (T[id].dir || DIR) + id + '_' + c + '.webp?v=' + V; }); })).then(function () { m.soft = softTail(m.tail, T[id].tail.col); }, function (e) { delete IM[id]; throw e; }));
   }
 
   return { has: function (id) { return Object.prototype.hasOwnProperty.call(T, id); }, load: need, img: function (id, cut) { return IM[id] && IM[id][cut]; }, info: T, Dog: Dog, SEG: SEG, ease: ease };
