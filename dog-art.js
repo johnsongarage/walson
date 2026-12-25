@@ -143,7 +143,12 @@
     var t = A && A.signedIn && A.signedIn() && A.token ? A.token().catch(function () { return ''; }) : Promise.resolve('');
     return t.then(function (token) { var o = {}; if (token) o.token = token; if (op) o.opKey = op; return o; });
   }
+  // 12/25 강아지를 못 찾은 사진(서버 why nodog)은 이 창에서 기억 — 같은 사진을 또 넣으면 보내지 않고 바로 알림(하루 3번 셈을 헛되이 쓰지 않게)
+  var NODOG = 'walson_art_nodog';
+  function nodogs() { try { var a = JSON.parse(sessionStorage.getItem(NODOG) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function nodogAdd(sig) { if (sig) try { sessionStorage.setItem(NODOG, JSON.stringify(nodogs().concat(sig).slice(-10))); } catch (e) { /* 다음엔 서버가 봄 */ } }
   function draw(o) {
+    if (!TRIAL && o.sig && !get('walson_queue_key') && nodogs().indexOf(o.sig) >= 0) return Promise.reject({ why: 'nodog', same: true });
     if (TRIAL) return TRIAL().then(loadImg).then(function (im) {
       try { return fromImage(im); } catch (e) { var c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); return { hi: hiOf(c), px: pxOf(c), at: Date.now() }; }   // 이미 잘린 그림이면 그대로
     }, function () { throw { why: 'slow' }; });
@@ -155,6 +160,7 @@
     })
       .then(function (j) {
         if (j && j.why === 'tries') set(TRY_KEY, String(j.max || TRIES));   // 서버가 다 썼다고 하면 이 휴대폰도 맞춤
+        if (j && j.why === 'nodog') nodogAdd(o.sig);
         if (!j || !j.ok) throw (j || {});
         if (j.max) srvTries = { max: j.max, used: Math.max(0, j.max - (j.left || 0)) };   // 서버가 센 수
         if (j.layout !== 'char') throw { why: 'old' };   // 옛 판은 캐릭터 대신 동작 그림을 보낸다
@@ -546,6 +552,9 @@
     if (w === 'closed') return '이 역할 옷은 아직 준비 중이에요.';
     if (w === 'dog') return '이 사진으로는 다 그렸어요. 다른 사진으로 해 보세요.';
     if (w === 'gemini') return '그림이 잘 안 됐어요. 다시 해 볼게요 — 실패한 건 세지 않아요.';
+    if (w === 'nodog') return e.same ? '아까 그 사진이에요. 우리 개가 크게 나온 다른 사진으로 골라 주세요.'
+      : '사진에서 강아지를 못 찾았어요. ' + (e.left === 0 ? '오늘은 여기까지예요. 내일 우리 개가 크게 나온 사진으로 다시 해 주세요.' : '우리 개가 크게 나온 사진으로 골라 주세요.') + ' 그리는 횟수는 그대로예요.';
+    if (w === 'misses') return '오늘은 여기까지예요. 내일 우리 개가 크게 나온 사진으로 다시 해 주세요. 그리는 횟수는 그대로예요.';
     if (w === 'noimage' || w === 'cut') return '그림에서 우리 개를 못 찾았어요. 강아지가 크게 나온 사진으로 해 보세요.';
     if (w === 'bad' || w === 'img') return '사진을 읽지 못했어요. 다른 사진으로 해 보세요.';
     if (w === 'old') return '아직 준비 중이에요. 조금 뒤에 다시 해 주세요.';
@@ -747,7 +756,7 @@
           st.cands = gotList(); st.busy = false;
           var i = st.cands.length - 1; st.cands.forEach(function (x, k) { if (x.at === c.at) i = k; });
           choose(i);
-        }, function (e) { st.full = e && (e.why === 'day' || e.why === 'month') ? e.why : ''; st.err = errText(e); st.busy = false; })
+        }, function (e) { st.full = e && (e.why === 'day' || e.why === 'month') ? e.why : ''; st.err = errText(e); if (e && /^(nodog|misses)$/.test(e.why)) st.photo.no = true; st.busy = false; })
         .then(function () { tick(); render(); if (opt.onBusy) opt.onBusy(false); });
     }
     function tick() {
@@ -778,7 +787,7 @@
       });
       head.textContent = st.cands.length ? '받은 그림' : '';
       tip.hidden = st.cands.length < 2;
-      again.hidden = !st.photo || st.busy || left <= 0 || (!st.photo.drawn && !st.err) || st.full;
+      again.hidden = !st.photo || st.photo.no || st.busy || left <= 0 || (!st.photo.drawn && !st.err) || st.full;
       again.disabled = st.busy;
       again.textContent = st.photo && st.photo.drawn ? '안 닮았어요 — 다시 그리기(' + left + '번 남음)' : '다시 해 보기';
       var m = st.paused ? errText({ why: 'paused' }) : st.err;
