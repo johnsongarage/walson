@@ -2824,6 +2824,7 @@
   }
   // ── 조각 방 그리기(KIT, 12/06) — room-kit-sian.html 그리기를 방 점 단위로. 한 칸 벡터 i = (2C, C)·j = (−2C, C), 벽 높이 KIT.hh ──
   var KITJ = { angle: 30, floorSide: [230, 194, 166], floorThick: 0.066, line: [152, 124, 111], wallL: { end: [238, 222, 207] }, wallR: { end: [236, 225, 214] } };
+  var KIT_BASE_V = '?v=4';   // 구운 벽·바닥(kit-bake)의 열쇠 — 벽·바닥 조각(wall_l·wall_r·floor)을 바꿀 때만 올리고 node _dev/kit-bake.js. 창·커튼만 바꿔 KIT_V를 올리면 그대로 둠
   var KOPJ = null, KOP = {}, KIM = {}, KIT_V = '?v=6';   // 12/25 창 넷 새 그림(_dev/window-v2-cut.py)·좁은 창 커튼(_dev/curtain-narrow-cut.py) · 12/10 열린 커튼 새 판(_dev/curtain-v2-cut.py) · 12/09 커튼 조각 흰 테 지움(_dev/kit-defringe.py)
   // 넣을 것: 유리 폭(칸)·유리 아래 높이(칸)·칸 수 / 문은 문틀 폭 — 시안 KIND 그대로
   var KIT_KIND = {
@@ -3249,6 +3250,7 @@
     }
     if (part === 'base') return;
     w = w || kitWalls(); kitSet(g, 1, 0, 0, 1, 0, 0);
+    kitCorner();
     // ④ 창·문 조각 + 커튼
     var mode = sky === 'night' ? 'night' : sky === 'sunset' ? 'sunset' : sky === 'rain' ? 'rain' : sky === 'snow' ? 'snow' : 'day';
     for (var sk = 0; sk < 2; sk++) for (var pk = 0; pk < w[sk ? 'R' : 'L'].length; pk++) { yield; (function (side, p) {
@@ -3264,15 +3266,30 @@
         }
       })(sk ? 'R' : 'L', w[sk ? 'R' : 'L'][pk]); }
     kitSet(g, 1, 0, 0, 1, 0, 0);
-    // ⑤ 벽 앞 끝 단면 + 뒤 모서리 선
-    var tw = 0.16;
-    function cap(b, sx, col) {
-      var e = { x: b.x + sx * 2 * KIT.C * tw, y: b.y - KIT.C * tw };
-      poly([up(b), b, e, up(e)]); g.fillStyle = rgb(col, 0.97); g.fill(); g.strokeStyle = rgb(KITJ.line); g.lineWidth = lw; g.stroke();
+    // ⑤ 벽 두께 — 윗면(두 벽이 뒤 모서리에서 만남)과 앞 끝 단면(바닥 두께까지 내려와 이음). 12/25 가르시아 "모서리 부분도 자연스럽게 마무리"
+    //   윗면은 방 그림을 키우지 않게 벽 맨 위 몰딩 자리 안쪽에 — 바깥 테는 원래 벽 꼭대기 선 자리, 그 위는 지움
+    var t2 = KIT.C * 0.16, s2 = 2 * t2 + 3;
+    function at(q, x, y) { return { x: q.x + x, y: q.y + y }; }
+    var iA = at(up(A), 0, s2), oA = at(up(A), 0, s2 - 2 * t2), iR = at(up(Bi), 0, s2), oR = at(iR, 2 * t2, -t2), iL = at(up(Bj), 0, s2), oL = at(iL, -2 * t2, -t2);
+    g.save(); g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000';
+    poly([oA, oR, { x: oR.x, y: -60 }, { x: oL.x, y: -60 }, oL]); g.fill(); g.restore();
+    var wup = L && L.wall ? wallRgb(L.wall.up) : L && L.theme && L.theme !== 'jelly' && ROOM[L.theme] ? hexRgb(ROOM[L.theme].paper) : null;   // 벽 두께도 벽 색으로
+    var topc = wup ? wup.map(function (v) { return v + (255 - v) * 0.45; }) : [252, 246, 238];
+    g.save(); g.lineJoin = g.lineCap = 'round'; g.strokeStyle = rgb(KITJ.line); g.lineWidth = lw;
+    function cap(b, i2, o2, col) { poly([i2, dn(b), at(dn(b), o2.x - i2.x, -t2), o2]); g.fillStyle = rgb(col, 0.97); g.fill(); g.stroke(); }
+    cap(Bj, iL, oL, wup || KITJ.wallL.end); cap(Bi, iR, oR, wup ? wup.map(function (v) { return v * 0.97; }) : KITJ.wallR.end);
+    poly([iA, iR, oR, oA, oL, iL]); g.fillStyle = rgb(topc); g.fill(); g.stroke();
+    g.restore();
+    function kitCorner() {   // 뒤 모서리 — 진한 줄 대신 양쪽 벽에 옅은 그늘 + 가는 선(창·커튼보다 먼저)
+      var sw = E * 0.42, ln = KITJ.line;
+      [[Bi, 1], [Bj, -1]].forEach(function (q) {
+        g.save(); poly([up(A), up(q[0]), q[0], A]); g.clip(); g.globalCompositeOperation = 'multiply';   // 짙은 벽에서도 그늘은 어둡게
+        var gr = g.createLinearGradient(A.x, 0, A.x + q[1] * sw, 0);
+        gr.addColorStop(0, 'rgba(' + ln.join(',') + ',.3)'); gr.addColorStop(0.45, 'rgba(' + ln.join(',') + ',.1)'); gr.addColorStop(1, 'rgba(' + ln.join(',') + ',0)');
+        g.fillStyle = gr; g.fillRect(A.x - sw, up(A).y - 4, sw * 2, hh + 8); g.restore();
+      });
+      g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.75; g.strokeStyle = rgb(ln); g.lineWidth = lw * 0.5; seg(up(A), A); g.restore();
     }
-    var wup = L && L.wall ? wallRgb(L.wall.up) : L && L.theme && L.theme !== 'jelly' && ROOM[L.theme] ? hexRgb(ROOM[L.theme].paper) : null;   // 벽 앞 끝 단면도 벽 색으로
-    cap(Bj, -1, wup || KITJ.wallL.end); cap(Bi, 1, wup ? wup.map(function (v) { return v * 0.97; }) : KITJ.wallR.end);
-    g.lineWidth = lw * 0.73; seg(up(A), A);
   }
   // 12/21 가르시아 "모델하우스 바탕 미리 굽기랑 쉬는 틈 나누기 진행해줘" — 방 바탕(벽·바닥)이 휴대폰에서 한 번에 1~2초 걸렸다:
   //   ① 모델하우스는 벽·바닥을 미리 구운 그림(icons/soft/kit/bake/<번호>.webp — node _dev/kit-bake.js, 목록 kit-bake-data.js)을 깔기만
@@ -3281,7 +3298,7 @@
   var BAKE = window.WALSON_KIT_BAKE || {}, BAKE_V = 1, BAKE_ON = !/[?&]bake=0/.test(location.search), bakeImg = {}, bakeP = {}, bakeSkip = false;
   var kitBusy = 0, kitJob = null, kitSliceOK = false, kitLast = null, kitReq = null;
   function kitLayKey() { return JSON.stringify([KIT.slot, KIT.ext, KIT.zones || [], KIT.garden | 0]) + (styleTry && view === -1 ? styleTry.id : ''); }
-  function kitBaseKey(L) { return kitLayKey() + '|' + kitLookKey(L) + (wallMasks.paw ? 'p' : '') + '|' + KIT_V + '|' + BAKE_V; }
+  function kitBaseKey(L) { return kitLayKey() + '|' + kitLookKey(L) + (wallMasks.paw ? 'p' : '') + '|' + KIT_BASE_V + '|' + BAKE_V; }
   function kitHash(t) { var h = 5381; for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) >>> 0; return h.toString(36); }
   function kitRun(it) { while (!it.next().done); }
   function kitPump() {
