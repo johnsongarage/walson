@@ -4986,6 +4986,7 @@
     if (on) { b.style.setProperty('--az-w', window.innerWidth + 'px'); b.style.setProperty('--az-h', window.innerHeight + 'px'); }
   }
   // 방·러그·벽 소품·가랜드·발자국·소품 그림자는 바뀔 때만 다시 그려 두고(staticLayer — 보는 칸만, 화면 픽셀), 바닥 소품·강아지는 앞뒤 순서대로 매번
+  var staticBase = false;   // 바탕 판에 벽·바닥까지 들어갔나(12/25)
   var staticDirty = true, staticLayer = null, staticNight = null, wallHits = [], sprites = [];
   var HOME_DOGS = { host: [46, 38], guest: [64, 34] };   // 나란히(가로로 40점쯤 떨어져)
   var host = { i: 46, j: 38, ti: 46, tj: 38, flip: false, frame: 0, phase: 0, rest: 4 }, guest = { i: 64, j: 34, ti: 64, tj: 34, flip: true, frame: 0, phase: 2.1, rest: 7 };
@@ -5147,7 +5148,7 @@
     var lk = roomLook(o), myWall = lk.wall, myFloor = lk.floor;   // 벽 색·바닥 — 내 방·모델하우스(집마다 12/10)·가게, 친구 방은 기본 벽지 그림
     kitSliceOK = canvas === LIVE_CANVAS;
     var rb = roomBitmap(myWall ? ROOM.jelly.img : (ROOM[o.theme] || ROOM.jelly).img, staticNight, myWall, lk.curtain, myFloor, o.me ? state.curtainPat : '');
-    kitSliceOK = false;
+    kitSliceOK = false; staticBase = !!rb;
     if (rb) g.drawImage(rb, Math.round(-OX * Z) + dotsDX, Math.round(-OY * Z) + dotsDY);
     toDots(g);
     if (o.me && staticNight === 'night') winStars(g);   // 창가 별자리(11/27) — 밤 창유리에 만난 날 별 + 이번 달 별
@@ -11899,9 +11900,11 @@
       }
     });
     hdDeadline = performance.now() + 24; hdLate = false;
-    var part = dirtyRect();
+    var hold = reviveT > 0, part = hold ? null : dirtyRect();
+    if (hold) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); ctx.rect(0, 0, 0, 0); ctx.clip(); }   // 화면엔 아무것도 안 바뀜 — 보관본만 다시 만들어짐
     if (part) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); part.forEach(function (r) { ctx.rect(r[0], r[1], r[2] - r[0], r[3] - r[1]); }); ctx.clip(); }
-    try { render(); } finally { hdDeadline = Infinity; if (part) ctx.restore(); dirtyNote(!!part); }
+    try { render(); } finally { hdDeadline = Infinity; if (part || hold) ctx.restore(); dirtyNote(!!part); }
+    if (hold) reviveCheck();
     if (hdLate) { staticDirty = true; setTimeout(kick, 16); }   // 12/11 못 다 그린 소품 원본은 다음 틀에(그동안은 점 그림)
     schedule();
   }
@@ -11965,8 +11968,28 @@
       else if (hdPics[n]) { c = document.createElement('canvas'); c.width = z[0]; c.height = z[1]; c.getContext('2d').drawImage(smallCopy(hdPics[n], z[0], z[1]), 0, 0, z[0], z[1]); }
       if (c) { c.__spr = n; picRaw[n] = c; pics[n] = scaledPic(n); }
     });
-    staticLayer = null; staticNight = null; staticDirty = true;
+    // 12/25 가르시아 "아직도 아지트에서 간헐적으로 화면 깜박임" — 아래 보관본이 빠져 있어 회수된 빈 그림을 그대로 썼고, 벽·바닥을 다시 만드는 동안(kitPump)
+    //   소품만 뜬 빈 방이 비쳤다 → 보관본을 다 버리고, 다 만들 때까지 화면은 돌아왔을 때 그림 그대로 둔다(step hold)
+    bmpLast = {}; kitLast = null; KSKY = {}; funMemo = {}; slotMemo = {}; if (shearMemo) shearMemo = new WeakMap(); if (dotMemo) dotMemo = new WeakMap();
+    staticLayer = null; staticNight = null; staticDirty = true; staticBase = false;
+    if (canvas === LIVE_CANVAS) {
+      reviveT = Date.now(); dirtyBoxes = [];
+      if (canvasBlank()) { var v = $('roomveil'); if (v && !veilUp()) { v.hidden = false; v.classList.remove('off'); reviveVeil = true; } }   // 보이던 그림까지 회수됐으면 빈 칸 대신 가림판
+    }
     if (typeof kick === 'function') kick();
+  }
+  var reviveT = 0, reviveVeil = false;
+  function canvasBlank() {   // 네 귀퉁이 안쪽과 가운데 — 하나라도 비었으면 회수된 것(가운데만 보면 개만 다시 그려진 틀을 놓침)
+    try {
+      var c = document.createElement('canvas'); c.width = 5; c.height = 1; var g = c.getContext('2d');
+      [[.03, .03], [.97, .03], [.5, .5], [.03, .97], [.97, .97]].forEach(function (p, i) { g.drawImage(canvas, Math.floor(canvas.width * p[0]), Math.floor(canvas.height * p[1]), 1, 1, i, 0, 1, 1); });
+      var d = g.getImageData(0, 0, 5, 1).data; return !(d[3] && d[7] && d[11] && d[15] && d[19]);
+    } catch (e) { return false; }
+  }
+  function reviveCheck() {   // 한 틀 만들어 봄 — 벽·바닥·소품이 다 됐으면(늦어도 5초) 다음 틀부터 화면에
+    if (Date.now() - reviveT < 5000 && (!staticBase || hdLate || kitBusy > 0)) { setTimeout(kick, 60); return; }
+    reviveT = 0; dirtyBoxes = []; staticDirty = true; setTimeout(kick, 0);
+    if (reviveVeil) { reviveVeil = false; requestAnimationFrame(function () { requestAnimationFrame(function () { var v = $('roomveil'); if (!v) return; v.classList.add('off'); setTimeout(function () { if (v.classList.contains('off')) v.hidden = true; }, 400); }); }); }
   }
   window.addEventListener('pageshow', function (e) { if (e.persisted) canvasRevive(); });
   canvas.addEventListener('contextrestored', canvasRevive);
