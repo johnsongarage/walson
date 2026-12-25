@@ -239,6 +239,7 @@
   /* 소품 고르기(12/1 가르시아 "소품에 이름을 보여주지 마 — 눈으로 알 수 있어, 소품 크기로 · 사각형 테두리 치지 말고 자연스럽게 늘어뜨려 놓고 고르게"):
      칸·이름 없이 그림만, 방에 놓였을 때 크기 그대로(방 한 점 = CSS 1픽셀 — stickerPic) 바닥에 늘어놓듯 아래 줄을 맞춰 놓는다. 이름은 누를 때 말해 주는 글(aria-label)·PC 마우스 글(title)에만 */
   .editpanel .ep-grid { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; padding: 4px 2px 6px; }
+  .editpanel .ep-grid[hidden] { display: none; }
   .editpanel .ep-grid.room-on { background: var(--accent-tint); border-radius: 16px; padding: 10px 10px 8px; }   /* 방에 있는 소품 — 칸 대신 바탕 한 장 */
   .stk { position: relative; isolation: isolate; display: inline-flex; align-items: flex-end; justify-content: center; min-width: 40px; min-height: 40px; margin: 0; padding: 4px 2px 6px;
     background: none; border: 0; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
@@ -264,6 +265,7 @@
   /* 방에 있는 것(12/1 한 판) — 바탕 한 장 + 오른쪽 위 ✓ */
   .stk.on { background: var(--accent-tint); border-radius: 12px; }
   .stk .ck { position: absolute; top: 0; right: 0; z-index: 1; width: 22px; height: 22px; border-radius: 50%; background: #1fa463; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px #fff, 0 2px 4px rgba(0, 0, 0, .35); }   /* 12/04 가르시아 "체크 동그라미 눈에 띄게 — 검정 갈색 조합 눈에 안 들어와" — 화면 색과 상관없이 초록 + 흰 테 */
+  #editpanel .stk .ck { background: #1fa463 !important; }   /* 화면 색과 상관없이 초록(12/04 결정) — 모노가 회갈색으로 덮던 것 */
   .stk .ck svg { width: 14px; height: 14px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   /* 넣고 뺄 때 판↔방 사이를 날아가는 그림(12/1 가르시아 "선택한 게 넣을 소품으로 가는 애니메이션") */
   .fly-ghost { position: fixed; z-index: 2001; left: 0; top: 0; pointer-events: none; filter: drop-shadow(0 4px 6px rgba(var(--shadow-rgb), .3)); }
@@ -1022,6 +1024,7 @@
   .stage { margin: 0; border: 0; border-radius: 20px; }
   .stage::before { display: none; }
   .stage.full { border-radius: 0; }
+  #stage.full.bleed { border: 0 !important; }   /* 모노의 1px 테가 남아 방이 화면보다 2px 넓었다 */
   .sheet { border-top: 0; background: var(--bg); }
   .sheet-grip { background: var(--bg); }
   .sheet-body { padding: 4px 2px 12px; }
@@ -1077,7 +1080,6 @@
   .wholebtn { position: absolute; left: 12px; top: 12px; z-index: 3; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px 0 12px;
     font: 600 15px/1 Pretendard, -apple-system, sans-serif; color: var(--ink); cursor: pointer; }
   .wholebtn svg { width: 18px; height: 18px; flex: none; }
-  .wholebtn.back { background: var(--ink); color: var(--panel); }
   .wholebtn[hidden], .stage.full .wholebtn, .stage.edit .wholebtn { display: none; }
   .dogring { position: absolute; z-index: 2; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; border: 2.5px solid var(--hl); pointer-events: none;
     animation: dogring 1.4s ease-out infinite; }
@@ -1089,9 +1091,9 @@
   /* 12/10 가르시아 "기어·선물 박스 UI가 어긋나 — 가운데·위아래 가운데·왼쪽 오른쪽 패딩": 머리·산책 한 줄 모두 방 안 버튼 줄(방 칸 안쪽 12px)에 맞춤 —
      제목·선물 그림 왼쪽 = [방 전체]·[멍카페] 왼쪽, 톱니 가운데 = ⋯ 가운데, [열기] 오른쪽 = [꾸미기] 오른쪽, 한 줄은 위아래 가운데 */
   .walkline { display: flex; align-items: center; gap: 12px; min-height: 56px; margin: 12px -2px 0; padding: 0 12px; box-sizing: border-box; }
-  .shell.is-mine .head { padding: 0 0 0 12px; }
-  .shell.is-mine .setbtn { margin-right: 2px; }   /* 12/10 가르시아 "기어 좌우·상하 패딩 맞추고 안 맞으면 크기 줄여" — 톱니 22px, 오른쪽 끝 = ⋯·[꾸미기] 오른쪽 끝(화면 끝에서 24 = 제목 왼쪽 24), 위·아래(화면 위·방 칸) 22씩 */
-  .shell.is-mine .setbtn svg { width: 22px; height: 22px; }
+  .shell .head { padding: 0 0 0 12px; }   /* 12/26 모델하우스·친구 방도 내 방과 같은 자리 — 오갈 때 제목이 10px 튀었다 */
+  .shell .setbtn { margin-right: 2px; }   /* 12/10 가르시아 "기어 좌우·상하 패딩 맞추고 안 맞으면 크기 줄여" — 톱니 22px, 오른쪽 끝 = ⋯·[꾸미기] 오른쪽 끝(화면 끝에서 24 = 제목 왼쪽 24), 위·아래(화면 위·방 칸) 22씩 */
+  .shell .setbtn svg { width: 22px; height: 22px; }
   .walkline[hidden] { display: none; }
   /* 12/10 둘째(가르시아 "이게 안 고쳐져") — 한 줄 판(74px)에 한 줄(56px)+여백이 6px 넘쳐 PC에 스크롤 막대가 떴다: 여백 없이 위아래 가운데 */
   .shell.is-mine .sheet-body { overflow: hidden; padding: 0 2px; justify-content: center; }
@@ -9731,8 +9733,19 @@
     b.classList.toggle('back', w);
     b.innerHTML = w
       ? '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="12" cy="16" rx="5" ry="4"/><circle cx="6" cy="10" r="2"/><circle cx="10" cy="6.5" r="2"/><circle cx="14" cy="6.5" r="2"/><circle cx="18" cy="10" r="2"/></svg>우리 개'
-      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>방 전체';
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20.5 20.5M7.5 10.5h6"/></svg>방 전체';
     b.setAttribute('aria-label', w ? '우리 개 쪽으로 당겨 보기' : '방 전체 보기');
+  }
+  // 새 소품을 보여 주려고 앱이 방 전체로 줄인 때만 3초쯤 뒤 다시 우리 개 쪽으로(12/26 — 그대로 멈춰 우리 개가 작게 남았다). 사람이 [방 전체]를 누르거나 손대면 그대로
+  var rvAutoT = 0, rvAuto = false;
+  function rvShowAll() {
+    if (!rvOn() || (RV !== 'dog' && !rvAuto)) return;
+    clearTimeout(rvAutoT); rvAuto = true;
+    if (RV === 'dog') { RV = 'whole'; rvGlide = false; if (window.WalsonHand) WalsonHand.hide(); rvSync(true); }   // 손가락 안내는 옛 자리를 가리키게 되니 치움
+  }
+  function rvShowEnd() {
+    if (!rvAuto) return;
+    clearTimeout(rvAutoT); rvAutoT = setTimeout(function () { if (!rvAuto) return; rvAuto = false; if (RV === 'whole') { RV = 'dog'; rvGlide = false; if (rvOn()) rvSync(true); } }, FLASH_MS);
   }
   function rvRing() {   // 방 전체로 줄였을 때 우리 개 자리 — 2.8초
     var r = $('dogring'); if (!r) return;
@@ -9756,7 +9769,7 @@
   $('lightbtn').addEventListener('click', function (e) { e.stopPropagation(); devTouch = 0; toggleRoomLight(); });
   $('wholebtn').addEventListener('click', function (e) {
     e.stopPropagation();
-    RV = RV === 'whole' ? 'dog' : 'whole'; rvGlide = false;
+    rvAuto = false; RV = RV === 'whole' ? 'dog' : 'whole'; rvGlide = false;
     rvSync(true);
     if (RV === 'whole') rvRing(); else $('dogring').hidden = true;
   });
@@ -10499,14 +10512,20 @@
     if (d.mode === 'hop') { d.mode = null; d.hop = null; }
     d.ti = d.i; d.tj = d.j; d.fast = false;
     kids.forEach(function (k) { stopAct(k); k.ti = k.i; k.tj = k.j; k.fast = false; });   // 같이 사는 아이도 서서 구경
-    standBy = { snap: JSON.stringify(state), last: nowSec(), timer: 0 };
+    standBy = { snap: JSON.stringify(state), look: roomLook(), last: nowSec(), timer: 0 };
     sayFor(d, pick(STAND_SAY.hi), 2.4);
     standIdle(); kick();
   }
+  function roomLook() {   // 방이 바뀌었는지 — 넣었다 도로 뺀 것은 같은 방(12/26 — 바뀐 게 없는데 '방 좋아졌다!' 하던 것)
+    var c = JSON.parse(JSON.stringify(state)); c.hidden = (c.hidden || []).slice().sort();
+    if (c.pos) { var o = {}; Object.keys(c.pos).sort().forEach(function (k) { if (c.hidden.indexOf(k) < 0) o[k] = c.pos[k]; }); c.pos = o; }
+    delete c.seen; return JSON.stringify([c, KIT ? KIT.slot : null]);
+  }
   function standEnd() {
     if (!standBy) return;
+    var same = standBy.look === roomLook();
     clearTimeout(standBy.timer); standBy = null; dogMoveEnd();
-    host.rest = 8; kids.forEach(function (k, n) { k.rest = 4 + n * 3; }); sayFor(host, pick(STAND_SAY.bye), 2.2); kick();
+    host.rest = 8; kids.forEach(function (k, n) { k.rest = 4 + n * 3; }); sayFor(host, same ? '이제 놀자!' : pick(STAND_SAY.bye), 2.2); kick();
   }
   function standIdle() {   // 한동안(12초) 조용하면 가끔 혼잣말
     if (!standBy) return;
@@ -11539,8 +11558,7 @@
     var st = devSt(); st.found = st.found || {};
     if (st.found[id]) return;
     st.found[id] = new Date().toISOString().slice(0, 10); devPut(st);
-    var n = Object.keys(st.found).filter(function (k) { return DEVS[k] && !DEVS[k].quiet; }).length;
-    toast('새로 알아냈어요 · ' + DEVS[id].name.split(' — ')[1] + ' (' + n + '/' + Object.keys(DEVS).filter(function (k) { return !DEVS[k].quiet; }).length + ')');
+    toast('새로 알아냈어요 · ' + DEVS[id].name.split(' — ')[1]);
   }
   function devNext() {
     var dv = DEV; if (!dv) return;
@@ -12332,7 +12350,7 @@
       if (enterReveal || enterBusy || document.querySelector('.wg-rv')) { setTimeout(here, 500); return; }   // 획득 연출(들어올 때 차례)이 다 끝난 뒤
       setTimeout(function () {
         if (!cur || !cur.me || state.hidden.indexOf('projector') >= 0) return;
-        if (rvOn() && RV === 'dog') { RV = 'whole'; rvGlide = false; rvSync(true); }   // 우리 개 쪽으로 당겨 둔 화면이면 방 전체로 — 프로젝터가 화면 밖일 수 있어서([우리 개]로 다시 당김)
+        rvShowAll(); rvShowEnd();   // 우리 개 쪽으로 당겨 둔 화면이면 방 전체로 — 프로젝터가 화면 밖일 수 있어서([우리 개]로 다시 당김)
         flashSel = { id: 'projector', t0: performance.now(), here: true }; kick(); setTimeout(kick, FLASH_MS + 50); pressLater('projector');
         toast('별빛 프로젝터를 방에 놓았어요 — 누르면 이 달 필름');
       }, 900);
@@ -13153,9 +13171,9 @@
     dog: function () { return usingPhoto() ? state.photoDog.png : AZ.dogSrc(state.dog); },
     add: function (ids, done) {   // 바로 방에 — 받은 것으로 적어 두고 덜 가려지는 자리에. 여럿이면 하나씩 톡톡톡(12/24)
       prog = AZ.progress(); ids.forEach(miHold); refreshModel();
-      if (rvOn() && RV === 'dog') { RV = 'whole'; rvGlide = false; rvSync(true); }   // 놓인 곳이 화면 밖일 수 있어 방 전체로
+      rvShowAll();   // 놓인 곳이 화면 밖일 수 있어 방 전체로
       (function one(k) {
-        if (k >= ids.length) { ids.forEach(dropNew); if (done) done(); return; }
+        if (k >= ids.length) { ids.forEach(dropNew); rvShowEnd(); if (done) done(); return; }
         var id = ids[k], it = AZ.byId(AZ.ITEMS, id);
         state.hidden = state.hidden.filter(function (x) { return x !== id; }); dropNew(id); save();
         goodSpot(it, function (ok) {   // 자리를 정한 뒤에 방에 나타남(놓였다 옮겨지는 것이 안 보이게)
