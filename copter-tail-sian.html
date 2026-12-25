@@ -7,7 +7,7 @@
 <title>꼬리콥터 새 움직임</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <style>
-  /* 꼬리콥터 A안(12/25 가르시아 "꼬리랑 프로펠러랑 그냥 억지로 붙인거 아니냐" → "A안이 무척 맘에들어" → "세 마리 시안 만들기")
+  /* 꼬리콥터 A안(12/25 가르시아 "꼬리랑 프로펠러랑 그냥 억지로 붙인거 아니냐" → "A안이 무척 맘에들어" → "세 마리 시안 만들기" → "22종까지 넓히기": 25종)
      프로펠러 그림을 버리고 그 개의 꼬리가 통째로 돈다. 몸은 꼬리 뿌리에 매달린다.
      재료 = icons/soft/copter/tail/ (_dev/copter-tail-cut.py가 받은 9컷에서 꼬리와 몸을 나눈 것). 새로 받은 그림 없음. 저장·전송 없음. */
   :root { --ink: #2c2018; --soft: #75665a; --line: #e3d6c2; --bg: #f8f1e4; --main: #f2b52f; --accent: #6e2f38; }
@@ -16,10 +16,12 @@
   body { display: flex; flex-direction: column; height: 100dvh; background: var(--bg); color: var(--ink); font-family: Pretendard, -apple-system, 'Noto Sans KR', sans-serif; }
   header { flex: none; padding: calc(14px + env(safe-area-inset-top)) 16px 10px; }
   h1 { margin: 0 0 10px; font-size: 20px; font-weight: 800; }
-  .pick { display: flex; gap: 6px; }
+  .pick { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px; padding: 3px 16px; scrollbar-width: none; }
+  .pick::-webkit-scrollbar { display: none; }
+  @media (hover: hover) and (pointer: fine) { .pick { scrollbar-width: thin; } .pick::-webkit-scrollbar { display: block; height: 8px; } }
   button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   button:focus-visible, canvas:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  .pick button { flex: 1; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: #fffaf0; font-size: 15px; font-weight: 600; }
+  .pick button { flex: none; padding: 0 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: #fffaf0; font-size: 15px; font-weight: 600; }
   .pick button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fffaf0; }
   #stage { flex: 1; min-height: 0; position: relative; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: manipulation; cursor: pointer; }
@@ -40,8 +42,9 @@
 <script src="icons/soft/copter/tail/tails.js"></script>
 <script>
 (function () {
-  var T = window.COPTER_TAILS, DIR = 'icons/soft/copter/tail/', V = 2;
-  var NAMES = { chihuahua: '치와와', pom: '포메', shiba: '시바' }, IDS = Object.keys(NAMES);
+  var T = window.COPTER_TAILS, DIR = 'icons/soft/copter/tail/', V = 3;
+  var NAMES = { chihuahua: '치와와', pom: '포메', shiba: '시바', poodle: '푸들', maltese: '말티즈', maltipoo: '말티푸', bichon: '비숑', corgi: '코기', beagle: '비글', golden: '골든', jindo: '진돗개', yorkie: '요크셔', shihtzu: '시츄',
+    schnauzer: '슈나우저', frenchie: '프렌치불독', cocker: '코카', sheltie: '셸티', spitz: '스피츠', minpin: '미니핀', chihuahua_long: '장모 치와와', dachs: '닥스훈트', husky: '허스키', bordercollie: '보더콜리', greyhound: '그레이하운드', bedlington: '베들링턴' }, IDS = Object.keys(NAMES);
   var CUTS = ['wag', 'crouch', 'fly1', 'fly2', 'flail', 'land'];
   var cv = document.getElementById('cv'), ctx = cv.getContext('2d'), W = 0, H = 0, DPR = 1;
   var IM = {}, dogs = [], pick = 'chihuahua', slow = false, last = 0;
@@ -68,9 +71,10 @@
       var x = 0, y = 0;
       for (k = -2; k <= 2; k++) { var a = Math.max(0, Math.min(N - 1, i + k)), wt = 3 - Math.abs(k); x += (p[a + 1][0] - p[a][0]) * wt; y += (p[a + 1][1] - p[a][1]) * wt; }
       var m = Math.hypot(x, y) / 9 / ds, w = Math.atan2(y, x), dh = i ? Math.atan2(Math.sin(w - hd), Math.cos(w - hd)) : 0;
-      hd = i ? hd + Math.max(-0.24, Math.min(0.24, dh * Math.min(1, m * 2.2))) : w;
+      var len = Math.max(0.42, Math.min(1, m)) * ds, cap = Math.min(0.24, 0.85 * len / hw);   // 넓은 꼬리는 덜 꺾는다(안쪽이 접히지 않게)
+      hd = i ? hd + Math.max(-cap, Math.min(cap, dh * Math.min(1, m * 2.2))) : w;
       tan.push([Math.cos(hd), Math.sin(hd)]);
-      if (i < N) { var len = Math.max(0.42, Math.min(1, m)) * ds; r.push([r[i][0] + tan[i][0] * len, r[i][1] + tan[i][1] * len]); }
+      if (i < N) { r.push([r[i][0] + tan[i][0] * len, r[i][1] + tan[i][1] * len]); }
     }
     p = r;
     var rows = [[p[0][0] - tan[0][0] * t.pad * sc, p[0][1] - tan[0][1] * t.pad * sc, tan[0], t.h]];   // 몸 뒤로 들어가는 뿌리
@@ -78,16 +82,16 @@
     var pt = function (r, s) { return [r[0] - r[2][1] * hw * s, r[1] + r[2][0] * hw * s]; };
     for (i = 0; i < rows.length - 1; i++) {
       var A = rows[i], B = rows[i + 1], al = pt(A, -1), ar = pt(A, 1), bl = pt(B, -1), br = pt(B, 1);
-      tri(g, im, al, ar, bl, 0, A[3], t.w, A[3], 0, B[3]); tri(g, im, ar, br, bl, t.w, A[3], t.w, B[3], 0, B[3]);
+      // 이음매 실금이 안 보이게 앞뒤 조각이 조금씩 겹치고, 첫 세모는 네모 전체를 칠한 뒤 둘째 세모를 덮는다
+      var e = Math.min(0.8, 0.22 * Math.hypot(bl[0] + br[0] - al[0] - ar[0], bl[1] + br[1] - al[1] - ar[1]) / 2), ta = A[2], tb = B[2], al2 = [al[0] - ta[0] * e, al[1] - ta[1] * e], ar2 = [ar[0] - ta[0] * e, ar[1] - ta[1] * e], bl2 = [bl[0] + tb[0] * e, bl[1] + tb[1] * e], br2 = [br[0] + tb[0] * e, br[1] + tb[1] * e];
+      tri(g, im, al, ar, bl, 0, A[3], t.w, A[3], 0, B[3], [al2, ar2, br2, bl2]); tri(g, im, ar, br, bl, t.w, A[3], t.w, B[3], 0, B[3], [ar2, br2, bl2]);
     }
   }
-  function tri(g, im, a, b, c, u0, v0, u1, v1, u2, v2) {
+  function tri(g, im, a, b, c, u0, v0, u1, v1, u2, v2, clip) {
     var d = (u1 - u0) * (v2 - v0) - (u2 - u0) * (v1 - v0); if (!d) return;
-    var mx = (a[0] + b[0] + c[0]) / 3, my = (a[1] + b[1] + c[1]) / 3, gr = function (q) { var x = q[0] - mx, y = q[1] - my, m = Math.hypot(x, y) || 1; return [q[0] + x / m * 0.7, q[1] + y / m * 0.7]; };
     var m11 = ((b[0] - a[0]) * (v2 - v0) - (c[0] - a[0]) * (v1 - v0)) / d, m12 = ((b[1] - a[1]) * (v2 - v0) - (c[1] - a[1]) * (v1 - v0)) / d;
     var m21 = ((c[0] - a[0]) * (u1 - u0) - (b[0] - a[0]) * (u2 - u0)) / d, m22 = ((c[1] - a[1]) * (u1 - u0) - (b[1] - a[1]) * (u2 - u0)) / d;
-    var A = gr(a), B = gr(b), C = gr(c);   // 이음매 실금이 안 보이게 조금 키워 자른다
-    g.save(); g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.lineTo(C[0], C[1]); g.closePath(); g.clip();
+    g.save(); g.beginPath(); clip.forEach(function (q) { g.lineTo(q[0], q[1]); }); g.closePath(); g.clip();
     g.transform(m11, m12, m21, m22, a[0] - m11 * u0 - m21 * v0, a[1] - m12 * u0 - m22 * v0); g.drawImage(im, 0, 0); g.restore();
   }
   // 잔상용 꼬리 — 어두운 둘레 선을 털색으로 덮은 것(선이 겹치면 빗살처럼 보인다)
@@ -129,7 +133,7 @@
     var g = { lean: -0.72, a: 0.5, z: 0, lag: 0.7, v: 13, rot: 0, sy: 1 }; this.cut = 'wag'; var air = s === 'up' || s === 'fly' || s === 'slow';
     if (s === 'wind') { g.a = 0.5 + 0.75 * e; g.z = ease((e - 0.25) / 0.6); g.lean = -0.72 + 0.5 * ease(e); g.v = 13 + 9 * e; g.rot = 0.02 * Math.sin(q.th) * e; }
     else if (s === 'crouch') { this.cut = 'crouch'; g.a = 1.45; g.z = 1; g.lean = -0.1; g.v = 23; g.sy = 0.86; }
-    else if (s === 'up' || s === 'fly') { this.cut = s === 'up' ? 'flail' : FACE.filter(function (f) { return e < f[0]; })[0][1]; g.a = 1.62; g.z = 1; g.lean = 0; g.v = 23; g.lag = 0.95; g.rot = (this.cut === 'flail' ? 0.14 : HANG[this.id]) - this.vx * 0.22 + 0.025 * Math.sin(q.th - 1); }
+    else if (s === 'up' || s === 'fly') { this.cut = s === 'up' ? 'flail' : FACE.filter(function (f) { return e < f[0]; })[0][1]; g.a = 1.62; g.z = 1; g.lean = 0; g.v = 23; g.lag = 0.95; g.rot = (this.cut === 'flail' ? 0.14 : HANG[this.id] || 0.32) - this.vx * 0.22 + 0.025 * Math.sin(q.th - 1); }
     else if (s === 'slow') { this.cut = 'flail'; g.a = 1.62 - 0.8 * e; g.z = 1; g.lean = 0; g.v = 23 - 17 * ease(e); g.rot = 0.1 + 0.05 * Math.sin(this.clock * 30); }
     else if (s === 'fall') { this.cut = 'flail'; g.a = 0.25; g.z = 0.4; g.lean = 0; g.v = 5; g.rot = 0.06; }
     else if (s === 'land') { this.cut = 'land'; g.a = 0.22 + 0.22 * e; g.lean = -0.62; g.v = 9; }
@@ -159,7 +163,7 @@
     // 꼬리(몸 뒤) — 뿌리는 엉덩이 안쪽에서 나온다
     var q = this.q, fast = Math.max(0, Math.min(1, (this.v - 13) / 8)) * q.z;
     ctx.save(); ctx.translate(Math.sin(this.rot) * -4 * sc, 7 * sc);
-    if (fast > 0.05) ghosts(this.id, q, sc, 13, 0.17, 0.3 * fast); else ghosts(this.id, q, sc, 3, 0.14, 0.28);
+    if (fast > 0.05) ghosts(this.id, q, sc, dogs.length > 3 ? 5 : 13, dogs.length > 3 ? 0.3 : 0.17, 0.3 * fast); else ghosts(this.id, q, sc, 3, 0.14, 0.28);
     drawTail(ctx, this.id, q, sc); ctx.restore();
     if (fast > 0.5) this.wind(sc, fast);
     ctx.rotate(this.rot); var pp = Math.sin(this.pop * Math.PI) * 0.06; if (air) ctx.scale(1 - pp, 1 + pp); else ctx.scale(1, this.ry / (c.h - c.y));
@@ -176,41 +180,49 @@
 
   // ── 화면 ──
   function fit() { var b = cv.getBoundingClientRect(); DPR = Math.min(2.5, window.devicePixelRatio || 1); W = b.width; H = b.height; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); }
+  var GO = document.getElementById('go').textContent;
+  function need(id) {   // 고른 견종 그림만 받는다
+    if (IM[id]) return IM[id].ok;
+    var m = IM[id] = {};
+    return (m.ok = Promise.all(CUTS.concat('tail').map(function (c) { return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { m[c] = im; ok(); }; im.onerror = no; im.src = DIR + id + '_' + c + '.webp?v=' + V; }); })).then(function () { m.soft = softTail(m.tail, T[id].tail.col); }, function (e) { delete IM[id]; throw e; }));
+  }
   function set(id) {
-    pick = id; dogs = (id === 'all' ? IDS : [id]).map(function (d, i) { return new Dog(d, i); });
-    [].forEach.call(document.querySelectorAll('#pick button'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.id === id)); });
+    pick = id; mark();
+    return Promise.all((id === 'all' ? IDS : [id]).map(need)).then(function () { if (pick === id) show(id); }, function () { document.getElementById('go').textContent = '그림을 불러오지 못했어요'; });
+  }
+  function mark() { [].forEach.call(document.querySelectorAll('#pick button'), function (b) { var on = b.dataset.id === pick; b.setAttribute('aria-pressed', String(on)); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }); }
+  function show(id) {
+    document.getElementById('go').textContent = GO;
+    dogs = (id === 'all' ? IDS : [id]).map(function (d, i) { return new Dog(d, i); });
     go();
   }
-  function go() { dogs.forEach(function (d, i) { setTimeout(function () { if (dogs.indexOf(d) >= 0) d.start(); }, i * 260); }); }
+  function go() { dogs.forEach(function (d, i) { setTimeout(function () { if (dogs.indexOf(d) >= 0) d.start(); }, (i * 260) % 2600); }); }
   function paint() {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.imageSmoothingQuality = 'high';
-    var ground = H * 0.88, n = dogs.length;
-    ctx.fillStyle = '#f8f1e4'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#ecdfc8'; ctx.fillRect(0, H * 0.76, W, H * 0.24);
-    var cell = Math.min(W, 1000) / n, x0 = (W - cell * n) / 2;
+    var n = dogs.length, cols = n > 1 ? Math.max(4, Math.min(9, Math.round(Math.sqrt(n * W / H * 0.95)))) : 1; if (n % cols === 1 && n > 1) cols += cols < 5 ? 1 : -1;   // 한 마리만 남는 줄 없이
+    var rows = Math.ceil(n / cols), ch = H / rows, cw = Math.min(W, 1400) / cols, x0 = (W - cw * cols) / 2;
+    ctx.fillStyle = '#f8f1e4'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#ecdfc8';
+    for (var y = 0; y < rows; y++) ctx.fillRect(0, ch * (y + 0.78), W, ch * 0.22);
     dogs.forEach(function (d, i) {
-      var c = T[d.id].cuts.wag, sc = Math.min(cell * (n > 1 ? 0.74 : 0.62) / c.w, H * 0.44 / c.h);
-      d.draw(x0 + cell * (i + 0.5), ground, sc, Math.min(H * 0.3, c.h * sc * 0.75), n > 1 ? cell * 0.03 : Math.min(cell * 0.1, 90));
+      var c = T[d.id].cuts.wag, col = i % cols, row = Math.floor(i / cols), sc = Math.min(cw * (n > 1 ? 0.7 : 0.58) / c.w, ch * (n > 1 ? 0.5 : 0.44) / c.h);
+      d.draw(x0 + cw * (col + 0.5), ch * (row + 0.89), sc, Math.min(ch * (n > 1 ? 0.24 : 0.3), c.h * sc * 0.75), n > 1 ? cw * 0.03 : Math.min(cw * 0.1, 90));
     });
   }
   function frame(now) { var dt = Math.min(0.05, (now - last) / 1000) * (slow ? 0.3 : 1); last = now; dogs.forEach(function (d) { d.step(dt); }); paint(); requestAnimationFrame(frame); }
 
   var pk = document.getElementById('pick');
-  IDS.concat('all').forEach(function (id) { var b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.textContent = NAMES[id] || '셋 같이'; b.onclick = function () { set(id); }; pk.appendChild(b); });
+  ['all'].concat(IDS).forEach(function (id) { var b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.textContent = NAMES[id] || '25종 모두'; b.onclick = function () { set(id); }; pk.appendChild(b); });
   document.getElementById('go').onclick = go;
   document.getElementById('slow').onclick = function () { slow = !slow; this.setAttribute('aria-pressed', String(slow)); };
-  cv.onclick = function (e) { var b = cv.getBoundingClientRect(), x = e.clientX - b.left; dogs.forEach(function (d) { if (d.box && x > d.box.x && x < d.box.x + d.box.w) d.start(); }); };
+  cv.onclick = function (e) { var b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; dogs.forEach(function (d) { if (d.box && x > d.box.x && x < d.box.x + d.box.w && y > d.box.y && y < d.box.y + d.box.h + 40) d.start(); }); };
   cv.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
   addEventListener('resize', fit);
 
-  Promise.all(IDS.map(function (id) {
-    IM[id] = {};
-    return Promise.all(CUTS.concat('tail').map(function (c) { return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { IM[id][c] = im; ok(); }; im.onerror = no; im.src = DIR + id + '_' + c + '.webp?v=' + V; }); }));
-  })).then(function () {
-    IDS.forEach(function (id) { IM[id].soft = softTail(IM[id].tail, T[id].tail.col); });
-    fit(); var want = location.hash.slice(1); set(NAMES[want] || want === 'all' ? want : pick);
+  fit(); var want = location.hash.slice(1);
+  set(NAMES[want] || want === 'all' ? want : pick).then(function () {
     if (/[?&]hold=1/.test(location.search)) { window.__sian = { dogs: function () { return dogs; }, set: set, tick: function (dt, quiet) { dogs.forEach(function (d) { d.step(dt); }); if (!quiet) paint(); } }; paint(); return; }   // 화면 찍어 확인할 때만
     last = performance.now(); requestAnimationFrame(frame);
-  }, function () { document.getElementById('go').textContent = '그림을 불러오지 못했어요'; });
+  });
 })();
 </script>
 </body>
