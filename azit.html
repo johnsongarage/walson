@@ -2822,14 +2822,14 @@
   }
   // ── 조각 방 그리기(KIT, 12/06) — room-kit-sian.html 그리기를 방 점 단위로. 한 칸 벡터 i = (2C, C)·j = (−2C, C), 벽 높이 KIT.hh ──
   var KITJ = { angle: 30, floorSide: [230, 194, 166], floorThick: 0.066, line: [152, 124, 111], wallL: { end: [238, 222, 207] }, wallR: { end: [236, 225, 214] } };
-  var KOPJ = null, KOP = {}, KIM = {}, KIT_V = '?v=4';   // 12/10 열린 커튼 새 판(_dev/curtain-v2-cut.py) · 12/09 커튼 조각 흰 테 지움(_dev/kit-defringe.py)
+  var KOPJ = null, KOP = {}, KIM = {}, KIT_V = '?v=6';   // 12/25 창 넷 새 그림(_dev/window-v2-cut.py)·좁은 창 커튼(_dev/curtain-narrow-cut.py) · 12/10 열린 커튼 새 판(_dev/curtain-v2-cut.py) · 12/09 커튼 조각 흰 테 지움(_dev/kit-defringe.py)
   // 넣을 것: 유리 폭(칸)·유리 아래 높이(칸)·칸 수 / 문은 문틀 폭 — 시안 KIND 그대로
   var KIT_KIND = {
-    small: { nm: '작은 창', p: 'win_small', gw: 0.6, vb: 1.3, n: 1 },
-    tall: { nm: '긴 창', p: 'win_tall', gw: 0.6, vb: 0.75, n: 1 },
+    small: { nm: '작은 창', p: 'win_small', gw: 0.54, vb: 1.3, n: 1 },
+    tall: { nm: '긴 창', p: 'win_tall', gw: 0.54, vb: 0.75, n: 1 },
     big: { nm: '큰 창', p: 'win_big', gw: 1.62, vb: 1.3, n: 2 },
     grid: { nm: '격자 창', p: 'win_big', gw: 1.62, vb: 1.3, n: 2, bars: [4, 3] },   // 12/10 대표 모델하우스 — 큰 창 조각 유리에 창살을 앱이 그림(kitBars, 새 그림 없이)
-    arch: { nm: '아치 창', p: 'win_arch', gw: 0.6, vb: 1.05, n: 1 },
+    arch: { nm: '아치 창', p: 'win_arch', gw: 0.54, vb: 1.05, n: 1 },
     round: { nm: '둥근 창', p: 'deco_round', gw: 0.66, vb: 1.4, n: 1 },
     deco: { nm: '창살 창', p: 'deco_small', gw: 0.66, vb: 1.2, n: 1 },
     door: { nm: '문', p: 'door', gw: 1.0, vb: 0, n: 1, door: 1 },
@@ -2851,7 +2851,7 @@
   function kitPrefetch() {
     try {
       var w = kitWalls();
-      ['L', 'R'].forEach(function (side) { w[side].forEach(function (p) { var op = kitOpening(side, p[0], p[1]); if (op) { kitPiece(op.nm); if (!op.K.door) kitPiece('cur_open_' + side); } }); });
+      ['L', 'R'].forEach(function (side) { w[side].forEach(function (p) { var op = kitOpening(side, p[0], p[1]); if (op) { kitPiece(op.nm); if (!op.K.door) kitPiece(kitCurNm(op, side)); } }); });
     } catch (e) { /* 그릴 때 부름 */ }
   }
   function kitPiece(n) {
@@ -3056,7 +3056,7 @@
     var n = w * h, f = new Float32Array(n), core = new Uint8Array(n), k, x, y;
     for (k = 0; k < n; k++) {
       var i = k * 4, mx = Math.max(a[i], a[i + 1], a[i + 2]), mn = Math.min(a[i], a[i + 1], a[i + 2]), sat = mx ? (mx - mn) / mx : 0;
-      f[k] = Math.max(0, Math.min(1, (mx - 150) / 40)) * Math.max(0, Math.min(1, (0.26 - sat) / 0.08));   // 천: 밝고 옅은 색 · 봉(분홍 나무)은 빠짐
+      f[k] = Math.max(0, Math.min(1, (mx - 125) / 40)) * Math.max(0, Math.min(1, (0.36 - sat) / 0.06));   // 12/25 주름 그늘·주름 선까지 천으로(예전 150·0.26 — 짙은 색에서 그늘이 베이지 얼룩으로 남았음)   // 천: 밝고 옅은 색 · 봉(분홍 나무)은 빠짐
       core[k] = f[k] > 0.3 && a[i + 3] >= 250 ? 1 : 0;
     }
     var lab = new Int32Array(n), sizes = [0], st = new Int32Array(n), best = 0;
@@ -3127,6 +3127,31 @@
     tg.globalCompositeOperation = 'destination-in'; tg.drawImage(m, 0, 0);
     g.drawImage(t, 0, 0);
     return (KCUR[ck] = c);
+  }
+  // 12/25 좁은 창(작은·긴·아치·창살 창)은 곧은 커튼 cur_nar — 큰 창 커튼을 통째로 줄이면 창보다 짧고 작아 보였다
+  function kitCurNm(op, side) { return (op.gw < 1 ? 'cur_nar_' : 'cur_open_') + side; }
+  var KCF = {}, CUR_UP = 0.34, CUR_LOW = 0.16;   // 유리 위로 봉까지 · 유리 아래로 아랫단까지(칸)
+  // 창 높이에 맞춘 커튼 한 장 — 봉 기울기선에서 y1~y2 사이 곧은 천만 세로줄마다 늘이고 줄임(위 주름·아랫단·선 굵기는 그대로)
+  function kitCurFit(nm, src, key, cells, units) {
+    var J = KOPJ[nm]; if (!J.y1) return src;
+    var k = J.gx / (units * Math.cos(J.ang * Math.PI / 180)), dl = Math.round(cells * k - J.len), ck = nm + '|' + key + '|' + dl;
+    if (KCF[ck]) return KCF[ck];
+    dl = Math.max(dl, 20 - (J.y2 - J.y1));
+    var w = J.w, h = J.h, c = document.createElement('canvas'), g = c.getContext('2d'), sl = Math.tan(J.ang * Math.PI / 180) * (/_R$/.test(nm) ? 1 : -1);
+    c.width = w; c.height = h + dl; g.imageSmoothingQuality = 'high';
+    for (var x = 0; x < w; x++) {
+      var y = Math.round(J.A[1] + sl * (x - J.A[0])), a = y + J.y1, b = y + J.y2;
+      g.drawImage(src, x, 0, 1, a, x, 0, 1, a);
+      g.drawImage(src, x, a, 1, b - a, x, a, 1, b - a + dl);
+      g.drawImage(src, x, b, 1, h - b, x, b + dl, 1, h - b);
+    }
+    return (KCF[ck] = c);
+  }
+  // 창 하나의 커튼 — 그릴 조각 이름·자리(칸)·그림. key = 커튼 색
+  function kitCurOf(op, side, key, pat) {
+    var cn = kitCurNm(op, side), co = kitPiece(cn); if (!co) return null;
+    var units = op.gw + 0.62, im = key || pat ? kitCurtain(cn, co.im, key || '', pat || '') : co.im;
+    return { nm: cn, uA: op.uA - 0.31, vA: op.top + CUR_UP, units: units, im: kitCurFit(cn, im, (key || '') + '|' + (pat || ''), op.top - op.vb + CUR_UP + CUR_LOW, units) };
   }
   function* kitGen(c, sky, L, part) {   // part: 'base' = 벽·바닥까지(①~③) · 'top' = 창·문·커튼·단면(④⑤ — c에 바탕을 먼저 깔아 둠)
     var W2 = c.width, H2 = c.height;
@@ -3225,8 +3250,8 @@
         if (o.gl) g.drawImage(kitSky(op.nm, o, op.K.door ? 'hall' : mode, op.bars, !op.K.door), 0, 0);
         g.drawImage(o.im, 0, 0); g.restore();
         if (!op.K.door && op.s !== 'round' && !(L && L.curtain === 'none')) {   // 커튼 — 창 위에 봉, 창 폭 + 양옆(열어 둔 커튼) · '없음'이면 창만
-          var cn = 'cur_open_' + side, co = kitPiece(cn);
-          if (co) { g.save(); kitPlace(g, cn, side, a, d, op.uA - 0.31, op.vb + KOPJ[op.nm].gh / k + 0.34, op.gw + 0.62); g.drawImage(L ? kitCurtain(cn, co.im, L.curtain || '', L.cpat || '') : co.im, 0, 0); g.restore(); }
+          var cu = kitCurOf(op, side, L && L.curtain, L && L.cpat);
+          if (cu) { g.save(); kitPlace(g, cu.nm, side, a, d, cu.uA, cu.vA, cu.units); g.drawImage(cu.im, 0, 0); g.restore(); }
         }
       })(sk ? 'R' : 'L', w[sk ? 'R' : 'L'][pk]); }
     kitSet(g, 1, 0, 0, 1, 0, 0);
@@ -5127,8 +5152,8 @@
         g.imageSmoothingEnabled = true;
         place(op.nm, op.uA, op.vb, op.gw); g.drawImage(c, 0, 0); g.drawImage(pc.im, 0, 0);
         if (op.s !== 'round' && cur0 !== 'none') {
-          var cn = 'cur_open_' + side, co = kitPiece(cn);
-          if (co) { place(cn, op.uA - 0.31, op.vb + KOPJ[op.nm].gh / (KOPJ[op.nm].gx / (op.gw * Math.cos(KOPJ[op.nm].ang * Math.PI / 180))) + 0.34, op.gw + 0.62); g.drawImage(kitCurtain(cn, co.im, cur0, ''), 0, 0); }
+          var cu = kitCurOf(op, side, cur0, '');
+          if (cu) { place(cu.nm, cu.uA, cu.vA, cu.units); g.drawImage(cu.im, 0, 0); }
         }
       });
     });
@@ -12067,7 +12092,7 @@
     });
     // 12/25 가르시아 "아직도 아지트에서 간헐적으로 화면 깜박임" — 아래 보관본이 빠져 있어 회수된 빈 그림을 그대로 썼고, 벽·바닥을 다시 만드는 동안(kitPump)
     //   소품만 뜬 빈 방이 비쳤다 → 보관본을 다 버리고, 다 만들 때까지 화면은 돌아왔을 때 그림 그대로 둔다(step hold)
-    bmpLast = {}; kitLast = null; KSKY = {}; funMemo = {}; slotMemo = {}; if (shearMemo) shearMemo = new WeakMap(); if (dotMemo) dotMemo = new WeakMap();
+    bmpLast = {}; kitLast = null; KSKY = {}; KCUR = {}; KCF = {}; funMemo = {}; slotMemo = {}; if (shearMemo) shearMemo = new WeakMap(); if (dotMemo) dotMemo = new WeakMap();
     staticLayer = null; staticNight = null; staticDirty = true; staticBase = false;
     if (canvas === LIVE_CANVAS) {
       reviveT = Date.now(); dirtyBoxes = [];
