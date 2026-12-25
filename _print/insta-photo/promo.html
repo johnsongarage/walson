@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>인스타 — 사진 → 캐릭터 전후 비교</title>
+<!-- 전후 비교 하나만 보여 주는 홍보물(2026-12-25 가르시아 "사진 전후 비교 홍보물 만들어줘").
+     ?v=feed 피드 한 장 1080×1350 · ?v=reel 세로 영상 1080×1920(window.seek(초)로 한 장면씩).
+     그림은 _print/logo의 치와와 짝 그대로. 굽기는 render.js. 필수 두 줄은 site-config.js brand에서. -->
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=block" rel="stylesheet">
+<script src="../../site-config.js"></script>
+<style>
+@font-face { font-family: P; font-weight: 900; src: url(../insta-sky/fonts/Pretendard-Black.woff2); }
+@font-face { font-family: P; font-weight: 700; src: url(../insta-sky/fonts/Pretendard-Bold.woff2); }
+* { box-sizing: border-box; margin: 0; }
+body { width: 1080px; overflow: hidden; background: #f8c63a; color: #3a2415; font-family: P, sans-serif; word-break: keep-all; }
+section { display: none; position: relative; width: 1080px; overflow: hidden; background: #f8c63a; }
+section > * { position: absolute; } img { display: block; }
+.feed #feed, .reel #reel { display: block; }
+h1 { left: 0; right: 0; text-align: center; font: 400 124px/1.14 'Black Han Sans'; white-space: nowrap; }
+.card { overflow: hidden; border: 12px solid #fff; border-radius: 28px; background: #ffe39a; box-shadow: 0 14px 28px rgba(90,55,0,.26); }
+.card > * { position: absolute; }
+.tag { padding: 12px 28px; border-radius: 999px; font: 900 38px P; white-space: nowrap; }
+.t1 { background: #fff; color: #3a2415; } .t2 { background: #3a2415; color: #ffe08a; }
+.brand { left: 0; right: 0; text-align: center; } .brand b { display: block; font: 900 76px P; letter-spacing: .12em; margin-right: -.12em; } .brand span { display: block; margin-top: 8px; font: 700 38px P; }
+#feed { height: 1350px; }
+#reel { height: 1920px; }
+#reel h1 { font-size: 136px; top: 250px; }
+</style>
+</head>
+<body>
+<section id="feed">
+  <h1 style="top:78px">사진 한 장이면<br>캐릭터가 돼요</h1>
+  <div class="card" style="left:48px;top:408px;width:484px;height:650px">
+    <img src="../logo/photo-before.webp" style="height:648px;left:-86px;top:-6px">
+    <div class="tag t1" style="left:50%;top:18px;transform:translateX(-50%)">사진</div>
+  </div>
+  <div class="card" style="left:548px;top:408px;width:484px;height:650px">
+    <img src="../logo/photo-char.webp" style="height:520px;left:20px;top:94px">
+    <div class="tag t2" style="left:50%;top:18px;transform:translateX(-50%)">왈슨</div>
+  </div>
+  <div class="brand" style="top:1104px"><b></b><span></span></div>
+  <div style="left:0;right:0;bottom:36px;text-align:center;font:700 32px P;color:#6b460a">무료 베타 · 프로필 링크 · @petwalson</div>
+</section>
+<section id="reel">
+  <h1 id="h1a">우리 개<br>사진 한 장이</h1>
+  <h1 id="h1b">캐릭터가<br>됐어요</h1>
+  <div id="stage" style="left:110px;top:600px;width:860px;height:860px">
+    <div class="card" style="position:absolute;inset:0">
+      <img src="../logo/photo-before.webp" style="width:836px;left:0;top:-30px">
+      <div id="after" style="inset:0;background:#ffe39a"><img id="ch" src="../logo/photo-char.webp" style="position:absolute;height:770px;left:106px;top:40px;transform-origin:50% 100%"></div>
+      <div id="line" style="top:0;bottom:0;width:12px;background:#fff;box-shadow:0 0 34px 10px rgba(255,255,255,.75)"></div>
+    </div>
+  </div>
+  <div class="brand" id="rb" style="top:1500px"><b></b><span></span></div>
+</section>
+<script>
+  var B = (window.WALSON_CONFIG || {}).brand || {}, $ = function (i) { return document.getElementById(i); };
+  document.querySelectorAll('.brand').forEach(function (e) { e.children[0].textContent = B.name || ''; e.children[1].textContent = B.tagline || ''; });
+  document.body.className = new URLSearchParams(location.search).get('v') || 'feed';
+  function r(t, a, b) { t = Math.max(0, Math.min(1, (t - a) / (b - a))); return t * t * (3 - 2 * t); }
+  // 0~1.5 사진 · 1.5~2.9 빛줄이 지나가며 그림으로 · 톡 · 끝까지 머묾
+  window.seek = function (t) {
+    var w = r(t, 1.5, 2.9);
+    $('after').style.clipPath = 'inset(0 ' + (100 - w * 100) + '% 0 0)';
+    $('line').style.left = (w * 836 - 6) + 'px'; $('line').style.opacity = w > 0 && w < 1 ? 1 : 0;
+    $('h1a').style.opacity = 1 - r(t, 2.0, 2.3); $('h1b').style.opacity = r(t, 2.35, 2.65);
+    var q = t - 2.9, k = q > 0 ? Math.sin(q * 11) * Math.exp(-q * 4) * .07 : 0;
+    $('ch').style.transform = 'scale(' + (1 - k * .6) + ',' + (1 + k) + ')';
+  };
+  seek(0);
+</script>
+</body>
+</html>
