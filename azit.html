@@ -499,6 +499,7 @@
   /* 11/26 가르시아 "클릭하면 배경색이 바뀌는 부분 점검" — 휴대폰 브라우저가 누른 곳(방 그림 전체·버튼)에 회색·파란 칠을 잠깐 덮던 것을 끈다.
      버튼은 :active(눌리는 모양)로 눌린 걸 보여 준다 */
   html { -webkit-tap-highlight-color: transparent; }
+  html, body { overscroll-behavior-y: none; }   /* 12/25 가르시아 "옮기려고 하면은 화면을 새로 고침해버리네" — 방을 아래로 쓸 때 브라우저의 당겨서 새로고침을 막음 */
   #room.grab { cursor: grabbing; }
   /* 방 이름표 — 오른쪽 위 천장 자리(11/24: 왼쪽 위였을 땐 선반 위 화분·두 선반 사이 사진 액자를 가려서). 오른쪽 벽 위 천장은 소품이 안 가는 곳 */
   .sign { position: absolute; right: 8px; top: 6px; max-width: 46%; background: var(--panel); color: var(--ink); border: 2px solid var(--line);
@@ -5891,7 +5892,8 @@
     if (flashOn) selId = flashSel.id;
     if (selId) {
       var hs = sprites.filter(function (q) { return q.id === selId; })[0] || wallHits.filter(function (q) { return q.id === selId; })[0];
-      if (hs && hs.img) drawSelRing(hs, flashOn ? (performance.now() - flashSel.t0) / FLASH_MS : -1);
+      // 12/25 가르시아 "옮길 수 있는 것처럼 보여지거든?" — 테두리는 꾸미기에서만(= 지금 끌어 옮길 수 있음). 평소 방에서 받은 소품은 통 튀고 "여기!" 말풍선만
+      if (hs && hs.img && !(flashOn && !editMode)) drawSelRing(hs, flashOn ? (performance.now() - flashSel.t0) / FLASH_MS : -1);
       if (flashOn && flashSel.here && hs) drawHere(hs);
     }
     if (hereShown && !(flashSel && flashSel.here)) hideHere();
@@ -12414,7 +12416,7 @@
       setTimeout(function () {
         if (!cur || !cur.me || state.hidden.indexOf('projector') >= 0) return;
         if (rvOn() && RV === 'dog') { RV = 'whole'; rvGlide = false; rvSync(true); }   // 우리 개 쪽으로 당겨 둔 화면이면 방 전체로 — 프로젝터가 화면 밖일 수 있어서([우리 개]로 다시 당김)
-        flashSel = { id: 'projector', t0: performance.now(), here: true }; kick(); setTimeout(kick, FLASH_MS + 50);
+        flashSel = { id: 'projector', t0: performance.now(), here: true }; kick(); setTimeout(kick, FLASH_MS + 50); pressLater('projector');
         toast('별빛 프로젝터를 방에 놓았어요 — 누르면 이 달 필름');
       }, 900);
     })();
@@ -13225,7 +13227,7 @@
         goodSpot(it, function (ok) {   // 자리를 정한 뒤에 방에 나타남(놓였다 옮겨지는 것이 안 보이게)
           if (ok) save();
           refreshModel(); ui(); staticDirty = true;
-          if (ids.length < 2) flashSel = { id: id, t0: performance.now(), here: true };   // 하나면 테두리로 어디인지
+          if (ids.length < 2) flashSel = { id: id, t0: performance.now(), here: true };   // 하나면 말풍선으로 어디인지(테두리는 꾸미기에서만)
           kick(); setTimeout(kick, FLASH_MS + 50); pressLater(id);
           setTimeout(function () { one(k + 1); }, ids.length > 1 ? 420 : 0);
         });
