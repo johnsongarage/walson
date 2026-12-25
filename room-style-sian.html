@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>방 개조</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 방 개조 시안(12/25 가르시아 "벽지나 타일 방의 스타일을 개조할수있게 하는 다양성" → "스타일부터 고르기" → 처음 3개만, 나머지는 산책으로 "응")
+     스타일 하나를 누르면 벽·바닥·창·문·커튼이 한꺼번에 바뀐다. 가구는 그대로.
+     방 그림 = 진짜 아지트 화면(azit.html)에 이미 있는 벽 무늬·바닥·창·문·커튼만 골라 찍은 것(icons/room-style). 강아지는 따로 얹음.
+     안 열린 스타일도 눌러서 내 방에 미리 볼 수 있다. 저장·전송 없음. */
+  :root { --bg: #fcf9f2; --panel: #fff; --edge: #e7dbc3; --ink: #2c2018; --soft: #6b5a46; --accent: #6e2f38; --main: #f2b52f; --floor: #d3c4b0; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body { min-height: 100dvh; background: var(--bg); color: var(--ink); font: 400 16px/1.5 Pretendard, -apple-system, 'Noto Sans KR', sans-serif; word-break: keep-all; }
+  .page { max-width: 560px; margin: 0 auto; padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+  h1, h2, p, ul { margin: 0; padding: 0; }
+  h1 { padding: calc(14px + env(safe-area-inset-top)) 16px 10px; font-size: 22px; font-weight: 700; line-height: 1.3; }
+  img { display: block; width: 100%; height: auto; }
+  button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .btn { min-height: 48px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--main); font-weight: 700; }
+  .btn.sub { background: none; border: 1px solid var(--edge); font-weight: 600; }
+
+  .view { position: sticky; top: 0; z-index: 2; background: var(--bg); }
+  .room { position: relative; aspect-ratio: 1097 / 840; max-height: 52dvh; margin: 0 auto; background: var(--floor); overflow: hidden; }
+  .stage { position: absolute; inset: 0; margin: auto; height: 100%; aspect-ratio: 1097 / 840; max-width: 100%; }
+  .stage > img { position: absolute; inset: 0; height: 100%; }
+  #next.go { animation: roll .7s cubic-bezier(.3, .1, .2, 1) both; }   /* 롤러로 미는 것처럼 왼쪽부터 */
+  @keyframes roll { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+  .stage > #dog { inset: auto auto 13.5% 45.4%; width: 9.2%; height: auto; transform-origin: 50% 100%; }
+  #dog.hop { animation: hop .5s .35s ease-out 2; }
+  @keyframes hop { 40% { transform: translateY(-22%) scale(.97, 1.04); } 85% { transform: scale(1.05, .95); } }
+  .say { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 68px; padding: 10px 16px; border-bottom: 1px solid var(--edge); }
+  .say b { display: block; line-height: 1.35; }
+  .say span { font-size: 15px; color: var(--soft); }
+  .say .btn { flex: none; min-height: 44px; padding: 0 14px; }
+
+  .list { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 10px; padding: 16px 16px 0; }
+  .list button { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; border-radius: 10px; }
+  .pic { position: relative; display: block; border-radius: 10px; overflow: hidden; background: var(--floor); }
+  .pic img { aspect-ratio: 1097 / 840; }
+  [data-lock] .pic img { opacity: .5; }
+  [aria-pressed="true"] .pic { box-shadow: 0 0 0 3px var(--accent); }
+  .nm { display: block; margin-top: 7px; font-size: 15px; font-weight: 700; line-height: 1.3; }
+  .st { display: block; font-size: 14px; line-height: 1.35; color: var(--soft); }
+  .st.on { color: var(--accent); font-weight: 600; }
+
+  .try { margin: 28px 16px 0; padding-top: 16px; border-top: 1px dashed var(--edge); }
+  .try p { font-size: 14px; color: var(--soft); }
+  .days { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 8px; }
+  .days button { min-height: 44px; padding: 0; border: 1px solid var(--edge); border-radius: 8px; background: var(--panel); }
+  .days [aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #fff; font-weight: 700; }
+
+  dialog { width: min(100%, 560px); max-width: none; margin: auto auto 0; padding: 22px 18px calc(18px + env(safe-area-inset-bottom)); border: 0; border-radius: 18px 18px 0 0; background: var(--panel); color: var(--ink); }
+  dialog::backdrop { background: rgba(44, 32, 24, .45); }
+  dialog h2 { font-size: 20px; line-height: 1.35; }
+  dialog img { margin: 14px 0; border-radius: 12px; }
+  .row { display: flex; gap: 8px; } .row .btn { flex: 1; }
+  @media (prefers-reduced-motion: reduce) { #next.go, #dog.hop { animation: none; } }
+</style>
+</head>
+<body>
+<main class="page">
+  <h1>방 개조</h1>
+  <div class="view">
+    <div class="room"><div class="stage">
+      <img id="now" src="icons/room-style/base.webp" alt="">
+      <img id="next" src="icons/room-style/base.webp" alt="" hidden>
+      <img id="dog" src="icons/soft/dex/poodle.webp" alt="">
+    </div></div>
+    <div class="say"><p aria-live="polite"><b id="t"></b><span id="s"></span></p><button type="button" class="btn sub" id="back" hidden>내 방 보기</button></div>
+  </div>
+  <ul class="list" id="list"></ul>
+  <div class="try"><p>시안에서만: 걸은 날을 바꿔 보세요</p><div class="days" id="days" role="group" aria-label="걸은 날"></div></div>
+</main>
+<dialog id="got" aria-labelledby="got-t"><h2 id="got-t"></h2><img id="got-p" alt=""><div class="row"><button type="button" class="btn sub" id="later">나중에</button><button type="button" class="btn" id="use">바꿔 보기</button></div></dialog>
+<script>
+(function () {
+  'use strict';
+  // day = 걸은 날 며칠에 열리나(0 = 처음부터). 5일 액자·17일 분재 말고는 그날 오는 소품이 없는 날
+  var STYLES = [
+    { id: 'base', nm: '원래 방', day: 0 },
+    { id: 'cabin', nm: '나무 별장', day: 0 }, { id: 'check', nm: '분홍 체크', day: 0 }, { id: 'nordic', nm: '하얀 북유럽', day: 0 },
+    { id: 'mint', nm: '민트 주방', day: 5 }, { id: 'brick', nm: '벽돌 공방', day: 13 }, { id: 'beach', nm: '바닷가 집', day: 17 },
+    { id: 'forest', nm: '숲속 오두막', day: 23 }, { id: 'navy', nm: '밤바다 서재', day: 28 }
+  ];
+  var DAYS = [0, 5, 13, 17, 23, 28];
+  var $ = function (id) { return document.getElementById(id); };
+  var day = 0, mine = 'base', see = 'base', timer = 0;
+  function by(id) { return STYLES.filter(function (s) { return s.id === id; })[0]; }
+  function src(id) { return 'icons/room-style/' + id + '.webp'; }
+  function locked(s) { return s.day > day; }
+  // 받침 유무로 으로/로 (받침 없음·ㄹ받침은 '로')
+  function ro(w) { var k = (w.charCodeAt(w.length - 1) - 44032) % 28; return w + (k === 0 || k === 8 ? '로' : '으로'); }
+
+  function paint(id, hop) {
+    if (see === id) return;
+    var n = $('next'), dog = $('dog');
+    clearTimeout(timer); $('now').src = src(see); see = id;
+    n.src = src(id); n.hidden = false; n.classList.remove('go'); dog.classList.remove('hop'); void n.offsetWidth;
+    n.classList.add('go'); if (hop) dog.classList.add('hop');
+    timer = setTimeout(function () { $('now').src = src(id); }, 750);
+  }
+  function words() {
+    var s = by(see), lock = locked(s);
+    $('t').textContent = lock ? s.nm + ' 미리 보기' : see === 'base' ? '지금은 원래 방이에요' : ro(s.nm) + ' 바꿨어요';
+    $('s').textContent = lock ? (s.day - day) + '일 더 걸으면 열려요' : see === 'base' ? '스타일을 누르면 방이 바뀌어요' : '가구는 그대로 있어요';
+    $('back').hidden = !lock;
+  }
+  function list() {
+    $('list').textContent = '';
+    STYLES.forEach(function (s) {
+      var li = document.createElement('li'), b = document.createElement('button'), lock = locked(s);
+      b.type = 'button'; b.dataset.id = s.id; if (lock) b.dataset.lock = '1';
+      b.setAttribute('aria-pressed', String(see === s.id));
+      b.innerHTML = '<span class="pic"><img src="' + src(s.id) + '" alt=""></span><span class="nm">' + s.nm + '</span><span class="st' + (mine === s.id ? ' on' : '') + '">' +
+        (mine === s.id ? '쓰는 중' : lock ? s.day + '일 걸으면' : '') + '</span>';
+      b.addEventListener('click', function () { pick(s.id); });
+      li.appendChild(b); $('list').appendChild(li);
+    });
+  }
+  function mark() {
+    $('list').querySelectorAll('button').forEach(function (b) {
+      var s = by(b.dataset.id), st = b.querySelector('.st'), on = mine === s.id;
+      b.setAttribute('aria-pressed', String(see === s.id));
+      st.className = 'st' + (on ? ' on' : ''); st.textContent = on ? '쓰는 중' : locked(s) ? s.day + '일 걸으면' : '';
+    });
+    words();
+  }
+  function pick(id) { var ok = !locked(by(id)); if (ok) mine = id; paint(id, ok); mark(); }
+  function setDay(d) {
+    var was = day; day = d;
+    if (locked(by(mine))) mine = 'base';
+    if (see !== mine) paint(mine, false);
+    list(); words();
+    $('days').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.d === d)); });
+    var got = STYLES.filter(function (s) { return s.day > was && s.day <= d; }).pop();
+    if (got) {
+      $('got-t').textContent = got.day + '일 걸어서 ' + got.nm + (((got.nm.charCodeAt(got.nm.length - 1) - 44032) % 28) ? '이' : '가') + ' 열렸어요';
+      $('got-p').src = src(got.id); $('use').dataset.id = got.id; $('got').showModal();
+    }
+  }
+  DAYS.forEach(function (d) {
+    var b = document.createElement('button'); b.type = 'button'; b.dataset.d = d; b.textContent = d + '일';
+    b.addEventListener('click', function () { setDay(d); }); $('days').appendChild(b);
+  });
+  $('back').addEventListener('click', function () { paint(mine, false); mark(); });
+  $('later').addEventListener('click', function () { $('got').close(); });
+  $('use').addEventListener('click', function () { $('got').close(); pick($('use').dataset.id); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  setDay(0);
+})();
+</script>
+</body>
+</html>
