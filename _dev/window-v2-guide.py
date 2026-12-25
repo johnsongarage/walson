@@ -1,7 +1,7 @@
 # 창 넷·좁은 창 커튼 다시 받기(12/25) — 그림 AI에 첨부할 밑그림(각도·비율)과 화풍 견본
 #   python3 _dev/window-v2-guide.py → sian-ref/softcartoon/window-v2/guide_*.png · style_*.png
 # 오른벽용(왼쪽이 높음). 각도는 방과 같은 2:1. 유리 비율은 지금 조각(open.json)과 같게 — 받은 뒤 자리 숫자를 안 바꾸려고.
-# 바탕·유리 모두 초록(#00B140): 예전 자홍 유리는 창틀에 분홍으로 번졌다. 프롬프트는 같은 폴더 PROMPTS.md
+# 바탕·유리 모두 초록(#00B140): 예전 자홍 유리는 창틀에 분홍으로 번졌다. 프롬프트는 같은 폴더 hq walson/WINDOW_V2_PROMPTS.md
 import math, os
 from PIL import Image, ImageDraw
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
