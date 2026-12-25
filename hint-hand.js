@@ -2,7 +2,7 @@
 // "바닥 톡 걸어가기"·"날짜를 누르면 …" 같은 조작 설명 글 대신, 누를 곳 위에서 손가락이 톡(또는 좌우로 끌기) 움직인다.
 //   WalsonHand.show(target, { key, kind: 'tap'|'drag'|'pinch', at: [x비율, y비율], dx: 끌기 거리(px), delay: ms, loops: 번 })
 //   - key마다 이 휴대폰에서 한 번만(localStorage walson_hand_<key>) — 화면을 한 번 만지거나 loops번 돌면 사라지고 다시 안 나온다.
-//   - at은 target 안 자리(0~1, 기본 가운데). 손가락 끝이 그 자리를 가리킨다.
+//   - at은 target 안 자리(0~1, 기본 가운데). 손가락 끝이 그 자리를 가리킨다. 띄울 때 정해지는 자리면 함수로(null이면 안 띄움).
 //   - 움직임 줄이기 설정이면 움직이지 않고 2.5초 보였다 사라진다.
 //   - 글자는 없다 — 화면 읽기 프로그램용 설명은 target의 aria-label에 둔다.
 //   - pinch(12/12 가르시아 "줌인을 했을 때 박혀 있는 사진들을 볼 수 있다고 알려주는"): 손가락 끝 두 점이 대각선으로 벌어지고 그 사이에 작은 사진 조각 셋이 겹쳐 떠오른다.
@@ -56,7 +56,8 @@
       if (window.WalsonQueue && WalsonQueue.covered && WalsonQueue.covered()) return;   // [아지트] 창이 떠 있으면 그 위로 안 띄우고 다음 기회에(12/25)
       var rc = target.getBoundingClientRect();
       if (rc.width < 4 || rc.height < 4) return;   // 안 보이는 칸이면 다음 기회에
-      var at = o.at || [0.5, 0.5], x = rc.left + window.scrollX + rc.width * at[0], y = rc.top + window.scrollY + rc.height * at[1];
+      var at = typeof o.at === 'function' ? o.at() : o.at || [0.5, 0.5]; if (!at) return;   // 함수면 띄우는 순간의 자리(없으면 다음 기회에)
+      var x = rc.left + window.scrollX + rc.width * at[0], y = rc.top + window.scrollY + rc.height * at[1];
       var el = document.createElement('div');
       el.className = 'wh-hand ' + (o.kind === 'pinch' ? 'wh-pinch' + (REDUCE ? ' wh-still' : '') : REDUCE ? '' : o.kind === 'drag' ? 'wh-drag' : 'wh-tap');
       el.style.left = (x - 14) + 'px'; el.style.top = (y - 1) + 'px';

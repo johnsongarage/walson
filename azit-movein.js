@@ -50,7 +50,7 @@
   function josa(w, a, b) { var c = w.charCodeAt(w.length - 1); return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b); }
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; if (t === 'button') e.type = 'button'; return e; }
 
-  // H — azit.html이 주는 것: AZ · prog() · on() · sig()(지금 벽 색) · hasDog() · add([id…], 다 놓은 뒤) · hold(id)(아직 방에 안 보이게) · say(글) · goMove() · goWall() · goDog() · goWalk() · dog()(우리 개 그림) · redraw() · calm()(창을 띄워도 되는 때) · boxEnd()(상자를 다 놓은 뒤)
+  // H — azit.html이 주는 것: AZ · prog() · on() · sig()(지금 벽 색) · hasDog() · add([id…], 다 놓은 뒤) · hold(id)(아직 방에 안 보이게) · say(글) · undo(글, 되돌리는 일) · goMove() · goWall() · goDog() · goWalk() · dog()(우리 개 그림) · redraw() · calm()(창을 띄워도 되는 때) · boxEnd()(상자를 다 놓은 뒤)
   window.WalsonMovein = function (H) {
     var AZ = H.AZ, nextT = 0, onClose = null, st = null, back = null, lastFocus = null, styled = false;
     try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { st = null; }
@@ -170,7 +170,7 @@
         ul.appendChild(li);
       });
       s.m.appendChild(ul);
-      if (!ready().length) { var off = el('button', 'mi-off', '할 일 그만 보기'); off.addEventListener('click', function () { st.end = 1; save(); track('off'); close(); H.redraw(); }); s.m.appendChild(off); }
+      if (!ready().length) { var off = el('button', 'mi-off', '할 일 그만 보기'); off.addEventListener('click', function () { st.end = 1; save(); track('off'); close(); H.redraw(); H.undo('집들이 할 일을 접었어요', function () { st.end = 0; save(); H.redraw(); }); }); s.m.appendChild(off); }
     }
     function claim(t) {
       if (st.got[t.id]) return;
