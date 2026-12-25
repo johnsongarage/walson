@@ -65,13 +65,15 @@
     S(2.62, () => { all.forEach((d, i) => { const q = BEDS[i]; if (Math.hypot(d.x - q[1], d.y - q[2]) > 70) { d.run((function* () { yield* A.go(d, q[1], q[2], { run: true, sp: 1500, end: 'sleep' }); })()); } }); flop(st, all.filter((d, i) => Math.hypot(d.x - BEDS[i][1], d.y - BEDS[i][2]) <= 70)); });
     S(3.0, () => st.snd('snore', { v: 0.8 })); S(3.1, () => st.camTo({ x: 540, y: 1110, z: 1.2 }, 1.2)); S(3.55, () => st.tag(D('golden'), '딥슬립', 0.8));
     // 산…더미 · 산…수 · 산…책
+    //   마지막 "산..."에서 화면을 당겼을 때 앞줄에 안 가리고 화면 안에 다 들어오는 이름표만. 25마리 이름은 끝 단체 사진에서 다 나온다
+    const CLEAR = ['schnauzer', 'spitz', 'golden', 'poodle', 'maltipoo', 'chihuahua', 'bichon', 'yorkie'];
     const dots = (t) => ['산', '산.', '산..', '산...'].forEach((w, i) => S(t + [0, 0.24, 0.38, 0.52][i], () => { say(w); st.snd('type', { v: i ? 0.6 : 1 }); }));
     dots(4.35); S(4.5, () => { up(st, all); st.snd('alert', { v: 0.35, at: 0.1 }); });
     type(5.45, [['산더'], ['산더미'], ['산더미', '같은 빨래'], ['산더미', '같은 빨래 언제 개지']]); S(5.76, () => flop(st, all)); S(6.0, () => st.snd('snore', { v: 0.6 }));
     dots(6.75); S(6.88, () => up(st, all));
     type(7.55, [['산수'], ['산수', '숙제는'], ['산수', '숙제는 다 했니']]); S(7.82, () => flop(st, all)); S(8.05, () => st.snd('snore', { v: 0.6 }));
-    dots(8.75); S(8.88, () => { up(st, rest, 'sit'); st.snd('riser', { v: 0.8, d: 1.85 }); }); S(9.25, () => { rest.forEach((d) => { d.still = true; }); st.names(rest); });
-    [[9.45, 1.3, 1165], [10.0, 1.52, 1150]].forEach(([t, z, y]) => S(t, () => { st.camTo({ x: 540, y, z }, 0.09, 'out'); st.snd('drum', { v: 0.8 }); }));
+    dots(8.75); S(8.88, () => { up(st, rest, 'sit'); st.snd('riser', { v: 0.8, d: 1.85 }); }); S(9.25, () => { rest.forEach((d) => { d.still = true; }); st.names(CLEAR.map(D)); });
+    [[9.45, 1.3, 1140], [10.0, 1.44, 1118]].forEach(([t, z, y]) => S(t, () => { st.camTo({ x: 540, y, z }, 0.09, 'out'); st.snd('drum', { v: 0.8 }); }));
     const T1 = 10.75;
     S(T1, () => { st.caps = []; st.caption(['산*책* 갈까?'], { x: 480, y: 372, px: 168, now: 1 }); st.names(null, false); st.flash = 1; st.dim = 0; st.camTo(WIDE, 0.16, 'out'); st.shake(16); st.music(0.4); st.snd('pack1', { v: 0.9 }); st.snd('jingle', { v: 1, at: 0.05 }); st.snd('jingle', { v: 0.8, at: 0.55 }); lead.t0 = st.t; st.tw(0.3, (k) => { lead.k = k; }, 'back'); st.snd('tada', { v: 0.6 }); [1, 3, 5].forEach((n, i) => st.snd('bark' + n, { v: 0.5, at: 0.1 + i * 0.16 })); jump(st, rest); });
     S(T1 + 0.45, () => { st.camTo({ x: 545, y: 1105, z: 1.4 }, 0.4); st.tag(SZ, '못 들음', 1.05); });       // 꼭 한 마리는 딴짓
