@@ -39,162 +39,27 @@
 </header>
 <div id="stage"><canvas id="cv" tabindex="0" role="button" aria-label="강아지를 누르면 날아요"></canvas></div>
 <footer><button type="button" id="go">날리기</button><button type="button" id="slow" aria-pressed="false">느리게</button></footer>
-<script src="icons/soft/copter/tail/tails.js"></script>
+<script src="icons/soft/copter/tail/tails.js?v=4"></script>
+<script src="copter-tail.js?v=1"></script>
 <script>
 (function () {
-  var T = window.COPTER_TAILS, DIR = 'icons/soft/copter/tail/', V = 4;
+  var CT = window.WalsonCopterTail, T = CT.info;   // 움직임은 copter-tail.js(아지트와 같이 씀)
   var NAMES = { chihuahua: '치와와', pom: '포메', shiba: '시바', poodle: '푸들', maltese: '말티즈', maltipoo: '말티푸', bichon: '비숑', corgi: '코기', beagle: '비글', golden: '골든', jindo: '진돗개', yorkie: '요크셔', shihtzu: '시츄',
     schnauzer: '슈나우저', frenchie: '프렌치불독', cocker: '코카', sheltie: '셸티', spitz: '스피츠', minpin: '미니핀', chihuahua_long: '장모 치와와', dachs: '닥스훈트', husky: '허스키', bordercollie: '보더콜리', greyhound: '그레이하운드', bedlington: '베들링턴' }, IDS = Object.keys(NAMES);
-  var CUTS = ['wag', 'crouch', 'fly1', 'fly2', 'flail', 'land'];
   var cv = document.getElementById('cv'), ctx = cv.getContext('2d'), W = 0, H = 0, DPR = 1;
-  var IM = {}, dogs = [], pick = 'chihuahua', slow = false, last = 0;
-
-  // ── 꼬리 ── 곧게 편 꼬리 한 장을 휜 선을 따라 휘게 놓는다
-  // q: lean 꼬리 전체 기울기 · a 휘는 각 · th 도는 자리 · z 앞뒤로 도는 정도(0 좌우로만, 1 원) · lag 끝이 뒤따라오는 정도
-  var N = 20;
-  function spine(q, L) {
-    var x = 0, y = 0, out = [[0, 0]], cl = Math.cos(q.lean), sl = Math.sin(q.lean), ds = L / N;
-    for (var i = 1; i <= N; i++) {
-      var s = i / N, e = Math.min(1, s / 0.6), a = q.a * (0.06 + 0.94 * e * e * (3 - 2 * e)), th = q.th - q.lag * s;
-      var tx = a * Math.cos(th), tz = a * q.z * Math.sin(th), m = Math.hypot(tx, tz) || 1e-6, k = Math.sin(m) / m;
-      var dx = k * tx, dy = -Math.cos(m) + k * tz * 0.3;   // 살짝 위에서 본 각도
-      x += (dx * cl - dy * sl) * ds; y += (dx * sl + dy * cl) * ds; out.push([x, y]);
-    }
-    return out;
-  }
-  // 휜 선의 양옆으로 폭만큼 벌린 점들을 이어 그물로 — 조각 사이 테두리가 끊기지 않는다
-  function drawTail(g, id, q, sc, soft) {
-    var t = T[id].tail, im = soft ? IM[id].soft : IM[id].tail, body = t.h - t.pad, p = spine(q, body * sc), hw = t.w * sc / 2, tan = [], i, k;
-    // 꼬리가 화면 쪽을 똑바로 향하면 선이 제자리에서 뒤집혀 그림이 접힌다 → 한 칸에 꺾이는 각과 줄어드는 길이에 끝을 두고 다시 잇는다(동그랗게 말려 보임)
-    var ds = body * sc / N, hd = 0, r = [[0, 0]];
-    for (i = 0; i <= N; i++) {
-      var x = 0, y = 0;
-      for (k = -2; k <= 2; k++) { var a = Math.max(0, Math.min(N - 1, i + k)), wt = 3 - Math.abs(k); x += (p[a + 1][0] - p[a][0]) * wt; y += (p[a + 1][1] - p[a][1]) * wt; }
-      var m = Math.hypot(x, y) / 9 / ds, w = Math.atan2(y, x), dh = i ? Math.atan2(Math.sin(w - hd), Math.cos(w - hd)) : 0;
-      var len = Math.max(0.42, Math.min(1, m)) * ds, cap = Math.min(0.24, 0.85 * len / hw);   // 넓은 꼬리는 덜 꺾는다(안쪽이 접히지 않게)
-      hd = i ? hd + Math.max(-cap, Math.min(cap, dh * Math.min(1, m * 2.2))) : w;
-      tan.push([Math.cos(hd), Math.sin(hd)]);
-      if (i < N) { r.push([r[i][0] + tan[i][0] * len, r[i][1] + tan[i][1] * len]); }
-    }
-    p = r;
-    var rows = [[p[0][0] - tan[0][0] * t.pad * sc, p[0][1] - tan[0][1] * t.pad * sc, tan[0], t.h]];   // 몸 뒤로 들어가는 뿌리
-    for (i = 0; i <= N; i += soft ? 2 : 1) rows.push([p[i][0], p[i][1], tan[i], body * (1 - i / N)]);
-    var pt = function (r, s) { return [r[0] - r[2][1] * hw * s, r[1] + r[2][0] * hw * s]; };
-    for (i = 0; i < rows.length - 1; i++) {
-      var A = rows[i], B = rows[i + 1], al = pt(A, -1), ar = pt(A, 1), bl = pt(B, -1), br = pt(B, 1);
-      // 이음매 실금이 안 보이게 앞뒤 조각이 조금씩 겹치고, 첫 세모는 네모 전체를 칠한 뒤 둘째 세모를 덮는다
-      var e = Math.min(0.8, 0.22 * Math.hypot(bl[0] + br[0] - al[0] - ar[0], bl[1] + br[1] - al[1] - ar[1]) / 2), ta = A[2], tb = B[2], al2 = [al[0] - ta[0] * e, al[1] - ta[1] * e], ar2 = [ar[0] - ta[0] * e, ar[1] - ta[1] * e], bl2 = [bl[0] + tb[0] * e, bl[1] + tb[1] * e], br2 = [br[0] + tb[0] * e, br[1] + tb[1] * e];
-      tri(g, im, al, ar, bl, 0, A[3], t.w, A[3], 0, B[3], [al2, ar2, br2, bl2]); tri(g, im, ar, br, bl, t.w, A[3], t.w, B[3], 0, B[3], [ar2, br2, bl2]);
-    }
-  }
-  function tri(g, im, a, b, c, u0, v0, u1, v1, u2, v2, clip) {
-    var d = (u1 - u0) * (v2 - v0) - (u2 - u0) * (v1 - v0); if (!d) return;
-    var m11 = ((b[0] - a[0]) * (v2 - v0) - (c[0] - a[0]) * (v1 - v0)) / d, m12 = ((b[1] - a[1]) * (v2 - v0) - (c[1] - a[1]) * (v1 - v0)) / d;
-    var m21 = ((c[0] - a[0]) * (u1 - u0) - (b[0] - a[0]) * (u2 - u0)) / d, m22 = ((c[1] - a[1]) * (u1 - u0) - (b[1] - a[1]) * (u2 - u0)) / d;
-    g.save(); g.beginPath(); clip.forEach(function (q) { g.lineTo(q[0], q[1]); }); g.closePath(); g.clip();
-    g.transform(m11, m12, m21, m22, a[0] - m11 * u0 - m21 * v0, a[1] - m12 * u0 - m22 * v0); g.drawImage(im, 0, 0); g.restore();
-  }
-  // 잔상용 꼬리 — 어두운 둘레 선을 털색으로 덮은 것(선이 겹치면 빗살처럼 보인다)
-  function softTail(im, col) {
-    var c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; var g = c.getContext('2d');
-    g.drawImage(im, 0, 0); g.globalCompositeOperation = 'lighten'; g.fillStyle = 'rgb(' + col + ')'; g.fillRect(0, 0, c.width, c.height);
-    g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0); return c;
-  }
-  // 지나간 자리 — 작은 판에 한 번 그려 옅게 얹는다(겹친 조각이 진해지지 않게)
-  var gh = document.createElement('canvas'), gg = gh.getContext('2d');
-  function ghosts(id, q, sc, n, step, alpha) {
-    var R = (T[id].tail.h) * sc * 1.25, k = Math.min(1, 150 / R) * 1; gh.width = gh.height = Math.ceil(R * 2 * k);
-    for (var i = n; i >= 1; i--) {
-      gg.setTransform(1, 0, 0, 1, 0, 0); gg.clearRect(0, 0, gh.width, gh.height); gg.setTransform(k, 0, 0, k, R * k, R * k);
-      drawTail(gg, id, { lean: q.lean, a: q.a, th: q.th - i * step, z: q.z, lag: q.lag }, sc, true);
-      ctx.save(); ctx.globalAlpha = alpha * Math.pow(1 - i / (n + 1), 1.2); ctx.drawImage(gh, -R, -R, R * 2, R * 2); ctx.restore();
-    }
-  }
-
-  // 하늘에서 표정(12/25 가르시아 "하늘에서 얼굴 표정 바뀌게 할 순 없어? 계속 웃고만 있어서") — [나는 동안의 몇 할까지, 컷]
-  //   뜨는 순간 놀람(flail) → 어안이 벙벙한 채 조금 더 → 눈 감고 만끽(fly2) → 활짝(fly1) → 다시 만끽 → 꼬리가 느려지면 깜짝(flail)
-  var FACE = [[0.07, 'flail'], [0.38, 'fly2'], [0.8, 'fly1'], [1.01, 'fly2']];
-  // ── 움직임 ── 살랑 → 빨라짐 → 웅크림 → 엉덩이부터 뜸 → 매달려 돎 → 꼬리가 느려짐 → 떨어짐 → 철퍼덕
-  var SEG = [['wind', 1.15], ['crouch', 0.3], ['up', 0.75], ['fly', 3.8], ['slow', 0.6], ['fall', 0.3], ['land', 1.05]];
-  var HANG = 0.76;   // 하늘에서 몸이 매달린 각(뿌리에서 몸 가운데 쪽) — 컷마다 몸이 기운 각(tilt)을 빼고 돌려서 어느 표정이든 몸이 같은 자리에 온다
-  function Dog(id, i) { this.id = id; this.seg = 'idle'; this.t = 0; this.k = 0; this.cut = 'wag'; this.q = { lean: -0.72, a: 0.5, th: i * 2, z: 0, lag: 0.7 }; this.v = 13; this.lift = 0; this.dx = 0; this.vx = 0; this.rot = 0; this.sy = 1; this.ry = null; this.dust = 9; this.clock = i; }
-  Dog.prototype.start = function () { if (this.seg === 'idle') { this.seg = 'wind'; this.t = 0; this.k = 0; } };
-  function ease(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
-  function to(v, w, r, dt) { return w + (v - w) * Math.exp(-r * dt); }
-  Dog.prototype.step = function (dt) {
-    this.clock += dt; this.t += dt; this.dust += dt;
-    var i = SEG.map(function (s) { return s[0]; }).indexOf(this.seg);
-    if (i >= 0 && this.t >= SEG[i][1]) {
-      this.t -= SEG[i][1]; this.seg = i + 1 < SEG.length ? SEG[i + 1][0] : 'idle';
-      if (this.seg === 'land' || this.seg === 'up') this.dust = 0;
-      if (this.seg === 'land') this.sy = 0.7;
-    }
-    var s = this.seg, t = this.t, i2 = SEG.map(function (x) { return x[0]; }).indexOf(s), e = i2 >= 0 ? t / SEG[i2][1] : 0, q = this.q;
-    var g = { lean: -0.72, a: 0.5, z: 0, lag: 0.7, v: 13, rot: 0, sy: 1 }; this.cut = 'wag'; var air = s === 'up' || s === 'fly' || s === 'slow';
-    if (s === 'wind') { g.a = 0.5 + 0.75 * e; g.z = ease((e - 0.25) / 0.6); g.lean = -0.72 + 0.5 * ease(e); g.v = 13 + 9 * e; g.rot = 0.02 * Math.sin(q.th) * e; }
-    else if (s === 'crouch') { this.cut = 'crouch'; g.a = 1.45; g.z = 1; g.lean = -0.1; g.v = 23; g.sy = 0.86; }
-    else if (s === 'up' || s === 'fly') { this.cut = s === 'up' ? 'flail' : FACE.filter(function (f) { return e < f[0]; })[0][1]; g.a = 1.62; g.z = 1; g.lean = 0; g.v = 23; g.lag = 0.95; g.rot = HANG - this.vx * 0.22 + 0.01 * Math.sin(q.th - 1); }
-    else if (s === 'slow') { this.cut = 'flail'; g.a = 1.62 - 0.8 * e; g.z = 1; g.lean = 0; g.v = 23 - 17 * ease(e); g.rot = HANG - 0.06 + 0.015 * Math.sin(this.clock * 30); }
-    else if (s === 'fall') { this.cut = 'flail'; g.a = 0.25; g.z = 0.4; g.lean = 0; g.v = 5; g.rot = HANG - 0.1; }
-    else if (s === 'land') { this.cut = 'land'; g.a = 0.22 + 0.22 * e; g.lean = -0.62; g.v = 9; }
-    var cs = T[this.id].cuts, off = cs[this.cut].tilt || 0, was = cs[this.was] && cs[this.was].tilt || 0;
-    if (this.was && off !== was) this.rot += (s === 'land' ? 0.1 - this.rot : was - off + (s === 'up' ? 0.3 : 0));   // 그림이 바뀐 만큼 되돌려 몸은 그대로
-    this.was = this.cut; g.rot -= off;
-    for (var n in { lean: 1, a: 1, z: 1, lag: 1 }) q[n] = to(q[n], g[n], 9, dt);
-    this.v = to(this.v, g.v, 9, dt); q.th += this.v * dt;
-    this.rot = to(this.rot, g.rot, s === 'land' ? 22 : 9, dt); this.sy = to(this.sy, g.sy, 11, dt);
-    var px = this.dx;
-    if (s === 'up') this.lift = ease(e);
-    else if (s === 'fly') { this.lift = 1 + 0.05 * Math.sin(t * 5.2) * Math.min(1, t * 2); this.dx = Math.sin(2 * Math.PI * ease(e)); }
-    else if (s === 'slow') { this.lift = to(this.lift, 0.93, 5, dt); this.dx = to(this.dx, 0, 9, dt); }
-    else if (s === 'fall') { this.lift = 0.93 * (1 - e * e); this.dx = 0; }
-    else { this.lift = 0; this.dx = 0; }
-    var c = T[this.id].cuts[this.cut], fl = T[this.id].cuts.flail, st = air || s === 'fall' ? fl.h - fl.y : (c.h - c.y) * this.sy;   // 하늘에서는 뿌리 높이를 표정과 상관없이 하나로
-    this.ry = this.ry == null ? st : to(this.ry, st, s === 'land' ? 60 : 16, dt);   // 뿌리 높이(그림 점)
-    this.vx = to(this.vx, dt > 0 ? (this.dx - px) / dt / 4 : 0, 10, dt);
-  };
-  Dog.prototype.draw = function (cx, ground, sc, lift, drift) {
-    var c = T[this.id].cuts[this.cut], st = T[this.id].cuts.wag, air = this.lift > 0.001;
-    // 뿌리 높이를 부드럽게 이어 컷이 바뀌어도 꼬리가 튀지 않는다. 땅에서는 발이 땅에 붙게 몸을 그만큼 늘이고 줄인다
-    var k = Math.min(1, this.lift), x = cx - (st.w / 2 - st.x) * sc + this.dx * drift + k * 26 * sc, y = ground - this.ry * sc - this.lift * lift;
-    var shw = st.w * sc * (0.4 - 0.12 * k), sx = cx + this.dx * drift;
-    ctx.fillStyle = 'rgba(92,62,34,' + (0.2 - 0.09 * k).toFixed(3) + ')'; ctx.beginPath(); ctx.ellipse(sx, ground, shw, shw * 0.17, 0, 0, 7); ctx.fill();
-    if (this.dust < 0.5) { var d = this.dust / 0.5; ctx.fillStyle = 'rgba(255,255,255,' + (0.85 * (1 - d)).toFixed(3) + ')'; for (var i = 0; i < 6; i++) { var sd = i % 2 ? 1 : -1, r = (12 + i * 3) * (0.6 + d) * sc; ctx.beginPath(); ctx.arc(sx + sd * (130 + i * 14 + 70 * d) * sc, ground - (6 + i * 3 + 14 * d) * sc, r, 0, 7); ctx.fill(); } }
-    ctx.save(); ctx.translate(x, y);
-    // 꼬리(몸 뒤) — 뿌리는 엉덩이 안쪽에서 나온다
-    var q = this.q, fast = Math.max(0, Math.min(1, (this.v - 13) / 8)) * q.z;
-    ctx.save(); ctx.translate(Math.sin(this.rot) * -4 * sc, 7 * sc);
-    if (fast > 0.05) ghosts(this.id, q, sc, dogs.length > 3 ? 5 : 13, dogs.length > 3 ? 0.3 : 0.17, 0.3 * fast); else ghosts(this.id, q, sc, 3, 0.14, 0.28);
-    drawTail(ctx, this.id, q, sc); ctx.restore();
-    if (fast > 0.5) this.wind(sc, fast);
-    ctx.rotate(this.rot); if (!air) ctx.scale(1, this.ry / (c.h - c.y));
-    ctx.drawImage(IM[this.id][this.cut], -c.x * sc, -c.y * sc, c.w * sc, c.h * sc);
-    ctx.restore();
-    this.box = { x: x - c.x * sc, y: y - 150 * sc, w: c.w * sc, h: c.h * sc + 150 * sc };
-  };
-  Dog.prototype.wind = function (sc, f) {   // 꼬리 끝을 따라 도는 짧은 바람 선
-    var t = T[this.id].tail, L = (t.h - t.pad) * sc, hy = -L * 0.33, R = L * 0.86;
-    ctx.save(); ctx.strokeStyle = 'rgba(' + t.ink + ',' + (0.5 * f).toFixed(2) + ')'; ctx.lineWidth = 3.4 * sc; ctx.lineCap = 'round';
-    for (var k = 0; k < 2; k++) { var a = this.q.th - this.q.lag - 0.7 - k * Math.PI; ctx.beginPath(); ctx.ellipse(0, hy, R * (1.06 + 0.07 * k), R * 0.34, 0, a - 0.8, a); ctx.stroke(); }
-    ctx.restore();
-  };
+  var dogs = [], pick = 'chihuahua', slow = false, last = 0;
 
   // ── 화면 ──
   function fit() { var b = cv.getBoundingClientRect(); DPR = Math.min(2.5, window.devicePixelRatio || 1); W = b.width; H = b.height; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); }
   var GO = document.getElementById('go').textContent;
-  function need(id) {   // 고른 견종 그림만 받는다
-    if (IM[id]) return IM[id].ok;
-    var m = IM[id] = {};
-    return (m.ok = Promise.all(CUTS.concat('tail').map(function (c) { return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { m[c] = im; ok(); }; im.onerror = no; im.src = DIR + id + '_' + c + '.webp?v=' + V; }); })).then(function () { m.soft = softTail(m.tail, T[id].tail.col); }, function (e) { delete IM[id]; throw e; }));
-  }
   function set(id) {
     pick = id; mark();
-    return Promise.all((id === 'all' ? IDS : [id]).map(need)).then(function () { if (pick === id) show(id); }, function () { document.getElementById('go').textContent = '그림을 불러오지 못했어요'; });
+    return Promise.all((id === 'all' ? IDS : [id]).map(CT.load)).then(function () { if (pick === id) show(id); }, function () { document.getElementById('go').textContent = '그림을 불러오지 못했어요'; });
   }
   function mark() { [].forEach.call(document.querySelectorAll('#pick button'), function (b) { var on = b.dataset.id === pick; b.setAttribute('aria-pressed', String(on)); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }); }
   function show(id) {
     document.getElementById('go').textContent = GO;
-    dogs = (id === 'all' ? IDS : [id]).map(function (d, i) { return new Dog(d, i); });
+    dogs = (id === 'all' ? IDS : [id]).map(function (d, i) { return new CT.Dog(d, i); });
     go();
   }
   function go() { dogs.forEach(function (d, i) { setTimeout(function () { if (dogs.indexOf(d) >= 0) d.start(); }, (i * 260) % 2600); }); }
@@ -206,7 +71,7 @@
     for (var y = 0; y < rows; y++) ctx.fillRect(0, ch * (y + 0.78), W, ch * 0.22);
     dogs.forEach(function (d, i) {
       var c = T[d.id].cuts.wag, col = i % cols, row = Math.floor(i / cols), sc = Math.min(cw * (n > 1 ? 0.7 : 0.58) / c.w, ch * (n > 1 ? 0.5 : 0.44) / c.h);
-      d.draw(x0 + cw * (col + 0.5), ch * (row + 0.89), sc, Math.min(ch * (n > 1 ? 0.24 : 0.3), c.h * sc * 0.75), n > 1 ? cw * 0.03 : Math.min(cw * 0.1, 90));
+      d.draw(ctx, x0 + cw * (col + 0.5), ch * (row + 0.89), sc, Math.min(ch * (n > 1 ? 0.24 : 0.3), c.h * sc * 0.75), n > 1 ? cw * 0.03 : Math.min(cw * 0.1, 90), { floor: true, ghosts: n > 3 ? [5, 0.3] : [13, 0.17] });
     });
   }
   function frame(now) { var dt = Math.min(0.05, (now - last) / 1000) * (slow ? 0.3 : 1); last = now; dogs.forEach(function (d) { d.step(dt); }); paint(); requestAnimationFrame(frame); }
