@@ -73,4 +73,8 @@ PROMO = [
 ]
 for k, t, d, img, *v in PROMO:
     page('s/p/' + k, t, d, img, '?from=promo-' + k, v[0] if v else None)
+# 첫 30명 모집(2026-12-25 가르시아 "그렇게 해봐") — 그림·글은 photo와 같고 유입 코드만 다르게(통계 '유입별'에서 나란히 비교). promo-photo로 시작해야 사진 안내 길(index.html·azit.html)을 같이 탄다
+for k in ('friend', 'town', 'insta'):
+    _, t, d, img, v = PROMO[0]
+    page('s/p/' + k, t, d, img, '?from=promo-photo-' + k, v)
 print(len(dogs), 'grr + star pages,', len(PROMO), 'promo pages')
