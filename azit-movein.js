@@ -128,7 +128,7 @@
       var ids = st.pk || [], all = !boxes().length; if (!ids.length) return;
       st.pk = []; save(); if (all) asking = true;
       H.redraw();
-      H.add(ids, function () { H.say(all ? '우리 집이다!' : '우리 집에 어울려!'); if (all) turn('end', 2300, function () { H.boxEnd(); H.redraw(); }); });
+      H.add(ids, function () { H.say(all ? '우리 집이다!' : '우리 집에 어울려!'); if (all) turn('end', 600, function () { H.boxEnd(); H.redraw(); }); });
     }
     function openBox() {
       clearTimeout(nextT);
@@ -153,13 +153,14 @@
     function openList() {
       check();
       var s = sheet('집들이 할 일'), ul = el('ul'); s.m.appendChild(el('p', 'mi-p', '하나 할 때마다 소품이 하나씩 와요.'));
-      st.todo.forEach(function (t) {
+      var rd = ready().length;   // 첫 산책을 맨 위, 혼자 진한 노랑으로(12/26) — 받을 것이 있으면 [받기]가 먼저
+      st.todo.slice().sort(function (a, b) { return (b.id === 'walk') - (a.id === 'walk'); }).forEach(function (t) {
         var d = def(t.id), li = el('li'), walk = t.id === 'walk', got = walk ? !!st.done.walk : !!st.got[t.id], dn = !!st.done[t.id], tx = el('span', '', d.t);
         li.appendChild(pic(walk ? 'house' : t.g)); li.appendChild(tx);
         tx.appendChild(el('small', '', got ? '받았어요' : walk ? d.sub : dn ? it(t.g).name + ' 도착' : t.id === 'move' && st.mv.length ? st.mv.length + ' / 3개 옮겼어요' : t.id === 'move' ? '눌러서 고른 뒤 끌어요' : it(t.g).name));
         if (got) li.className = 'got';
         else {
-          var b = el('button', dn ? 'get' : '', dn ? '받기' : walk ? '산책 가기' : d.go);
+          var b = el('button', dn || walk && !rd ? 'get' : '', dn ? '받기' : walk ? '산책 가기' : d.go);
           b.addEventListener('click', function () {
             if (dn) return claim(t);
             if (t.id === 'visit') return openTour(0);
