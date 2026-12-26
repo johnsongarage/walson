@@ -50,9 +50,9 @@
   function josa(w, a, b) { var c = w.charCodeAt(w.length - 1); return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b); }
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; if (t === 'button') e.type = 'button'; return e; }
 
-  // H — azit.html이 주는 것: AZ · prog() · on() · sig()(지금 벽 색) · hasDog() · add([id…], 다 놓은 뒤) · hold(id)(아직 방에 안 보이게) · say(글) · undo(글, 되돌리는 일) · goMove() · goWall() · goDog() · goWalk() · dog()(우리 개 그림) · redraw() · calm()(창을 띄워도 되는 때) · boxEnd()(상자를 다 놓은 뒤)
+  // H — azit.html이 주는 것: AZ · prog() · on() · sig()(지금 벽 색) · hasDog() · add([id…], 다 놓은 뒤) · say(글) · undo(글, 되돌리는 일) · goMove() · goWall() · goDog() · goWalk() · dog()(우리 개 그림) · redraw() · calm()(창을 띄워도 되는 때) · boxEnd()(상자를 다 놓은 뒤)
   window.WalsonMovein = function (H) {
-    var AZ = H.AZ, nextT = 0, onClose = null, st = null, back = null, lastFocus = null, styled = false;
+    var AZ = H.AZ, nextT = 0, pickT = 0, onClose = null, st = null, back = null, lastFocus = null, styled = false;
     try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { st = null; }
     if (!st || !Array.isArray(st.box) || !Array.isArray(st.todo)) st = null;
     function it(id) { return AZ.byId(AZ.ITEMS, id); }
@@ -101,7 +101,7 @@
       var left = w.mile.d - (H.prog().days || 0); return left > 0 ? '찜한 ' + w.name + '까지 ' + left + '일' : '';
     }
 
-    function close() { if (!back) return; back.remove(); back = null; document.removeEventListener('keydown', key); if (lastFocus && lastFocus.isConnected) try { lastFocus.focus({ preventScroll: true }); } catch (e) { /* 그대로 */ }
+    function close() { if (!back) return; clearTimeout(pickT); back.remove(); back = null; document.removeEventListener('keydown', key); if (lastFocus && lastFocus.isConnected) try { lastFocus.focus({ preventScroll: true }); } catch (e) { /* 그대로 */ }
       var f = onClose; onClose = null; if (f) f();
     }
     function key(e) { if (e.key === 'Escape') close(); }
@@ -126,12 +126,18 @@
     var asking = false;   // 상자를 다 놓고 '자리를 바꿔 볼까요?'를 물어 줄을 설 때까지 — 소품이 놓이는 동안엔 방이 다른 카드를 안 띄움(12/25)
     function place() {   // 고른 것들을 한꺼번에 방에(중간에 닫았으면 고른 만큼만)
       var ids = st.pk || [], all = !boxes().length; if (!ids.length) return;
+      ids.forEach(function (id) { AZ.giveItem(id); st.box.forEach(function (b) { if (b.p === id) track('box' + (b.k + 1), id); }); });   // 여기서 받음 — 그전엔 다시 고를 수 있음(12/26)
       st.pk = []; save(); if (all) asking = true;
       H.redraw();
       H.add(ids, function () { H.say(all ? '우리 집이다!' : '우리 집에 어울려!'); if (all) turn('end', 600, function () { H.boxEnd(); H.redraw(); }); });
     }
-    function openBox() {
-      clearTimeout(nextT);
+    function repick() {   // 바로 앞에 고른 것 하나 무르기 — 잘못 눌러도 되돌릴 수 있게(12/26 비평)
+      clearTimeout(pickT);
+      var id = (st.pk || []).pop(); if (!id) return;
+      st.box.forEach(function (b) { if (b.p === id) b.p = ''; }); save(); openBox(id);
+    }
+    function openBox(was) {
+      clearTimeout(nextT); clearTimeout(pickT);
       var l = boxes(), b = l[0]; if (!b) return openList();
       var o = b.o.filter(free); if (!o.length) { b.p = '-'; save(); H.redraw(); return boxes().length ? openBox() : close(); }   // 그새 다 가지게 된 상자
       var B = BOX[b.k], s = sheet(B.q); s.m.insertBefore(el('p', 'mi-step', '이사 상자 ' + (st.box.length - l.length + 1) + ' / ' + st.box.length), s.h);
@@ -139,16 +145,19 @@
       onClose = place;
       var t0 = Date.now(), c = el('div', 'mi-cards' + (o.length === 2 ? ' two' : ''));
       o.forEach(function (id) {
-        var k = el('button', 'mi-card'); k.appendChild(pic(id)); k.appendChild(el('b', '', it(id).name));
+        var k = el('button', 'mi-card'); k.appendChild(pic(id)); k.appendChild(el('b', '', it(id).name)); if (id === was) k.setAttribute('aria-pressed', 'true');
         k.addEventListener('click', function () {
           if (b.p || Date.now() - t0 < 300) return;   // 앞 상자를 두 번 누른 손가락이 다음 상자를 고르지 않게
-          b.p = id; (st.pk = st.pk || []).push(id); AZ.giveItem(id); H.hold(id); save();   // pk = 골랐지만 아직 방에 안 놓은 것(그새 앱을 닫아도 다음에 놓음)
-          track('box' + (b.k + 1), id); k.setAttribute('aria-pressed', 'true');
-          setTimeout(function () { if (!back) return; if (boxes().length) openBox(); else close(); }, 320);
+          b.p = id; (st.pk = st.pk || []).push(id); save();   // pk = 골랐지만 아직 방에 안 놓은 것(그새 앱을 닫아도 다음에 놓음)
+          Array.prototype.forEach.call(c.children, function (x) { x.setAttribute('aria-pressed', String(x === k)); });
+          var more = boxes().length; if (!more) { re.textContent = '다시 고르기'; re.style.visibility = ''; }   // 마지막 상자는 조금 머물러 무를 틈을 줌
+          pickT = setTimeout(function () { if (!back) return; if (more) openBox(); else close(); }, more ? 320 : 1600);
         });
         c.appendChild(k);
       });
       s.m.appendChild(c);
+      var pk = (st.pk || []).length, re = el('button', 'mi-off', '앞 상자 다시 고르기');
+      if (pk || l.length === 1) { if (!pk) re.style.visibility = 'hidden'; re.addEventListener('click', repick); s.m.appendChild(re); }
     }
     function openList() {
       check();
