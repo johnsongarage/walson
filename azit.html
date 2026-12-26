@@ -4384,11 +4384,14 @@
   }
   function kidTapped(k) {   // 놀기 화면에서 아이를 톡 — 그 아이 역할·성격 말(누를수록 이어짐, 20초 쉬면 처음부터) · 그 아이를 움직이게(12/04)
     ctlId = k.kid; dogFaces();
-    if (copter) { if (copter.d === k) copterSkip(); return; }   // 나는 중에 누르면 철퍼덕(12/09)
+    if (teaseTap(k, k)) { k.copTaps = []; return; }
+    if (copter) { if (copter.d === k && !copter.P.tease) copterSkip(); return; }   // 나는 중에 누르면 철퍼덕(12/09)
     var st = kidSt(k.kid), now = Date.now();
     k.copTaps = (k.copTaps || []).filter(function (x) { return now - x < 1400; }); k.copTaps.push(now);
     if (k.copTaps.length >= 3 && copterStart('tap', k)) { k.copTaps = []; return; }   // 세 번 톡톡톡 = 꼬리콥터(12/09 가르시아 "같이 사는 아이도 날게")
     if (k.copTaps.length >= 3 && !copterOk(kidDogId(k)) && joyTap(k)) { k.copTaps = []; return; }   // 꼬리 그림이 없는 강아지는 폴짝 + 하트(12/22 · 12/25)
+    if (k.copTaps.length === 1 && copterCan(k)) copterSheet(kidDogId(k)).catch(function () {});
+    if (k.copTaps.length === 2 && copterTease(k)) return;   // 두 번 = 나는 척(12/26)
     if (now - k.tapT > 20000) k.tapN = 0;
     k.tapT = now; k.tapN++;
     var r = RL && RL.tapFor ? RL.tapFor(st.role, st.fl, k.tapN) : { say: '멍?', belly: false };
@@ -11096,10 +11099,11 @@
     }
     var m = c.sim || (c.sim = new CTAIL.Dog(c.id, 0, P.SEG)); m.at(t - P.M.wag.t0);
     var base = CTAIL.info[c.id].cuts.wag, sc = V * 0.95 / base.h, kk = Math.max(0, Math.min(1, m.lift));
-    var lift = P.alt * u * CP_SOFT_FLY[0] * (SHOP ? CP_SHOP_LIFT : 1), drift = P.amp * u * CP_SOFT_FLY[1];
+    var lift = P.alt * u * CP_SOFT_FLY[0] * (SHOP ? CP_SHOP_LIFT : 1) * (P.tease ? TEASE_LIFT : 1), drift = P.amp * u * CP_SOFT_FLY[1];
     shadowOn(ctx, px + m.dx * drift, py + 1, V * 0.36 * (1 - 0.45 * kk), 0.22 * (1 - 0.5 * kk));
     ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    m.draw(ctx, px, py, sc, lift, drift, { res: Z, ghosts: [7, 0.24], body: function (n, w, h) { return copterBmp(sh.poses[n], w, h); } });
+    var ak = c.air ? Math.max(0, 1 - (t - P.M.crouch.t0) / 0.22) : 0;   // 나는 척하다 이어 날 때 — 떠 있던 높이에서 스르르
+    m.draw(ctx, px, py - (ak ? c.air * lift * ak * ak : 0), sc, lift, drift, { res: Z, ghosts: [7, 0.24], body: function (n, w, h) { return copterBmp(sh.poses[n], w, h); } });
     ctx.restore();
     cpDust(px, py, (t - P.M.crouch.t0) / 0.45, 2, u);
     cpDust(px, py, (t - P.M.jump.t0) / 0.5, 3, u);
@@ -11107,7 +11111,7 @@
     d.box = { x: m.box.x, y: m.head, w: m.box.w, h: sh.poses[m.cut].h * sc };
     return m.head;
   }
-  function copterStart(how, k) {   // k = 같이 사는 아이(없으면 대표)
+  function copterStart(how, k, air) {   // k = 같이 사는 아이(없으면 대표) · air = 나는 척하다 이어 날 때 떠 있던 높이(없으면 처음부터)
     if (copter || copterBusy || !copterCan(k) || PLAY || PLAY_TEST) return false;   // 상황극 중·시험 판엔 안 남
     var id = k ? kidDogId(k) : cur.dog, d = k || host; copterBusy = true;
     copterSheet(id).then(function (sh) {
@@ -11116,7 +11120,8 @@
       if (fetchJob && fetchJob.dog === d) dropFetch();
       if (d.seat) { var fr = d.seat.front; unseat(d); if (fr) { d.i = fr.i; d.j = fr.j; } staticDirty = true; }   // 책상에서 내려와서
       stopAct(d); d.ti = d.i; d.tj = d.j; d.fast = false; d.amp = 0; d.idle = null; d.rest = 12;
-      copter = { id: id, sh: sh, P: copterPlan(id), t0: nowSec(), how: how, d: d };
+      copter = { id: id, sh: sh, P: copterPlan(id), t0: nowSec(), how: how, d: d }; teaseEnd = null;
+      if (air != null) { copter.t0 -= copter.P.M.crouch.t0; copter.air = air; }
       if (how === 'enter') { var v = copterGet(), day = copterToday(); if (v.day !== day) { v.day = day; v.n = 0; } v.n = (v.n || 0) + 1; copterPut(v); }
       copterTrack(how, 'start');
       if (how !== 'shop') camIn('copter');   // 가게는 당기지 않음 — 주문 말풍선·짤 위가 잘렸다(12/08)
@@ -11124,9 +11129,43 @@
     }, function () { copterBusy = false; });
     return true;
   }
+  // 두 번 톡 = 나는 척(12/26 가르시아 "유저들이 알방법잇어?" → "신호 만들기"): 꼬리가 빙글 돌며 살짝 떴다가 내려온다 — 한 번 더 누르고 싶게, 글로 설명하지 않음.
+  //   그동안이나 내려온 뒤 TEASE_MORE초 안에 한 번 더 누르면 바로 난다(빠른 세 번 톡톡톡도 그대로). 가게·상황극·못 나는 강아지는 예전대로 말만
+  var TEASE_LIFT = 0.2, TEASE_MORE = 3, teaseEnd = null, teaseMore = false, teaseLoad = null;   // teaseLoad = 나는 척할 그림을 받는 중인 강아지
+  function teasePlan(id) {
+    var P = copterPlan(id), at = 0; P.M = {}; P.tease = true;
+    [['wag', 0.6], ['crouch', 0.2], ['jump', 0.32], ['fly', 0], ['down', 0.24], ['land', 0.6]].forEach(function (x) { P.M[x[0]] = { k: x[0], t0: at, t1: at + x[1] }; at += x[1]; });
+    P.T = at; P.SEG = [['wind', 0.6], ['crouch', 0.2], ['up', 0.32], ['fall', 0.24], ['land', 0.6]];
+    return P;
+  }
+  function copterTease(k) {
+    if (SHOP || copter || copterBusy || PLAY || PLAY_TEST || !copterCan(k)) return false;
+    var id = k ? kidDogId(k) : cur.dog, d = k || host; copterBusy = true; teaseMore = false; teaseLoad = d;
+    copterSheet(id).then(function (sh) {
+      copterBusy = false; teaseLoad = null;
+      if (PLAY || !copterCan(k) || (k ? kidDogId(k) : cur.dog) !== id) return;
+      if (teaseMore) { teaseMore = false; copterStart('tap', k); return; }   // 그림을 받는 사이 세 번째 톡
+      if (fetchJob && fetchJob.dog === d) dropFetch();
+      if (d.seat) { var fr = d.seat.front; unseat(d); if (fr) { d.i = fr.i; d.j = fr.j; } staticDirty = true; }
+      stopAct(d); d.ti = d.i; d.tj = d.j; d.fast = false; d.amp = 0; d.idle = null; d.rest = 6;
+      copter = { id: id, sh: sh, P: teasePlan(id), t0: nowSec(), how: 'tease', d: d }; kick();
+    }, function () { copterBusy = false; teaseLoad = null; });
+    return true;
+  }
+  function teaseTap(d, k) {   // 나는 척하는 동안·바로 뒤의 톡 → 꼬리가 이미 도니 웅크리는 데부터 진짜로 난다
+    if (copterBusy && teaseLoad === d) { teaseMore = true; return true; }
+    if (copter && copter.P.tease && copDog() === d) {
+      var c = copter, air = c.sim ? Math.max(0, c.sim.lift) * TEASE_LIFT : 0; copter = null;
+      if (!copterStart('tap', k, air)) { copter = c; return false; }
+      copter = c; return true;   // 새 비행이 이어받을 때까지 그대로 그린다
+    }
+    if (!copter && teaseEnd && teaseEnd.d === d && nowSec() - teaseEnd.t < TEASE_MORE) { teaseEnd = null; return copterStart('tap', k); }
+    return false;
+  }
   function copterTick() {   // step에서 — 나는 동안 제자리, 끝나면 평소로
     if (!copter) return;
     var d = copDog(); d.ti = d.i; d.tj = d.j; d.amp = 0; d.idle = null;
+    if (copter.P.tease) { if (nowSec() - copter.t0 > copter.P.T) { teaseEnd = { d: d, t: nowSec() }; copter = null; staticDirty = true; } return; }
     if (nowSec() - copter.t0 > copter.P.T + 0.3) { copterTrack(copter.how, copter.skip ? 'skip' : 'done'); copter = null; staticDirty = true; camOut('copter'); }
   }
   function copterSkip() {   // 나는 중에 누르면 바로 철퍼덕
@@ -11149,7 +11188,8 @@
   }
   function dogTapped() {   // 우리 개 톡 — 나는 중이면 철퍼덕, 빠르게 세 번이면 꼬리콥터, 아니면 역할 말
     if (ctlId !== 'main') { ctlId = 'main'; dogFaces(); }   // 대표 강아지를 움직이게(12/04)
-    if (copter) { if (copDog() === host) copterSkip(); return; }
+    if (teaseTap(host)) { copterTaps = []; return; }
+    if (copter) { if (copDog() === host && !copter.P.tease) copterSkip(); return; }
     var now = Date.now();
     copterTaps = copterTaps.filter(function (x) { return now - x < 1400; }); copterTaps.push(now);
     if (copterTaps.length >= 3) {   // 세 번 톡톡톡 — 상황극 중이어도 그만두고 난다(12/03)
@@ -11158,6 +11198,8 @@
       if (!was && !copterOk(myDogId()) && joyTap(host)) { copterTaps = []; return; }
       if (was) return;
     }
+    if (copterTaps.length === 1 && !PLAY && !SHOP && copterCan()) copterSheet(cur.dog).catch(function () {});   // 다음 톡이 바로 돌게 그림을 미리
+    if (copterTaps.length === 2 && copterTease()) return;
     if (PLAY) { playDogTap(); return; }   // 상황극 중 — 대본의 tap 한마디(낮잠이면 깸)
     roleTap();
   }
