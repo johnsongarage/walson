@@ -20,7 +20,7 @@
 var LOG_SHEET = 'log';
 var DASH_SHEET = '요약';
 var TZ = 'Asia/Seoul';
-var EVENTS = ['open', 'start_done', 'art', 'walk_done', 'share', 'friend', 'store_visit', 'game'];   // game = 멍카페 한 판(12/10)
+var EVENTS = ['open', 'start_done', 'art', 'walk_done', 'share', 'friend', 'store_visit', 'game', 'rooms'];   // game = 멍카페 한 판(12/10)
 var HEADER = ['받은 시각', '날짜', '기기', '이벤트', '화면', '유입', '첫 유입', '홈화면앱', '샘플', '운영자', '값', '테스트'];
 // 시뮬레이터(simulate.html)가 보낸 기록은 '테스트' 칸이 1 — 운영 요약에서 빼고 '요약(테스트)'에서만 센다.
 // 테스트 기록만 보낸 쪽 날짜(m.t)를 쓴다(지난 30일을 몇 초 만에 만들기 위해). 실제 기록은 늘 받은 시각.
