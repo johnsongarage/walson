@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>세 번째 산책 선물 — 꼬리콥터</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  /* 12/26 가르시아 "어떤식으로 저걸 주는게맞을지에대한 고민이 필요하지 않을까?" → 세 번째 산책 선물 흐름 "그래".
+     사진으로 만든 우리 개가 나는 모습을 받는 다섯 장면. 치와와는 사진 강아지 대역. 저장·전송 없음 */
+  :root { --ink: #2c2018; --soft: #75624f; --line: #e6d8c2; --paper: #fffaf0; --hl: #f2b52f; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; height: 100dvh; background: #f3e9d8; color: var(--ink); font: 500 16px/1.5 Pretendard, -apple-system, "Malgun Gothic", sans-serif; word-break: keep-all; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, canvas:focus-visible { outline: 3px solid #2f7d55; outline-offset: 2px; }
+  nav { flex: none; display: flex; gap: 6px; width: 100%; max-width: 480px; margin: 0 auto; padding: calc(8px + env(safe-area-inset-top)) 10px 8px; }
+  nav button { flex: 1; min-width: 0; min-height: 48px; padding: 4px 2px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); font-size: 13px; font-weight: 700; line-height: 1.25; }
+  nav button[aria-current="step"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  #stage { position: relative; flex: 1; min-height: 0; width: 100%; max-width: 480px; margin: 0 auto; overflow: hidden; background: #d2c3ab; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .bub { position: absolute; left: 0; top: 0; max-width: 240px; padding: 9px 13px; border: 2px solid var(--ink); border-radius: 14px; background: #fff; font-weight: 700; line-height: 1.4; white-space: pre-line; text-align: center; pointer-events: none; opacity: 0; transition: opacity .15s; }
+  .bub.on { opacity: 1; }
+  .bub small { display: flex; justify-content: center; align-items: center; gap: 5px; margin-top: 5px; font-size: 13px; font-weight: 600; color: var(--soft); }
+  .bub i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid #c99a2e; } .bub i.f { background: var(--hl); }
+  .band { position: absolute; left: 12px; right: 12px; top: 12px; padding: 11px 14px; border-radius: 14px; background: var(--paper); box-shadow: 0 2px 10px rgba(44, 32, 24, .14); }
+  .band b { display: block; } .band span { font-size: 14px; color: var(--soft); }
+  .dim { position: absolute; inset: 0; display: flex; align-items: flex-end; background: rgba(44, 32, 24, .34); }
+  .card { width: 100%; max-height: 100%; overflow-y: auto; padding: 20px 20px calc(18px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: var(--paper); text-align: center; animation: up .3s ease-out; }
+  @keyframes up { from { transform: translateY(40px); opacity: 0; } }
+  .card h2 { margin: 0 0 6px; font-size: 21px; line-height: 1.35; } .card p { margin: 0 auto 14px; max-width: 300px; color: var(--soft); text-wrap: balance; }
+  .pic { position: relative; height: 150px; margin-bottom: 12px; } .pic img { position: absolute; left: 50%; bottom: 0; height: 118px; transform: translateX(-50%); }
+  .main { display: block; width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: var(--hl); font-size: 17px; font-weight: 800; }
+  .sub { display: block; width: 100%; min-height: 46px; margin-top: 6px; border: 0; background: none; font-weight: 600; color: var(--soft); }
+  .two { display: flex; gap: 8px; } .two .main:last-child { background: #fff; border: 1.5px solid var(--ink); }
+  #clip { width: 230px; height: 256px; margin: 0 auto 14px; border-radius: 16px; border: 1px solid var(--line); }
+  .why { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; } .why button { min-height: 48px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; font-weight: 700; } .why button[aria-pressed="true"] { border-color: var(--ink); background: #fbe7af; }
+  .foot { position: absolute; left: 14px; right: 14px; bottom: calc(16px + env(safe-area-inset-bottom)); }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { .card { animation: none; } }
+</style>
+</head>
+<body>
+<nav id="nav" aria-label="장면"></nav>
+<div id="stage">
+  <canvas id="cv" tabindex="0" role="button" aria-label="보리를 눌러 보기"></canvas>
+  <div class="bub" id="bub" role="status"></div>
+  <div class="band" id="band" hidden><b>보리는 나는 연습 중이에요</b><span>늦어도 내일 이맘때까지 보러 와 주세요</span></div>
+  <div class="foot" id="foot" hidden><button type="button" class="main" id="seeclip">꼬리콥터 짤 보기</button></div>
+  <div class="dim" id="ask" hidden><div class="card" role="dialog" aria-labelledby="ask-t">
+    <div class="pic"><img src="icons/soft/dex/chihuahua.webp" alt=""></div>
+    <h2 id="ask-t">세 번째 산책 선물이에요</h2><p>보리가 하늘을 날아 보고 싶대요. 나는 모습도 그려 드릴까요?</p>
+    <button type="button" class="main" id="yes">네, 그려 주세요</button><button type="button" class="sub" id="later">나중에</button>
+  </div></div>
+  <div class="dim" id="show" hidden><div class="card" role="dialog" aria-labelledby="show-t">
+    <canvas id="clip" aria-label="보리가 나는 모습"></canvas>
+    <h2 id="show-t">보리가 처음 난 날</h2><p>친구에게도 보여 주세요.</p>
+    <div class="two"><button type="button" class="main" data-say="앱에서는 공유 창이 열려요">공유하기</button><button type="button" class="main" data-say="앱에서는 사진첩에 저장돼요">저장하기</button></div>
+    <button type="button" class="sub" id="notmine">우리 개 같지 않아요</button>
+  </div></div>
+  <div class="dim" id="redo" hidden><div class="card" role="dialog" aria-labelledby="redo-t">
+    <h2 id="redo-t">어디가 다른가요?</h2><p id="redo-s">한 번 더 그려 드려요. 그동안은 지금 모습으로 날아요.</p>
+    <div class="why" id="why"><button type="button">눈·얼굴</button><button type="button">털색·무늬</button><button type="button">꼬리</button><button type="button">몸·크기</button></div>
+    <button type="button" class="main" id="again" disabled>다시 그려 주세요</button><button type="button" class="sub" id="keep">지금 그림으로 할게요</button>
+  </div></div>
+</div>
+<script src="icons/soft/copter/tail/tails.js?v=4"></script>
+<script src="copter-tail.js?v=4"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, CT = window.WalsonCopterTail, ID = 'chihuahua', RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var STEPS = ['알게 되기', '셋째 산책', '연습 중', '받는 날', '자랑하기'], step = 0, cv = $('cv'), ctx = cv.getContext('2d'), W, H, D, K, OX, OY, room = new Image(), pic = new Image();
+  var dog = null, clip = null, taps = [], nTap = 0, hop = null, sayEnd = 0, now = 0, last = 0, begin = 0, flown = false, head = 0, timer = 0;
+  STEPS.forEach(function (s, i) { var b = document.createElement('button'); b.type = 'button'; b.textContent = s; b.onclick = function () { go(i); }; $('nav').appendChild(b); });
+  function mk() { var s = CT.SEG.slice(); s.swing = true; return new CT.Dog(ID, 0, s); }
+  function fit() {
+    var b = $('stage').getBoundingClientRect(); D = Math.min(3, window.devicePixelRatio || 1); W = b.width; H = b.height; cv.width = Math.round(W * D); cv.height = Math.round(H * D);
+    K = Math.max(W / 351, H / 608); OX = (W - 351 * K) / 2; OY = Math.min(0, Math.max(H - 608 * K, H / 2 - 330 * K));   // 방 그림(351×608점)을 꽉 차게, 바닥이 가운데 오게
+  }
+  function say(t, sec, dots) {
+    var b = $('bub'); b.textContent = t; sayEnd = now + sec;
+    if (dots != null) { var s = document.createElement('small'); s.appendChild(document.createTextNode('산책')); for (var i = 0; i < 3; i++) { var d = document.createElement('i'); if (i < dots) d.className = 'f'; s.appendChild(d); } b.appendChild(s); }
+    b.classList.add('on');
+  }
+  function go(i) {
+    step = i; clearTimeout(timer); taps = []; nTap = 0; hop = null; flown = false; begin = now; $('bub').classList.remove('on'); sayEnd = 0;
+    [].forEach.call($('nav').children, function (b, k) { if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+    $('ask').hidden = i !== 1; $('band').hidden = i !== 2; $('show').hidden = i !== 4; $('redo').hidden = true; $('foot').hidden = true;
+    dog = i >= 3 ? mk() : null; clip = i === 4 ? mk() : null; if (clip) fitClip();
+    if (i === 0) say('멍?', 2);
+    if (i === 3) { say('나 좀 봐 봐!', 1.4); timer = setTimeout(function () { if (step === 3 && dog) { if (RM) { flown = true; done(); } else dog.start(); } }, 1200); }
+  }
+  function done() { say('또 날고 싶으면 톡톡톡!', 9); $('foot').hidden = false; }
+  function tap() {
+    if (step === 3 && dog && dog.seg !== 'idle') return;
+    taps = taps.filter(function (t) { return now - t < 1.4; }); taps.push(now); nTap++;
+    if (step === 0) {
+      if (taps.length >= 3) { taps = []; hop = now; say('나도 날고 싶어!\n산책 두 번만 더 가자', 5, 1); } else say(taps.length === 1 ? '왜, 불렀어?' : '간지러워!', 1.6);
+    } else if (step === 2) say(['이번엔 진짜 뜬다!', '방금 봤어? 조금 떴지?', '꼬리에 힘을 줘야 하나…'][nTap % 3], 2.4);
+    else if (step === 3 && flown && taps.length >= 3 && !RM) { taps = []; $('foot').hidden = true; $('bub').classList.remove('on'); sayEnd = 0; dog.start(); }
+  }
+  function still(cx, gy, h) {   // 받기 전 — 지금 있는 그림 한 장으로 폴짝·철퍼덕
+    var y = 0, sx = 1, sy = 1, rot = 0, t;
+    if (step === 0 && hop != null) { t = now - hop; if (t < 1) { var p = (t % .5) / .5; y = Math.sin(Math.PI * p) * h * .3; sy = p < .12 || p > .9 ? .92 : 1.03; } else hop = null; }
+    if (step === 2) {   // 3.2초마다: 웅크림 → 폴짝(버둥) → 철퍼덕 → 일어남
+      t = (now - begin) % 3.2;
+      if (t < .5) sy = 1 - .16 * Math.min(1, t / .3); else if (t < 1.15) { var q = (t - .5) / .65; y = Math.sin(Math.PI * q) * h * .62; sy = 1.05; rot = .1 * Math.sin(q * 26) * (1 - q); }
+      else if (t < 2.5) { var e = Math.exp(-3.2 * (t - 1.15)); sy = 1 - .34 * e * Math.max(.35, Math.cos((t - 1.15) * 9)); }
+      sx = 1 + (1 - sy) * .6;
+    }
+    if (RM) { y = 0; sx = sy = 1; rot = 0; }
+    var w = h * pic.width / pic.height; ctx.fillStyle = 'rgba(60,40,25,.2)'; ctx.beginPath(); ctx.ellipse(cx, gy, w * .5 * (1 - y / h * .4), h * .05, 0, 0, 7); ctx.fill();
+    ctx.save(); ctx.translate(cx, gy - y); ctx.rotate(rot); ctx.scale(sx, sy); ctx.drawImage(pic, -w / 2, -h, w, h); ctx.restore(); return gy - y - h * sy;
+  }
+  function paint() {
+    ctx.setTransform(D, 0, 0, D, 0, 0); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(room, OX, OY, 351 * K, 608 * K);
+    var cx = OX + 170 * K, gy = OY + 405 * K, h = 92 * K;
+    if (dog) {
+      var c = CT.info[ID].cuts.wag, sc = 74 * K / c.h; dog.draw(ctx, cx, gy, sc, 135 * K, 78 * K, { floor: true, ghosts: [8, .22] }); head = dog.seg === 'idle' ? gy - 78 * K : dog.head;
+    } else head = still(cx, gy, h);
+    var b = $('bub'); if (now > sayEnd) b.classList.remove('on');
+    var bw = b.offsetWidth, bh = b.offsetHeight; b.style.transform = 'translate(' + Math.round(Math.max(10, Math.min(W - bw - 10, cx - bw / 2))) + 'px,' + Math.round(Math.max(step === 2 ? 84 : 10, (step === 2 ? gy - h * 1.75 : head) - bh - 12)) + 'px)';
+  }
+  var cc = $('clip'), cx2 = cc.getContext('2d');
+  function fitClip() { cc.width = 230 * D; cc.height = 256 * D; }
+  function paintClip() {
+    cx2.setTransform(D, 0, 0, D, 0, 0); cx2.imageSmoothingQuality = 'high'; var rk = room.width / 351; cx2.drawImage(room, 10 * rk, 130 * rk, 310 * rk, 345 * rk, 0, 0, 230, 256);
+    var c = CT.info[ID].cuts.wag; clip.draw(cx2, 112, 205, 62 / c.h, 92, 56, { floor: true, ghosts: [8, .22] });
+    cx2.fillStyle = '#2c2018'; cx2.fillRect(0, 226, 230, 30); cx2.fillStyle = '#fffaf0'; cx2.font = '800 14px Pretendard, sans-serif'; cx2.textAlign = 'center'; cx2.fillText('보리 꼬리콥터 출동!', 115, 246);
+  }
+  function frame(t) {
+    var dt = Math.min(.05, (t - last) / 1000); last = t; now += dt;
+    if (dog && step === 3) { var was = dog.seg; dog.step(dt); if (was === 'land' && dog.seg === 'idle') { flown = true; done(); } }
+    if (clip) { if (clip.seg === 'idle') { if (!RM) clip.start(); } clip.step(dt); paintClip(); }
+    paint(); requestAnimationFrame(frame);
+  }
+  cv.addEventListener('pointerup', tap); cv.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(); } });
+  $('yes').onclick = function () { go(2); say('하나, 둘… 붕붕!', 2.4); };
+  $('later').onclick = function () { $('ask').hidden = true; say('알겠어. 생각나면 톡톡톡 해 줘', 4); };
+  $('seeclip').onclick = function () { go(4); };
+  [].forEach.call(document.querySelectorAll('[data-say]'), function (b) { b.onclick = function () { var o = b.textContent; b.disabled = true; b.textContent = b.dataset.say; b.style.fontSize = '14px'; setTimeout(function () { b.disabled = false; b.textContent = o; b.style.fontSize = ''; }, 1800); }; });
+  $('notmine').onclick = function () { $('show').hidden = true; $('redo').hidden = false; $('again').disabled = true; $('again').textContent = '다시 그려 주세요'; [].forEach.call($('why').children, function (x) { x.setAttribute('aria-pressed', 'false'); }); };
+  [].forEach.call($('why').children, function (b) { b.onclick = function () { b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); $('again').disabled = !$('why').querySelector('[aria-pressed="true"]'); }; });
+  $('again').onclick = function () { go(2); }; $('keep').onclick = function () { $('redo').hidden = true; $('show').hidden = false; };
+  function load(im, src) { return new Promise(function (r, j) { im.onload = r; im.onerror = j; im.src = src; }); }
+  Promise.all([load(room, 'sian-ref/copter-gift/room.webp'), load(pic, 'icons/soft/dex/chihuahua.webp'), CT.load(ID)]).then(function () { fit(); addEventListener('resize', fit); last = performance.now(); go(0); requestAnimationFrame(frame); }, function () { $('bub').textContent = '그림을 불러오지 못했어요'; $('bub').classList.add('on'); });
+})();
+</script>
+</body>
+</html>
