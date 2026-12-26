@@ -247,7 +247,7 @@
         try { if (navigator.vibrate) navigator.vibrate([20, 60, 30]); } catch (e) { /* 무시 */ }
         back.style.transition = 'opacity .25s'; back.style.opacity = '0';
         // 화면 가득 획득 연출 — 닫으면 선물 창도 같이 닫힘(받은 소품은 이미 아지트 꾸미기에 들어가 있다)
-        reveal([{ src: src, spr: bn ? '' : it.spr, name: it.name, rank: 0, sub: bn ? bsub : '아지트 꾸미기에 넣어 뒀어요', isNew: !bn }],
+        reveal([{ src: src, spr: bn ? '' : it.spr, name: it.name, rank: 0, sub: bn ? bsub : window.WalsonGift.toRoom ? '우리 방에 놓을게요' : '아지트 꾸미기에 넣어 뒀어요', isNew: !bn }],
           { title: bn ? '덤 선물!' : (WHY[draw.why] ? WHY[draw.why] + '!' : '산책 선물!'), done: close, from: fr });
       }, 620 * T);
       if (window.WalsonTrack && WalsonTrack.send) try { WalsonTrack.send('walk_gift', { why: draw.why || 'none', bonus: bn ? 1 : 0 }); } catch (e) { /* 무시 */ }

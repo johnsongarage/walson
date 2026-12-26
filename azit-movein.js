@@ -92,9 +92,9 @@
       if (b) return { t: '<b>이사 상자 ' + b + '개</b>가 와 있어요', s: '하나씩 골라 방에 놓아 봐요', b: '열기', hot: true };
       if (gifts) return null;
       if (!(H.prog().days > 0)) return null;   // 12/26 할 일은 첫 산책 뒤에 — 첫날은 '산책 가자' 하나만(그 전에 한 것은 세어 두었다가 그때 받음)
-      var r = ready(), l = toDo();
+      var r = ready();
       if (r.length) return { t: '<b>' + def(r[0].id).t + '</b> 다 했어요', s: josa(it(r[0].g).name, '을', '를') + ' 받아요', b: '받기', hot: true };
-      if (l.length) return { t: '<b>집들이 할 일</b> ' + (st.todo.length - openTodo().length) + ' / ' + st.todo.length, s: def(l[0].id).t, b: '보기', hot: false };
+// 12/26 할 일 목록은 권하지 않음 — 스스로 한 것이 채워지면 위 [받기]만
       return null;
     }
     function wish() {   // 찜한 가구 — 아직 안 왔으면 '찜한 ○○까지 n일'
@@ -215,7 +215,7 @@
     return {
       line: line, has: function () { check(); return H.prog().days > 0 && !!ready().length; }, wish: wish, asking: function () { return asking; }, boxes: function () { return boxes().length; }, state: function () { return st; },
       setWish: function (id) { st.wish = id && it(id) && it(id).mile && !own(id) ? id : ''; save(); H.redraw(); },   // 집 구경 카드에서 찜(12/26 azit-rooms.js)
-      open: function () { if (boxes().length) return openBox(); var r = ready(); if (r.length) return claim(r[0]); openList(); },
+      open: function () { if (boxes().length) return openBox(); var r = ready(); if (r.length) return claim(r[0]); },
       moved: function (id) { if (st.end || st.done.move || st.mv.indexOf(id) >= 0) return; st.mv.push(id); save(); H.redraw(); },
       changed: function () { if (check()) H.redraw(); }
     };
