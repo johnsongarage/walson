@@ -37,7 +37,10 @@
       history.replaceState(history.state, '', location.pathname + (left ? '?' + left : '') + location.hash);
     } catch (e) { /* 그대로 */ }
   })();
-  function invited() { return !adminDevice() && !!invite(); }
+  // 모두에게 열리면(true) 초대는 더 묻지 않는다 — 예전 링크를 눌렀던 휴대폰이 '자리가 다 찼어요'로 막히지 않게(12/26)
+  function isOpen() { return (window.WALSON_CONFIG || {}).account === true; }
+  function invited() { return !isOpen() && !adminDevice() && !!invite(); }
+  var SHUT = '지금은 새로 가입할 수 없어요. 잠시 뒤 다시 해 주세요.';   // 앱은 열렸는데 서버 문이 닫혀 있을 때(여는 날 사이 · 급히 닫은 때)
   var NO_SEAT = '초대 자리가 다 찼거나 닫혔어요. 보낸 사람에게 물어봐 주세요.';
   // 초대 상태(화면에 먼저 알리기): open · full · closed · none. 못 물어보면 open으로 보고 나아간다 — 진짜 확인은 서버가 가입 때 한다
   function inviteState() {
@@ -180,7 +183,7 @@
     return finishWith(p, false);
   }
   function finishWith(p, login) {
-    if (pendingError) { var why = pendingError; pendingError = null; pendingCode = null; if (login && /saving new user/i.test(why)) return Promise.reject(new Error(NOT_JOINED)); if (invited() && /saving new user/i.test(why)) return Promise.reject(new Error(NO_SEAT)); return Promise.reject(new Error(/denied/i.test(why) ? '로그인을 취소했어요.' : '카카오 로그인을 마치지 못했어요(' + why + ').')); }
+    if (pendingError) { var why = pendingError; pendingError = null; pendingCode = null; if (login && /saving new user/i.test(why)) return Promise.reject(new Error(NOT_JOINED)); if (/saving new user/i.test(why)) return Promise.reject(new Error(invited() ? NO_SEAT : SHUT)); return Promise.reject(new Error(/denied/i.test(why) ? '로그인을 취소했어요.' : '카카오 로그인을 마치지 못했어요(' + why + ').')); }
     var code = pendingCode; pendingCode = null;
     if (!code || !p || !p.v) return Promise.reject(new Error('카카오 로그인을 처음부터 다시 해 주세요.'));
     var signIn;
@@ -199,7 +202,7 @@
       signIn = fetch(base() + '/auth/v1/token?grant_type=pkce', { method: 'POST', headers: headers(), body: JSON.stringify({ auth_code: code, code_verifier: p.v }) })
         .then(answer, offline);
     }
-    return signIn.then(null, function (e) { throw /saving new user/i.test(e.text || '') && (login || invited()) ? new Error(login ? NOT_JOINED : NO_SEAT) : e; })
+    return signIn.then(null, function (e) { throw /saving new user/i.test(e.text || '') ? new Error(login ? NOT_JOINED : invited() ? NO_SEAT : SHUT) : e; })
       .then(function (r) {
         keep(r, { hold: 1 });   // 누구 기록인지 가리기 전엔 저절로 올리지 않게(hold)
         if (login ? adminDevice() : !invited()) return sameOwner();

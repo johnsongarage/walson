@@ -15,7 +15,7 @@
     '.wg-row .wg-ic{flex:none;width:34px;height:34px;border-radius:9px;background:var(--accent);color:var(--hl-ink,#fff);display:flex;align-items:center;justify-content:center}' +
     '.wg-row .wg-ic svg{width:20px;fill:currentColor}.wg-row small{display:block;font-size:14px;font-weight:600;color:var(--ink-soft)}.wg-row .wg-go{margin-left:auto;font-size:20px}' +
     '.wg-back{position:fixed;inset:0;z-index:4100;background:rgba(20,14,18,.55);display:flex;align-items:center;justify-content:center;padding:16px}' +
-    '.wg-box{width:min(460px,100%);background:var(--bg);color:var(--ink);border:3px solid var(--line,var(--ink));box-shadow:5px 5px 0 var(--line,var(--ink));padding:16px 14px 14px;max-height:100%;overflow:hidden}@media (max-height:560px){.wg-box{overflow-y:auto}}' +   // 12/18 가르시아 '카드 열 때 가로·세로 스크롤 생김' — 고른 카드 뒤 빛살·반짝이가 판 밖으로 번져 스크롤이 생겼음: 판 끝에서 자름(아주 낮은 화면만 세로로 굴림)
+    '.wg-box{width:min(460px,100%);background:var(--bg);color:var(--ink);border:1px solid var(--panel-border,var(--line));border-radius:16px;box-shadow:0 8px 24px rgba(var(--shadow-rgb,44,32,24),.22);padding:16px 14px 14px;max-height:100%;overflow:hidden}@media (max-height:560px){.wg-box{overflow-y:auto}}' +   // 12/18 가르시아 '카드 열 때 가로·세로 스크롤 생김' — 고른 카드 뒤 빛살·반짝이가 판 밖으로 번져 스크롤이 생겼음: 판 끝에서 자름(아주 낮은 화면만 세로로 굴림)
     '.wg-box h2{margin:0 0 4px;text-align:center;font-size:22px;font-weight:900}.wg-sub{text-align:center;font-size:16px;color:var(--ink-soft);margin:0 0 14px;min-height:20px}' +
     // 12/19 상자 하나(카드 셋 대신) — 닫힘 · 테이프 · 활짝 세 장을 겹쳐 두고 바꿔 끼움, 기다리는 동안 들썩, 열리면 안에서 빛
     '.wg-gbox{position:relative;display:block;width:min(62%,230px);aspect-ratio:666/560;margin:6px auto 40px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}' +   // 12/19 좌우로 까딱이지 않게(가만히)
@@ -55,12 +55,12 @@
     '.wg-front .tg{font-size:13px;color:var(--ink-soft);margin-top:2px}.wg-card.wg-pick .wg-front{border-color:var(--accent);box-shadow:3px 3px 0 var(--accent)}.wg-card.wg-pick .tg{color:var(--accent);font-weight:800}' +
     '.wg-bar{margin:16px 0 4px}.wg-bar .t{display:flex;justify-content:space-between;font-size:14px;font-weight:800;margin-bottom:5px}.wg-bar .t span{color:var(--ink-soft)}' +
     '.wg-track{height:12px;background:var(--panel);border:2px solid var(--line,var(--ink))}.wg-fill{height:100%;background:var(--accent);transition:width .8s}' +
-    '.wg-btns{display:flex;flex-direction:column;gap:8px;margin-top:14px}.wg-btns[hidden]{display:none}.wg-btn{font:inherit;font-weight:900;font-size:17px;padding:13px;border:2px solid var(--line,var(--ink));box-shadow:3px 3px 0 var(--line,var(--ink));background:var(--accent);color:var(--hl-ink,#fff);cursor:pointer;text-align:center;text-decoration:none}' +
+    '.wg-btns{display:flex;flex-direction:column;gap:8px;margin-top:14px}.wg-btns[hidden]{display:none}.wg-btn{font:inherit;font-weight:900;font-size:17px;padding:13px;border:0;border-radius:12px;background:var(--accent);color:var(--hl-ink,#fff);cursor:pointer;text-align:center;text-decoration:none}' +
     '.wg-front img.wg-bimg{width:82%;height:62%;object-fit:contain}' +
     '.wg-svg{width:78%;height:58%;display:flex;align-items:center;justify-content:center}.wg-svg svg{width:100%;height:100%}' +
     '.wg-card.rare2 .wg-back-f{box-shadow:0 0 14px rgba(255,214,120,.85),inset 0 0 0 3px rgba(255,214,120,.5)}' +
     '.wg-many{margin-bottom:14px}.wg-btn.wg-allb{background:#f2b52f!important;color:#2c2018!important}.wg-one{font:inherit;font-size:15px;font-weight:700;color:inherit;opacity:.8;background:none!important;border:0!important;box-shadow:none!important;padding:10px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}' +
-    '.wg-btn.soft{background:var(--panel);color:var(--ink);font-size:16px}' +
+    '.wg-btn.soft{border:1px solid var(--panel-border,var(--line));background:var(--panel);color:var(--ink);font-size:16px}' +
     // 밤 톤(12/02 가르시아 "산책 기록 화면 위에 선물 고르는 화면도 — 같은 톤") — 하늘 화면 기록 판(walk-edit.js)과 같은 남색 투명. WalsonGift.tone = 'night'
     '.wg-back.night{background:rgba(4,5,22,.35)}' +
     '.night .wg-box{background:rgba(12,14,40,.62);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);color:#f1eeff;border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 40px rgba(0,0,0,.35);border-radius:22px;padding:18px 14px 14px;font-family:Pretendard,system-ui,sans-serif}' +

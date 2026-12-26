@@ -35,7 +35,7 @@
   var CSS =
     '.quick-set{position:fixed;z-index:10001;width:min(296px,calc(100vw - 32px));padding:10px 12px 12px;background:var(--panel);color:var(--ink);overflow-y:auto;overscroll-behavior:contain;' +
       'border:1.5px solid var(--panel-border);border-radius:16px;box-shadow:0 8px 24px rgba(var(--shadow-rgb),0.22);font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;text-align:left;}' +
-    '.quick-set[hidden],.qs-back[hidden]{display:none;}.qs-back{position:fixed;inset:0;z-index:10000;}' +
+    '.quick-set:focus{outline:none;}.quick-set[hidden],.qs-back[hidden]{display:none;}.qs-back{position:fixed;inset:0;z-index:10000;}' +
     '.qs-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 2px;}' +
     '.qs-head b{font-size:15px;font-weight:800;}' +
     '.qs-close{width:30px;height:30px;margin-right:-6px;border:none;border-radius:50%;background:transparent;color:var(--ink-soft);font:inherit;font-size:22px;line-height:1;cursor:pointer;}' +
@@ -107,7 +107,7 @@
           box.appendChild(d);
         });
       }
-      box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '설정');
+      box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '설정'); box.tabIndex = -1; if (opt.app) box.setAttribute('aria-modal', 'true');
       if (btn.id) { box.id = btn.id + '-panel'; btn.setAttribute('aria-controls', box.id); }
       btn.setAttribute('aria-expanded', 'false');
       var head = el('div', 'qs-head'); head.appendChild(el('b', '', '설정'));
@@ -295,9 +295,11 @@
         box.style.maxHeight = Math.max(180, window.innerHeight - top - 12) + 'px';   // 낮은 화면에선 판 안에서 스크롤
       }
       function open(on) {
+        var home = !on && !box.hidden && (box.contains(document.activeElement) || document.activeElement === document.body);   // 닫으면(판 밖을 누르면 초점이 이미 body로 빠져 있음) 초점은 누른 버튼으로
         box.hidden = !on; if (back) back.hidden = !on;
         btn.setAttribute('aria-expanded', on ? 'true' : 'false');
-        if (on) { if (picker) picker.quiet(); paint(); place(); }
+        if (home) btn.focus({ preventScroll: true });
+        if (on) { if (picker) picker.quiet(); paint(); place(); box.focus({ preventScroll: true }); }   // 12/26 초점을 판 안으로 — 예전엔 뒤 화면에 남아 키보드·화면 읽기가 판을 건너뛰었다
       }
       btn.addEventListener('click', function () { open(box.hidden); });
       x.addEventListener('click', function () { open(false); btn.focus(); });
@@ -306,6 +308,13 @@
         if (!box.hidden && e.target !== back && !box.contains(e.target) && !btn.contains(e.target)) open(false);
       });
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden) { open(false); btn.focus(); } });
+      if (opt.app) box.addEventListener('keydown', function (e) {   // 뒤를 가린 판이면 Tab은 판 안에서만 돈다(산책 중 지도는 뒤도 쓰니 그대로)
+        if (e.key !== 'Tab') return;
+        var f = Array.prototype.filter.call(box.querySelectorAll('a[href],button,input,select,textarea,summary'), function (n) { return !n.disabled && n.getClientRects().length; }), a = document.activeElement;
+        if (!f.length) return;
+        if (e.shiftKey && (a === box || a === f[0])) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && a === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+      });
       window.addEventListener('resize', function () { if (!box.hidden) place(); });
       return { close: function () { open(false); }, open: function () { open(true); }, el: box };
     }
