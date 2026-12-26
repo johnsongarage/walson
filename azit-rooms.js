@@ -24,7 +24,7 @@
     '.ro-ph{position:relative;overflow:hidden;background:#efe9de}.ro-ph img{position:absolute;max-width:none;height:auto;display:block;-webkit-user-drag:none;user-select:none}' +
     '.ro-homes{display:grid;grid-template-columns:1fr 1fr;gap:26px 12px;padding-top:12px!important}@media(min-width:900px){.ro-list .ro-in{max-width:860px}.ro-homes{grid-template-columns:repeat(3,1fr)}}' +
     '.ro-homes button{display:block;width:100%;padding:0;border:0;background:none;text-align:left;border-radius:6px}.ro-homes .ro-ph{aspect-ratio:3/4;border-radius:6px}' +
-    '.ro-homes b{display:block;margin-top:10px;font-size:18px;font-weight:700;line-height:1.3}.ro-homes span{display:block;margin-top:2px;font-size:14px;line-height:1.35;color:var(--ink-soft)}' +
+    '.ro-homes b{display:block;margin-top:10px;font-size:18px;font-weight:700;line-height:1.3}' +
     '.ro-hero{position:relative;margin:0 -16px}.ro-shots{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.ro-shots::-webkit-scrollbar{display:none}' +
     '.ro-shots .ro-ph{flex:0 0 100%;aspect-ratio:4/5;max-height:62vh;max-height:62dvh;scroll-snap-align:center}' +
     '.ro-hero .ro-ic{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;background:rgba(255,255,255,.92);color:#2a2026}' +
@@ -97,9 +97,8 @@
       x.innerHTML = X; x.setAttribute('aria-label', '닫기'); x.addEventListener('click', function () { leave(); });
       top.appendChild(h); top.appendChild(x); n.appendChild(top); n.appendChild(el('p', '', '왈슨이 꾸민 집이에요. 놀러 가 보세요.')).style.color = 'var(--ink-soft)';
       homes().forEach(function (r) {
-        var li = el('li'), b = el('button'), its = items(r), have = its.filter(own).length;
+        var li = el('li'), b = el('button');   // 소품 개수·보유 수는 적지 않음(12/26 가르시아 "별로")
         b.appendChild(photo(r.id, VIEW[r.id].a, 4 / 3, '', 'list')); b.appendChild(el('b', '', r.name));
-        b.appendChild(el('span', '', have ? '소품 ' + its.length + '개 중 ' + have + '개 있어요' : '소품 ' + its.length + '개'));
         b.addEventListener('click', function () { at = box.scrollTop; push(); room(r); });
         li.appendChild(b); u.appendChild(li);
       });
