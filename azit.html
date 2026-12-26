@@ -1431,7 +1431,7 @@
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=32"></script>
 <script src="dex-card.js?v=7"></script>
-<script src="showrooms-data.js?v=16"></script>
+<script src="showrooms-data.js?v=17"></script>
 <script src="ride-data.js?v=1"></script>
 <script src="dog-anchor-data.js?v=13"></script>
 <script src="dog-anchor.js?v=5"></script>
@@ -1439,11 +1439,11 @@
 <script src="soft-small-data.js?v=2"></script>
 <script src="kit-bake-data.js?v=2"></script>
 <script src="shop-data.js?v=3"></script>
-<script src="azit-room.js?v=136"></script>
+<script src="azit-room.js?v=137"></script>
 <script src="walk-gift.js?v=24"></script>
 <script src="notice-queue.js?v=2"></script>
 <script src="azit-movein.js?v=12"></script>
-<script src="azit-rooms.js?v=2"></script>
+<script src="azit-rooms.js?v=3"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
 <script src="dog-art.js?v=44"></script>
@@ -11482,12 +11482,12 @@
   function navBuild() {
     if (!cur || SHOP) return null;
     var its = itemsOf(cur, 'floor').filter(function (it) { return NAV_FREE.indexOf(it.id) < 0 && !(VAC && VAC.robot && it.id === VAC.id); });
-    var key = its.map(function (it) { var p = posOf(cur, it); return it.id + '@' + Math.round(p.i) + ',' + Math.round(p.j) + (mirrorOf(cur, it) ? 'M' : ''); }).join('|') + '#' + (KIT ? KIT.FI + 'x' + KIT.FJA : '') + '#' + Z;
+    var key = its.map(function (it) { var p = posOf(cur, it); return it.id + '@' + Math.round(p.i) + ',' + Math.round(p.j) + (mirrorOf(cur, it) ? 'M' : '') + (pic(it.spr) ? '' : '?'); }).join('|') + '#' + (KIT ? KIT.FI + 'x' + KIT.FJA : '') + '#' + Z;   // '?' = 그림이 아직 안 옴 — 오면 다시 만듦(12/26, 예전엔 빠진 채로 굳었다)
     if (navGrid && navGrid.key === key) return navGrid;
     var FI = KIT ? KIT.FI : 100, FJ = KIT ? KIT.FJA : 96, ni = Math.ceil(FI / NAV_C), nj = Math.ceil(FJ / NAV_C), b = new Uint8Array(ni * nj);
     var box = its.map(function (it) {
       var m = navMask(it.spr, mirrorOf(cur, it)), p = posOf(cur, it); if (!m || m.w < 16) return null;   // 작은 장난감·그릇은 막지 않음
-      var q = P(p.i, p.j); return { m: m, x0: Math.round(q.x - m.w / 2), y0: Math.round(q.y - m.h + 1) };
+      var q = P(p.i, p.j); return { m: m, x0: Math.round(q.x - m.w / 2), y0: Math.round(q.y - m.h + 1), z: q.y, low: lowSpr(sprOf(cur, it)) };
     }).filter(Boolean);
     for (var ci = 0; ci < ni; ci++) for (var cj = 0; cj < nj; cj++) {
       var f = P((ci + 0.5) * NAV_C, (cj + 0.5) * NAV_C);
@@ -11499,7 +11499,27 @@
     }
     var d = new Uint8Array(b);   // 한 칸 넓힘(강아지 몸 폭)
     for (ci = 0; ci < ni; ci++) for (cj = 0; cj < nj; cj++) if (b[ci * nj + cj]) for (var a2 = -1; a2 <= 1; a2++) for (var b2 = -1; b2 <= 1; b2++) { var ii = ci + a2, jj = cj + b2; if (ii >= 0 && jj >= 0 && ii < ni && jj < nj) d[ii * nj + jj] = 1; }
-    return (navGrid = { key: key, ni: ni, nj: nj, b: d });
+    // 12/26 가르시아 "개가 이미지 뒤로 들어가네" — 위는 소품 앞쪽 밑자리만 막아서 큰 침대·트리 뒤로 걸어 들어가 통째로 숨었다:
+    //   그 칸에 서면 몸의 절반 넘게 앞 소품에 가려지는 칸도 막음. 그 길밖에 없으면 밑자리만 막은 칸(base)으로
+    var hb = new Uint8Array(d), big = box.filter(function (o) { return !o.low; });
+    for (ci = 0; ci < ni; ci++) for (cj = 0; cj < nj; cj++) {
+      if (d[ci * nj + cj]) continue;
+      var g = P((ci + 0.5) * NAV_C, (cj + 0.5) * NAV_C), front = big.filter(function (o) { return o.z > g.y + 0.5 && g.x > o.x0 - 8 && g.x < o.x0 + o.m.w + 8 && g.y > o.y0; }), hid = 0;
+      if (!front.length) continue;
+      for (var dx = -6; dx <= 6; dx += 6) for (var dy = 5; dy <= 25; dy += 5) if (front.some(function (o) { var x = Math.round(g.x + dx - o.x0), y = Math.round(g.y - dy - o.y0); return x >= 0 && y >= 0 && x < o.m.w && y < o.m.h && o.m.on[y * o.m.w + x]; })) hid++;
+      if (hid > 7) hb[ci * nj + cj] = 1;   // 15점 가운데 절반 넘게
+    }
+    return (navGrid = { key: key, ni: ni, nj: nj, b: hb, base: { key: key + '#b', ni: ni, nj: nj, b: d } });
+  }
+  // 12/26 처음 서는 자리·쉬던 자리에 소품이 놓여 그 뒤에 숨었으면 보이는 자리로 — 소품 배치(또는 방)가 바뀐 뒤 한 번만 봄. 방에 막 들어온 때는 바로 그 자리에
+  function stepOut(d) {
+    if (SHOP || d.seat || d.mode || d.act || drag || moveSel || held || dogMv || fetchJob || copter || PLAY || DEV || !cur || (KIT && kitPend > 0)) return;
+    var G = navBuild(); if (!G || d.outKey === G.key) return;
+    var now = !d.outKey || d.outView !== view; d.outKey = G.key; d.outView = view;
+    var c = navCell(G, d.i, d.j); if (!G.b[c[0] * G.nj + c[1]]) return;
+    var q = dogFree(clampFloor({ i: d.i, j: d.j }));
+    d.ti = q.i; d.tj = q.j; if (now || veilUp()) { d.i = q.i; d.j = q.j; }
+    kick();
   }
   function navCell(G, i, j) { return [Math.max(0, Math.min(G.ni - 1, Math.floor(i / NAV_C))), Math.max(0, Math.min(G.nj - 1, Math.floor(j / NAV_C)))]; }
   function navNear(G, c) {   // 가장 가까운 빈 칸(넓게 퍼지며)
@@ -12109,6 +12129,7 @@
           startAct(d, now);
         }
         if (d.act && actStep(d, now)) return;   // 소품과 노는 중 — 쉬는 통통·혼자 돌아다니기는 잠깐 쉼
+        stepOut(d);
         d.frame = 0;   // 11/27부터 쉴 때 4초마다 통통(딸꾹질) 대신 가끔 갸웃·두리번
         if (!d.mode && !d.seat && !RM && !(fetchJob && fetchJob.dog === d) && !(drag && d === host) && !(d === host && (away || brag || standBy)) && !(d.kid && (standBy || (dogMv && dogMv.d === d)))) idleStep(d, now, dt || 0.15);
         else if (d.idle) { d.idle = null; d.still = 0; }

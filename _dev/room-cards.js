@@ -22,7 +22,7 @@ const srv = http.createServer((q, r) => {
     await p.addInitScript("localStorage.petwalk_profile=JSON.stringify({name:'콩이',breed:'푸들'});localStorage.walson_tour_v1='1'");
     await p.goto(url); await p.waitForTimeout(4000);
     for (let k = n; k < ids.length; k += 4) {
-      await p.evaluate(id => { __azit.rcGo(id); __azit.rcHide(); }, ids[k]); await p.waitForTimeout(3500);
+      await p.evaluate(id => { __azit.rcGo(id); __azit.rcHide(); }, ids[k]); await p.waitForTimeout(ids[k] === 'garden' ? 9000 : 4500);   // 소품이 많은 마당 집은 다 피어난 뒤에(12/26 반투명하게 찍혔음)
       fs.writeFileSync(path.join(OUT, ids[k] + '.png'), Buffer.from((await p.evaluate(() => { __azit.rcHide(); return __azit.shot(5, 14); })).split(',')[1], 'base64')); console.log(ids[k]);
     }
   }));

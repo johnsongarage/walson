@@ -74,8 +74,8 @@
 <script src="walk-photos.js?v=2"></script>
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=32"></script>
-<script src="showrooms-data.js?v=16"></script>
-<script src="azit-room.js?v=136"></script>
+<script src="showrooms-data.js?v=17"></script>
+<script src="azit-room.js?v=137"></script>
 <script src="dog-anchor.js?v=5"></script>
 <script src="dog-constellation-data.js?v=2"></script>
 <script src="constellation-edit-data.js?v=2"></script>
@@ -84,6 +84,7 @@
 <script src="walk-stars.js?v=52"></script>
 <script src="star-memory.js?v=17"></script>
 <script src="walk-film.js?v=2"></script>
+<script src="mp4-fix.js?v=1"></script>
 <script>
 (function () {
   var cv = document.getElementById('cv'), g = cv.getContext('2d'), W = cv.width, H = cv.height;   // W·H는 그리는 자리(720×1280) — 짤을 만들 땐 그림판만 작아지고(K) 자리는 그대로
@@ -595,8 +596,12 @@
         if (!CLIP) { clipSize(false); draw(); }   // 녹화가 다 닫힌 뒤에 원래 크기로
         if (aborted) return;
         var type = rec.mimeType || mime || 'video/webm', blob = new Blob(chunks, { type: type }), ext = /mp4/.test(type) ? 'mp4' : 'webm';
-        clipFile = new File([blob], 'walson-' + YM + (TRAILER ? '-trailer' : '-film') + (full ? '-full' : '') + '.' + ext, { type: type.split(';')[0] });
-        clipSheet(ext === 'mp4' ? '' : '이 브라우저는 webm으로만 만들어져서 인스타가 안 받을 수 있어요.', URL.createObjectURL(blob), clipFile);
+        // 12/26 가르시아 "카카오톡으로 공유하려고 하니까 0초" — 녹화한 mp4는 머리에 길이가 0이라, 길이를 적어 다시 묶은 뒤 보여 줌(mp4-fix.js)
+        (window.WalsonMp4 ? WalsonMp4.fix(blob) : Promise.resolve(blob)).then(function (b) {
+          if (CLIP) return;   // 그새 다시 만들기를 눌렀으면 옛것은 안 띄움
+          clipFile = new File([b], 'walson-' + YM + (TRAILER ? '-trailer' : '-film') + (full ? '-full' : '') + '.' + ext, { type: type.split(';')[0] });
+          clipSheet(ext === 'mp4' ? '' : '이 브라우저는 webm으로만 만들어져서 카톡이나 인스타가 안 받을 수 있어요.', URL.createObjectURL(b), clipFile);
+        });
       };
       if (!full) Object.assign(T, { dark: 0.6, on: 0.9, title: 1.0, film: 2.6, per: 2.3, fade: 0.7 });   // 전체 영화는 앱에서 보는 빠르기 그대로
       S.frames = idx.map(function (i) { return fr[i]; }); S.ended = false; S.state = 'play';

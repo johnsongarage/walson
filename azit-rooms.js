@@ -3,7 +3,7 @@
 //   사진 = icons/room-card/<방 id>_list·_room.webp — 배치를 바꾸면 _dev/room-cards.js로 다시 찍고 PIC을 올린다. 사진이 없는 방(VIEW에 없는 id)은 카드가 안 뜨고 방 아래 칸에만.
 (function () {
   'use strict';
-  var PIC = 2, RATIO = 383;
+  var PIC = 3, RATIO = 383;
   // a = 카드 자리, b = 가까이 — [왼쪽, 위, 너비](그림 너비 500 기준, 3:4 세로). 순서 = 카드 순서
   // 크리스마스 맞이방 첫째 · 마당 있는 멍하우스 둘째(12/21 가르시아 집 구경 순서)
   var VIEW = {
