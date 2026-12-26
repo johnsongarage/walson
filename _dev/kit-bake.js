@@ -2,7 +2,7 @@
 // 휴대폰이 집에 들어갈 때마다 벽 색·바닥 무늬를 칠하느라 1~2초 멈췄다 → 집마다 그 그림을 원본 배율(방 한 점 4.5픽셀)로 미리 구워 둔다.
 //   python3 -m http.server 8765  (저장소 맨 위에서 띄워 두고)
 //   node _dev/kit-bake.js
-// → icons/soft/kit/bake/<번호>.webp + kit-bake-data.js. 모델하우스 구조·벽지·바닥을 고치거나(편집 화면 저장) 방 조각(KIT_V)을 바꾸면 다시 돌린다.
+// → icons/soft/kit/bake/<번호>.webp + kit-bake-data.js. 모델하우스 구조·벽지·바닥을 고치거나(편집 화면 저장) 벽·바닥 조각(azit.html KIT_BASE_V)을 바꾸면 다시 돌린다.
 //   다시 안 돌려도 고장 나진 않는다 — 번호가 안 맞는 집은 예전처럼 휴대폰이 만든다(느릴 뿐).
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), crypto = require('crypto');

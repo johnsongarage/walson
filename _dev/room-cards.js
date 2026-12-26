@@ -2,6 +2,7 @@
 //   진짜 아지트 화면을 띄워 방마다 손님 강아지 없이 찍고 바깥을 비운 PNG를 _tmp에 → python3 _dev/room-cards.py가 icons/room-card/ webp로
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http');
 const ROOT = path.join(__dirname, '..'), OUT = process.env.OUT || '/tmp/room-cards', only = process.argv.slice(2);
+const h = 13 - new Date().getUTCHours(), NOON = h ? 'Etc/GMT' + (h > 0 ? '-' : '+') + Math.abs(h) : 'UTC';   // 언제 찍어도 창밖이 낮(오후 1시)
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json' };
 fs.mkdirSync(OUT, { recursive: true });
 const srv = http.createServer((q, r) => {
@@ -15,7 +16,7 @@ const srv = http.createServer((q, r) => {
   const ids = w.WALSON_SHOWROOMS.map(r => r.id).filter(id => !only.length || only.includes(id)), b = await chromium.launch();
   const url = 'http://localhost:' + srv.address().port + '/azit.html';
   await Promise.all([0, 1, 2, 3].map(async n => {
-    const c = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }), p = await c.newPage();
+    const c = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: NOON, serviceWorkers: 'block' }), p = await c.newPage();
     await p.route(/supabase|script\.google|jsdelivr/, x => x.abort());
     p.on('pageerror', e => console.log('ERR', e.message));
     await p.addInitScript("localStorage.petwalk_profile=JSON.stringify({name:'콩이',breed:'푸들'});localStorage.walson_tour_v1='1'");
