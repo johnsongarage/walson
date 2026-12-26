@@ -1012,6 +1012,19 @@
   .giftcard .sk-pic .fade { animation: skFade .4s ease both; } .giftcard .sk-pic .gone { animation: skFade .4s ease reverse both; }
   .giftcard .sk-pic .paint { animation: skPaint 1.7s ease-in-out .7s both; }
   @keyframes skFade { from { opacity: 0; } } @keyframes skPaint { from { clip-path: inset(100% -20% 0 -20%); } to { clip-path: inset(-5% -20% 0 -20%); } }
+  /* 이사 상자를 다 놓은 뒤 카드(12/26) — 왼쪽 우리 개 스케치, 오른쪽 작은 예시(사진이 캐릭터로 바뀜) */
+  .giftcard .sk-pic.first { height: 128px; margin-bottom: 6px; } #skcard.ask .sk-note { margin: 0; text-align: center; } #skcard.ask .sk-later { margin-top: 0; }
+  .giftcard .sk-pic.first > img { left: 33%; max-width: 58%; }
+  .giftcard .sk-ex { position: absolute; right: 5%; bottom: 0; width: 34%; height: 100%; font-size: 14px; color: var(--ink-soft); }
+  .giftcard .sk-ex img { bottom: 24px; height: 100px; max-width: 100%; }
+  .giftcard .sk-ex .a { height: 100px; bottom: 26px; border: 4px solid #fff; border-radius: 4px; box-shadow: 0 2px 8px rgba(var(--shadow-rgb), .28); animation: skExA 6s ease-in-out infinite; }
+  .giftcard .sk-ex .b { animation: skExB 6s ease-in-out infinite; }
+  .giftcard .sk-ex span { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; line-height: 20px; }
+  @keyframes skExA { 0%, 35% { opacity: 1; } 48%, 88% { opacity: 0; } 100% { opacity: 1; } }
+  @keyframes skExB { 0%, 35% { opacity: 0; } 48%, 88% { opacity: 1; } 100% { opacity: 0; } }
+  .giftcard .sk-later { display: block; margin: 4px auto 0; min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--ink-soft); font: inherit; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } .giftcard .sk-later[hidden] { display: none; }
+  #skcard.first .ic-btns { flex-direction: column; } #skcard.first .ic-btns .pbtn { flex: none; width: 100%; } #skcard.first.ask .ic-close { display: none; }
+  @media (prefers-reduced-motion: reduce) { .giftcard .sk-ex .a { animation: none; opacity: 1; height: 56px; left: 26%; bottom: 68px; } .giftcard .sk-ex .b { animation: none; height: 60px; left: 70%; } }
   .giftcard .sk-bar { height: 8px; margin: 12px 0 2px; border-radius: 4px; background: var(--accent-tint); overflow: hidden; } .giftcard .sk-bar i { display: block; width: 0; height: 100%; background: var(--hl); transition: width 1s linear; }
   .giftcard .sk-note { margin: 10px 0 0; font-size: 14px; line-height: 1.5; color: var(--ink-soft); } .giftcard .sk-note a { color: inherit; display: inline-block; padding: 8px 2px; }
   @media (prefers-reduced-motion: reduce) { .giftcard .sk-pic img { animation: none !important; } }
@@ -1281,6 +1294,7 @@
       <div role="status"><p class="gc-t" id="sk-t"></p><p class="gc-s" id="sk-s"></p></div>
       <div class="sk-bar" id="sk-bar" hidden><i></i></div>
       <div class="ic-btns"><button type="button" class="pbtn main" id="sk-go"></button><button type="button" class="pbtn" id="sk-no"></button></div>
+      <button type="button" class="sk-later" id="sk-later" hidden>나중에 할게요</button>
       <p class="sk-note" id="sk-note">그림은 구글 Gemini가 그려요 · <a href="privacy.html#art">자세히</a></p>
       <input type="file" id="sk-file" accept="image/*" hidden>
     </div>
@@ -6506,6 +6520,9 @@
   // 이름만 적고 들어온 방에서 [사진으로 완성하기] → 카드에서 사진 고르기 → 그리는 동안 카드를 닫고 방을 둘러봐도 됨 → 다 되면 스케치에 색이 칠해지고 방 강아지가 바뀜.
   // 그림은 받자마자 저장(applyArt). 버튼은 내 방이고 우리 개가 스케치이고 지금 그릴 수 있을 때만(photoCan) — 다 찬 날·꺼진 때·이미 그린 사람에겐 안 보임
   var skSt = '', skPhoto = null, skErr = null, skArt = null, skT = 0, skTimer = 0;
+  // 이사 상자를 다 놓은 뒤(12/26 가르시아 "그 카드 만들어서 화면으로 보여줘") — 방은 채워졌는데 우리 개만 스케치인 때 한 번 묻는다. 고르기는 본인에게: 사진 · 이대로 산책 · 나중에.
+  // { walk, later, plain } = 첫 소개 끝 카드(endCard)가 넘긴 할 일. 안 골라도 손해라고 말하지 않고, 산책 뒤 방 아래 한 줄이 한 번 더 권한다(그래서 여기선 walson_photo_ask를 안 적음)
+  var skFirst = null;
   function skIs() { return /^sketch_/.test(state.dog || '') && !usingPhoto(); }
   function skCan() { return !HE && !SHOP && skIs() && photoCan(); }
   function skNm(a, b) { var n = myName || '우리 개'; return n + (batchim(n) ? a : b); }
@@ -6514,36 +6531,47 @@
     b.textContent = skSt === 'draw' ? '그리는 중…' : skSt === 'done' ? '다 그렸어요 · 보기' : skSt === 'fail' ? '다시 해 보기' : '사진으로 완성하기';
     b.hidden = view !== -1 || !!HE || !!SHOP || !!window.__azitTourEv || !(skSt || skCan() && !lineIs('photo'));
   }
-  function skClose() { $('skcard').hidden = true; if (skSt === 'done') { skSt = ''; skPhoto = skArt = null; } skBtn(); }
+  function skClose(keep) { $('skcard').hidden = true; if (!keep && skSt !== 'draw') skFirst = null; if (skSt === 'done') { skSt = ''; skPhoto = skArt = null; } skBtn(); }
   function skImg(src, cls) { var im = document.createElement('img'); im.alt = ''; if (cls) im.className = cls; im.src = src; $('sk-pic').appendChild(im); return im; }
   function skOpen() {
     var D = window.WalsonDogArt, go = $('sk-go'), no = $('sk-no'), w = (skErr && skErr.why) || '', X; if (!D) return;
-    hideCard(); try { localStorage.setItem('walson_photo_ask', '1'); } catch (e) { /* 다음에 또 */ }
+    hideCard(); if (!skFirst) try { localStorage.setItem('walson_photo_ask', '1'); } catch (e) { /* 다음에 또 */ }
+    var F = skFirst, ask = !!F && !skSt; $('skcard').classList.toggle('first', !!F); $('skcard').classList.toggle('ask', ask); $('sk-later').hidden = !ask; $('sk-pic').classList.toggle('first', ask);
     clearInterval(skTimer); $('sk-pic').innerHTML = ''; $('sk-bar').hidden = skSt !== 'draw'; $('sk-note').hidden = skSt === 'draw' || skSt === 'done';
     if (skSt === 'draw') {
       X = [skNm('이를', '를') + ' 그리고 있어요', '보통 20~40초 걸려요. 닫고 방을 둘러봐도 되는데, 다 그릴 때까지 아지트에 있어 주세요.', '방 둘러보기', ''];
       if (skPhoto) skImg(skPhoto.url, 'ph');
       var bar = $('sk-bar').firstElementChild, f = function () { bar.style.width = Math.round(96 * (1 - Math.exp(-(Date.now() - skT) / 18000))) + '%'; }; f(); skTimer = setInterval(f, 1000);
     } else if (skSt === 'done') {
-      X = ['진짜 ' + skNm('이가', '가') + ' 왔어요!', '이제 방에서 같이 지내고, 산책도 같이 가요.', '방에서 만나기', ''];
+      X = ['진짜 ' + skNm('이가', '가') + ' 왔어요!', '이제 방에서 같이 지내고, 산책도 같이 가요.', F ? skNm('이랑', '랑') + ' 첫 산책 나가기' : '방에서 만나기', F ? '방에서 만나기' : ''];
       var st0 = skImg(AZ.dogSrc(skArt.from), 'gone');
       D.sketchImg(skArt.hi).catch(function () { return ''; }).then(function (s) { if (!st0.isConnected) return; if (s) skImg(s, 'fade'); skImg(skArt.hi, 'paint'); });
     } else if (skSt === 'fail') {
       var again = !/^(noimage|cut|bad|img|dog|nodog)$/.test(w), stop = /^(day|month|ipday|tries|limit|paused|old|full|misses)$/.test(w) || (w === 'nodog' && skErr.left === 0);
       X = [stop ? '지금은 그릴 수 없어요' : again ? '그림을 받아 오지 못했어요' : '이 사진으로는 어려웠어요', w === 'day' ? '오늘은 그림이 다 찼어요. 내일 다시 해 주세요.' : w === 'month' ? '이번 달은 그림이 다 찼어요. 다음 달 1일에 다시 열려요.' : D.errText(skErr), stop ? '알겠어요' : again && skPhoto ? '다시 해 보기' : '다른 사진 고르기', stop ? '' : '나중에'];
       if (skPhoto && !stop) skImg(skPhoto.url, 'ph'); else skImg(AZ.dogSrc(state.dog));
+    } else if (F) {
+      X = [skNm('이만', '만') + ' 아직 스케치예요', '사진 한 장이면 색이 칠해져요.', '사진으로 색칠하기', '이대로 산책 가기']; skImg(AZ.dogSrc(state.dog));
+      var ex = document.createElement('div'); ex.className = 'sk-ex'; ex.innerHTML = '<img class="a" src="icons/first-star/ex_photo.webp" alt=""><img class="b" src="icons/first-star/ex_char.webp" alt=""><span>예시</span>'; $('sk-pic').appendChild(ex);
     } else {
       X = [skNm('이는', '는') + ' 아직 스케치예요', '사진 한 장이면 색이 칠해져요. 얼굴이 잘 보이는 사진이 좋아요.', '사진 고르기', '나중에']; skImg(AZ.dogSrc(state.dog));
     }
     $('sk-t').textContent = X[0]; $('sk-s').textContent = X[1]; go.textContent = X[2]; no.textContent = X[3]; no.hidden = !X[3];
     go.onclick = function () {
       if (skSt === 'draw') skClose();
+      else if (skSt === 'done' && F) { skClose(); F.walk(); }
       else if (skSt === 'done') { skClose(); sayFor(host, '나 닮았어?', 3); }
-      else if (skSt === 'fail' && stop) { skSt = ''; skErr = null; skClose(); }
+      else if (skSt === 'fail' && stop) { skSt = ''; skErr = null; skClose(); if (F) F.plain(); }
       else if (skSt === 'fail' && again && skPhoto) skDraw();
       else $('sk-file').click();   // 누른 그 자리에서 불러야 휴대폰이 사진첩을 연다
     };
-    no.onclick = $('sk-x').onclick = function () { if (skSt === 'fail') { skSt = ''; skErr = null; } skClose(); };
+    no.onclick = function () {
+      if (ask) { skClose(); F.walk(); return; }
+      var was = skSt; if (was === 'fail') { skSt = ''; skErr = null; } skClose();
+      if (F && was === 'fail') F.plain(); else if (F && was === 'done') sayFor(host, '나 닮았어?', 3);
+    };
+    $('sk-x').onclick = function () { if (skSt === 'fail') { skSt = ''; skErr = null; } skClose(); };
+    $('sk-later').onclick = function () { skClose(); F.later(); };
     $('skcard').hidden = false; skBtn();
   }
   function skDraw() {
@@ -14114,9 +14142,19 @@
     }
 
     // ⑤ 끝 카드 — [지금 산책 나가기] go.html · [다음 산책 때] 창밖 첫 별 자리가 깜빡이고 홈 화면 두기를 한 번(first-star에서 옮김)
-    function endCard() {
+    function endCard(plain) {
       window.__azitTourEv = null; blockOn(false); freeze(false); if (skipBtn) skipBtn.hidden = true;
       if (document.querySelector('.tr-endbg')) return;
+      function goNow() { track('end', 'walk'); setS('done'); try { history.replaceState(null, '', location.pathname); } catch (e) { /* 그대로 */ } goWalk(); }   // 뒤로 오면 그냥 아지트
+      function goLater() {
+        track('end', 'later'); setS('done'); cleanup();
+        // 창밖 첫 별 자리 — 창(WIN_BOX) 가운데쯤에 깜빡이는 동그라미 잠깐
+        var wrap = $('roomwrap'), ring = el2('div', 'tr-slot'), q = rp(WIN_BOX[0] + WIN_BOX[2] * .45, WIN_BOX[1] + WIN_BOX[3] * .4);
+        ring.style.left = q.x + 'px'; ring.style.top = q.y + 'px'; ring.style.zIndex = 6; wrap.appendChild(ring);
+        setTimeout(function () { ring.remove(); }, 9000);
+      }
+      // 12/26 상자를 다 놓았고 우리 개만 스케치면 산책 카드 대신 사진을 고르는 카드 하나로(위 skFirst). 못 그리는 날(다 참·꺼짐)이나 이미 물었으면 예전 산책 카드
+      if (!plain && !(MI && MI.boxes()) && skCan()) { setS('done'); skFirst = { walk: goNow, later: goLater, plain: function () { endCard(true); } }; skOpen(); return; }
       var c = el2('div', 'tr-end'), row = el2('div', 'row');   // 12/04 밤 가르시아 "대사 0줄 · 바로 [첫 산책 나가기]" — 묻는 문장은 뺌
       var mb = MI ? MI.boxes() : 0;   // 12/23 이사 상자가 있으면 그것부터(첫날 산책 전에 방을 꾸며 보게)
       c.appendChild(el2('div', 'note', mb ? '이사 상자 ' + mb + '개가 와 있어요' : '산책을 다녀오면 선물 상자가 도착해요'));   // 12/04 저녁 가르시아 — 콩트 끝 대사에서 옮김
@@ -14130,15 +14168,8 @@
       if (now) row.appendChild(now); if (later) row.appendChild(later); c.appendChild(row);
       // 12/25 가르시아 "처음 온 사람한테 너무 많은 걸 시키고 있다" → 첫날은 상자 → '산책 가자' 하나로 끝 — 사진은 방 왼쪽 아래 버튼([사진으로 완성하기])으로만, 홈 화면 두기·크리스마스 방은 첫 산책 뒤(giftKinds 아래 차례)
       var bg = el2('div', 'tr-endbg'); bg.appendChild(c); document.body.appendChild(bg);
-      if (now) now.addEventListener('click', function () { track('end', 'walk'); setS('done'); try { history.replaceState(null, '', location.pathname); } catch (e) { /* 그대로 */ } goWalk(); });   // 뒤로 오면 그냥 아지트
-      if (later) later.addEventListener('click', function () {
-        track('end', 'later'); setS('done'); bg.remove();
-        cleanup();
-        // 창밖 첫 별 자리 — 창(WIN_BOX) 가운데쯤에 깜빡이는 동그라미 잠깐
-        var wrap = $('roomwrap'), ring = el2('div', 'tr-slot'), q = rp(WIN_BOX[0] + WIN_BOX[2] * .45, WIN_BOX[1] + WIN_BOX[3] * .4);
-        ring.style.left = q.x + 'px'; ring.style.top = q.y + 'px'; ring.style.zIndex = 6; wrap.appendChild(ring);
-        setTimeout(function () { ring.remove(); }, 9000);
-      });
+      if (now) now.addEventListener('click', goNow);
+      if (later) later.addEventListener('click', function () { bg.remove(); goLater(); });
     }
   })();
 
