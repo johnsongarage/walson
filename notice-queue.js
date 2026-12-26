@@ -10,10 +10,8 @@
     'sketch',    // 사진으로 그린 우리 개가 다 됐어요 · 못 그렸어요
     'came',      // 첫 산책 선물(걷는 모습) 도착
     'ask',       // 첫 산책 선물 받을까요?
-    'photo',     // 사진으로 데려올까요?
-    'install',   // 홈 화면에 둘까요? — 첫 산책 뒤
-    'news',      // 새로 생긴 것 띠
-    'xmas'       // 크리스마스 방 — 첫 산책 뒤(또는 다음 날부터), 늘 맨 마지막
+    'photo'      // 사진으로 데려올까요?(운영자 시험만)
+    // 12/26 사진 권하기·홈 화면 두기·새 소식·크리스마스 방은 창 대신 방 아래 한 줄로(azit.html LINE) — 여기엔 내가 한 일의 결과만 세운다
   ];
   var CALM = 1500, STEP = 300, items = [], timer = 0, since = 0, idle = 0;
   var Q = window.WalsonQueue = {
@@ -24,7 +22,7 @@
     waiting: function () { return items.filter(want).map(function (x) { return x.id; }); },
     wake: function () { idle = 0; if (!timer) { since = 0; timer = setTimeout(tick, STEP); } }
   };
-  function rank(o) { var k = ORDER.indexOf(o.id); return k < 0 ? ORDER.length - 1.5 : k; }   // 적지 않은 이름은 크리스마스 바로 앞
+  function rank(o) { var k = ORDER.indexOf(o.id); return k < 0 ? ORDER.length : k; }   // 적지 않은 이름은 맨 뒤
   function want(o) { try { return !!o.want(); } catch (e) { return false; } }
   function tick() {
     timer = 0;
