@@ -867,7 +867,8 @@
   var ROOM_FIRST = 'roomaf39g';   // 첫 모델하우스 — 12/21 가르시아 "크리스마스 맞이방을 첫번째로, 두번째를 큰방(마당 있는 멍하우스)으로 당분간"(12/10~ 정원 있는 집)
   // 12/16 가르시아 집 구경 순서 — 마당 있는 멍하우스 · 살림왕 집사네 · 발 디딜 틈 없는 방 · 밤마실 멍라운지(모르는 집은 그 뒤). 뺀 두 집은 예전 편집 화면이 파일에 다시 써도 안 보이게
   // 12/21 크리스마스 맞이방 첫째 · 마당 있는 멍하우스 둘째(당분간) — 둘 다 공개(만드는 중 표시를 파일에 다시 써도 보이게 ROOM_OPEN)
-  var ROOM_ORDER = ['roomaf39g', 'garden', 'home', 'full', 'night'], ROOM_GONE = ['pink', 'picnic'], ROOM_OPEN = ['garden'];
+  var ROOM_ORDER = ['roomaf39g', 'garden', 'home', 'full', 'night'], ROOM_GONE = ['pink', 'picnic', 'hotel2', 'hotel3'], ROOM_OPEN = ['garden'];
+  // 12/26 가르시아 "집구경에서 호텔방 갯수 줄이자" — 넷 가운데 하얀 호텔방·밤의 호텔방만 남김(파랑·회색은 파일에 두고 숨김)
   function roomRank(r) { var k = ROOM_ORDER.indexOf(r.id); return k < 0 ? ROOM_ORDER.length : k; }
   // 집 구조(12/10) — { slot: {'L:0,1': 'small' …}, ext: {r, l} }. 창·문 종류 이름은 azit.html KIT_KIND가 거름(모르는 이름은 안 그림)
   function cleanKit(k) {
