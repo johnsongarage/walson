@@ -26,6 +26,28 @@
   window.__walsonWarm = true;
 } catch (e) { /* 그대로 */ } }</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 12/26 가르시아 "아지트가 왜 자꾸 깜빡거려" → "수정 배포해": 들어올 때마다 빈 크림색 → 노란 칸 → 회갈색 → 흐린 방 → 방으로 색이 네 번 바뀌었다.
+     내 방을 떠날 때 찍어 둔 그림(이 탭 세션에만, sessionStorage walson_room_snap)을 처음부터 깔고, 새 방이 다 그려지면 그 자리에서 걷는다(아래 roomSnapOff). viewport 줄 뒤에 둘 것 — 앞이면 화면 폭이 아직 980이라 안 맞음 -->
+<style>.roomsnap{position:absolute;z-index:6;overflow:hidden;pointer-events:none;transition:opacity .25s ease}.roomsnap img{display:block;width:100%;height:100%}.roomsnap.off{opacity:0}.roomsnap-t{position:absolute;white-space:nowrap;pointer-events:none}html.az-snap.az-boot::before{display:none}html.az-snap .roomveil{background:none;-webkit-backdrop-filter:none;backdrop-filter:none}html.az-snap .roomveil i{display:none}#roomwrap>.roomsnap{z-index:1}html.az-snap .stage{min-height:var(--snap-h,0)}</style>
+<script>(function () {
+  window.__snapKey = function () { var n = ''; try { n = (JSON.parse(localStorage.getItem('petwalk_profile') || '{}') || {}).dogName || ''; } catch (e) { /* 이름 없음 */ } return [localStorage.getItem('petwalk_sample_mode') || '', n, innerWidth, innerHeight > innerWidth ? 1 : 0].join('|'); };
+  try {
+    if (window.top !== window.self || /[?&](first|tour|play|meme|house|shop|arttry|fade|warm|bloom|style|view|show|room)=/.test(location.search)) return;
+    var v = JSON.parse(sessionStorage.getItem('walson_room_snap') || 'null');
+    if (!v || !v.u || v.k !== window.__snapKey() || Date.now() - v.at > 36e5) return;
+    var h = document.documentElement, d = document.createElement('div'), im = new Image(), t = document.createElement('div');
+    d.className = 'roomsnap'; d.id = 'roomsnap'; d.setAttribute('aria-hidden', 'true');
+    d.style.cssText = 'left:' + v.x + 'px;top:' + v.y + 'px;width:' + v.w + 'px;height:' + v.h + 'px;filter:' + (v.f || 'none');
+    im.alt = ''; im.src = v.u; d.appendChild(im); h.appendChild(d);
+    t.className = 'roomsnap-t'; t.setAttribute('aria-hidden', 'true'); t.textContent = v.t; t.style.cssText = 'left:' + v.tx + 'px;top:' + v.ty + 'px;font:' + v.tf + ';letter-spacing:' + v.tl + ';color:' + v.tc; h.appendChild(t);
+    h.style.setProperty('--snap-h', (v.sh || 0) + 'px'); h.classList.add('az-snap'); window.__snapPos = v.p || null;
+    document.addEventListener('DOMContentLoaded', function () {   // 방 칸이 자리를 잡으면 캔버스 바로 위로
+      t.remove(); var c = document.getElementById('room'), w = document.getElementById('roomwrap'); if (!c || !w || !d.parentNode) return;
+      d.style.left = c.offsetLeft + 'px'; d.style.top = c.offsetTop + 'px'; d.style.width = c.offsetWidth + 'px'; d.style.height = c.offsetHeight + 'px'; w.appendChild(d);
+    });
+    setTimeout(function () { h.classList.remove('az-snap'); d.remove(); t.remove(); }, 12000);   // 무슨 일이 있어도 남지 않게
+  } catch (e) { /* 예전처럼 */ }
+})();</script>
 <title>산책 아지트</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
@@ -13373,6 +13395,45 @@
   // 첫 방이 다 그려질 때까지 방 칸을 가림(12/11 가르시아 "최초에 화면이 깨지는 문제") — 그림이 모이면 한 번에 걷음, 늦어도 10초
   function veilOff() { var v = $('roomveil'); if (!v || v.classList.contains('off')) return; v.classList.add('off'); veilGo(); setTimeout(function () { v.hidden = true; }, 400); }
   setTimeout(veilOff, 10000);
+  // 12/26 떠날 때 찍어 둔 방 그림(<head> roomsnap) 걷기 — 소품·우리 개까지 다 그려진 뒤(늦어도 6초), 방을 만지거나 다른 방으로 가면 바로
+  (function roomSnapOff() {
+    var d = $('roomsnap'), t0 = Date.now(), done = false;
+    function drop(now) {
+      if (done) return; done = true; document.documentElement.classList.remove('az-snap');
+      if (now || RM) d.remove(); else { d.classList.add('off'); setTimeout(function () { d.remove(); }, 300); }
+    }
+    function ready() { if (veilUp() || kitPend > 0 || kitBusy > 0 || !picsDone || hdLate || (BLOOM && (!BL.on || !BL.dogT || blBusy()))) return false; var n = roomNeeds(); return (!n.pics.length && !n.hd.some(function (x) { return !/_[LM]$/.test(x); })) || Date.now() - t0 > 2500; }
+    if (d) {
+      var sp = window.__snapPos;   // 떠날 때 보던 자리·우리 개 자리에서 이어서 — 그림과 방이 겹쳐 바뀔 때 어긋나 보이지 않게
+      if (sp && view === -1 && rvOn() && RV === 'dog' && !host.seat && !host.act && !away) {
+        if (sp.d) { host.i = host.ti = sp.d[0]; host.j = host.tj = sp.d[1]; host.flip = sp.d[2]; }
+        if (sp.z && zc) { zc = { x: sp.z.x, y: sp.z.y }; rvGlide = false; fit(); staticDirty = true; kick(); }
+      }
+      var calm = 0;
+      (function w() {
+        if (done) return;
+        if (view !== -1 || SHOP || HE || editMode || full) { drop(true); return; }
+        calm = ready() ? calm + 1 : 0;
+        if (calm >= 3 || Date.now() - t0 > 6000) {   // 걷기 직전 — 그사이 조금 움직인 화면 자리를 그림과 똑같이(몇 픽셀 어긋나 겹쳐 보이던 것)
+          if (sp && sp.z && zc && RV === 'dog' && rvOn() && !CAM && !pan && !pz) { zc = { x: sp.z.x, y: sp.z.y }; rvGlide = false; fit(); staticDirty = true; kick(); }
+          requestAnimationFrame(function () { requestAnimationFrame(function () { drop(); }); }); return;
+        }
+        setTimeout(w, 50);
+      })();
+      $('stage').addEventListener('pointerdown', function () { if (!veilUp()) drop(true); }, { capture: true, passive: true });
+    }
+    // 찍기 — 내 방을 평소 모습으로 보고 있을 때만. 아니면 지난 그림을 그대로 둠
+    function take() {
+      try {
+        if ((d && !done) || window.top !== window.self || window.__walsonWarm || !playOnly() || SHOP || HE || PLAY || full || LENT || !rvOn() || RV !== 'dog' || canvas !== LIVE_CANVAS || !staticLayer || veilUp() || blBusy() || !picsDone || reviveT || canvasBlank()) return;
+        var r = canvas.getBoundingClientRect(), ti = $('title'), q = document.createRange(); q.selectNodeContents(ti); var b = q.getBoundingClientRect(), cs = getComputedStyle(ti);
+        if (!r.width || !r.height) return;
+        sessionStorage.setItem('walson_room_snap', JSON.stringify({ sh: $('stage').offsetHeight, p: { z: zc && { x: zc.x, y: zc.y }, d: host.seat || host.mode || host.act ? null : [host.i, host.j, !!host.flip] }, k: window.__snapKey(), at: Date.now(), u: canvas.toDataURL('image/jpeg', 0.82), f: canvas.style.filter || '', x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height,
+          t: ti.textContent, tx: b.left + scrollX, ty: b.top + scrollY, tf: cs.fontWeight + ' ' + cs.fontSize + '/' + b.height + 'px ' + cs.fontFamily, tl: cs.letterSpacing, tc: cs.color }));
+      } catch (e) { try { sessionStorage.removeItem('walson_room_snap'); } catch (e2) { /* 그대로 */ } }
+    }
+    window.addEventListener('pagehide', take);
+  })();
   if (BLOOM) (function blShell() {   // 피어나기(12/13) — 바탕 조각만 오면 걷고 소품은 그 위로 핌(늦어도 4초)
     var t0 = Date.now();
     kitReady(t0, 4000, function () {
