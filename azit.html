@@ -586,6 +586,18 @@
     width: min(460px, calc(100vw - 20px)); background: var(--panel); color: var(--ink); border: 3px solid var(--line); box-shadow: 4px 4px 0 var(--line);
     padding: 10px 12px 12px; word-break: keep-all; }
   .itemcard[hidden] { display: none; }
+  /* 뜨는 창 모양 하나로(12/26 비평 마지막 묶음) — 설정 판(quick-set.js)과 같은 둥근 모서리 16 · 얇은 테 · 옅은 그림자. 같은 모양: .wg-box(walk-gift.js) · .mi(azit-movein.js) · .tr-end(아래).
+     모노 모양 규칙(theme-mono.css)이 이 둘을 각진 창으로 덮어서 더 세게 */
+  html[data-page][data-palette] body .itemcard, html[data-page][data-palette] body .firstcard, .itemcard, .firstcard {
+    border: 1px solid var(--panel-border, var(--line)) !important; border-radius: 16px !important; box-shadow: 0 8px 24px rgba(var(--shadow-rgb), .22) !important; }
+  .itemcard .ic-close { border-radius: 10px; }
+  /* 전체 화면에서 방이 누워 있을 때 폰을 돌려 보라는 그림(12/26) — 이 휴대폰에서 처음 한 번, 글 없이 잠깐. 누르기는 통과 */
+  .turnhint { position: fixed; left: 50%; top: 50%; z-index: 1250; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; background: rgba(44, 32, 24, .72); color: #fff; pointer-events: none;
+    display: flex; align-items: center; justify-content: center; animation: thIn 3.4s ease both; }
+  .turnhint svg { width: 64px; height: 64px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; animation: thTurn 1.5s ease-in-out .5s 2 both; }
+  @keyframes thIn { 0%, 100% { opacity: 0; } 10%, 88% { opacity: 1; } }
+  @keyframes thTurn { 0%, 15% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+  @media (prefers-reduced-motion: reduce) { .turnhint, .turnhint svg { animation: none; } .turnhint svg { transform: rotate(-90deg); } }
   /* 소품 위 도구 줄(11/29 가르시아 "1번 소품 위 도구 줄부터" — Cornerlet처럼): 내 방에서 소품을 누르면 화면 아래 창 대신 그 소품 바로 위에
      이름 한 줄 + 아이콘 단추(던지기·놀기·방향·옮기기·빼기·정보). 방을 가리지 않고 손가락이 덜 움직인다. 친구 방·모델하우스 구경은 아래 창 그대로(얻는 법 안내) */
   .tools { position: absolute; z-index: 5; transform: translate(-50%, -100%); background: var(--panel); color: var(--ink); border: 2px solid var(--line);
@@ -1129,7 +1141,7 @@
 <script src="account.js?v=20" defer></script>
 <script src="account-row.js?v=4"></script>
 <script src="theme-pick.js?v=9"></script>
-<script src="quick-set.js?v=28"></script>
+<script src="quick-set.js?v=29"></script>
 <script src="cafe-icons.js?v=2"></script>
 </head>
 <body>
@@ -1428,9 +1440,9 @@
 <script src="kit-bake-data.js?v=2"></script>
 <script src="shop-data.js?v=3"></script>
 <script src="azit-room.js?v=136"></script>
-<script src="walk-gift.js?v=23"></script>
+<script src="walk-gift.js?v=24"></script>
 <script src="notice-queue.js?v=2"></script>
-<script src="azit-movein.js?v=11"></script>
+<script src="azit-movein.js?v=12"></script>
 <script src="azit-rooms.js?v=2"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
@@ -12515,10 +12527,19 @@
     setTimeout(roomCodeSave, 300);   // 12/17 꾸민 방 모습을 자랑 링크용으로 적어 둠
   }
   $('fulledit').addEventListener('click', function (e) { e.stopPropagation(); editFull = true; openAdd(); });
+  // 방이 누운 전체 화면(세로 휴대폰)을 처음 열 때만 — 폰을 왼쪽으로 돌리는 그림. 나가거나 폰을 돌리면 바로 사라짐
+  function turnHint() {
+    if (!rot || editMode) return;
+    try { if (localStorage.getItem('walson_turn_hint')) return; localStorage.setItem('walson_turn_hint', '1'); } catch (e) { return; }
+    var h = document.createElement('div'); h.className = 'turnhint'; h.setAttribute('aria-hidden', 'true');
+    h.innerHTML = '<svg viewBox="0 0 32 32"><rect x="10" y="4" width="12" height="24" rx="2.6"/><path d="M14.5 24.6h3"/></svg>';
+    document.body.appendChild(h);
+    var t0 = Date.now(), iv = setInterval(function () { if (full && rot && Date.now() - t0 < 3400) return; clearInterval(iv); h.remove(); }, 150);
+  }
   var fsHushT = 0;
   $('fullbtn').addEventListener('click', function () {
     if (!full) {
-      setFull(true);
+      setFull(true); turnHint();
       var de = document.documentElement;
       try {
         // 휴대폰에선 브라우저 전체 화면을 부르지 않는다(12/1 가르시아 "그 알람만 안 뜨게 — 거의 다 알아") — 부르면 브라우저가 "밀어서 종료" 안내를 띄워 버튼을 가림. 방은 화면 안에서 가득
@@ -13596,7 +13617,7 @@
       '.tr-endbg{position:fixed;inset:0;z-index:4050;background:rgba(44,32,24,.45);display:flex;align-items:center;justify-content:center;padding:0 12px;animation:trEndIn .35s ease-out}' +   // 12/04 밤 가르시아 "아지트 인터페이스 다 가려 주고" — 아래 판(강아지·소품)이 카드를 가리지 않게
       '@keyframes trEndIn{from{opacity:0}to{opacity:1}}' +
       // 12/05 가르시아 "인트로 끝나고 제공되는 카드 색상, 실제 산책하고 나오는 색상으로" — 산책 선물 창 밤 톤(walk-gift.js .night)과 같게: 남색 반투명·흐림 · 연노랑 단추
-      '.tr-end{position:relative;width:100%;background:var(--panel);color:var(--ink);border:1px solid var(--panel-border,var(--line));border-radius:22px;padding:18px 14px 14px;text-align:center;box-shadow:0 12px 40px rgba(44,32,24,.28);max-width:420px;margin:0 auto;font-family:Pretendard,system-ui,sans-serif}' +   // 12/25 가르시아 "크림색으로 바꿔" — 첫 방 카드(이사 상자·첫 산책)가 큰 남색 판이던 것. 색은 테마 변수로
+      '.tr-end{position:relative;width:100%;background:var(--panel);color:var(--ink);border:1px solid var(--panel-border,var(--line));border-radius:16px;padding:18px 14px 14px;text-align:center;box-shadow:0 8px 24px rgba(var(--shadow-rgb,44,32,24),.22);max-width:420px;margin:0 auto;font-family:Pretendard,system-ui,sans-serif}' +   // 12/25 가르시아 "크림색으로 바꿔" — 첫 방 카드(이사 상자·첫 산책)가 큰 남색 판이던 것. 색은 테마 변수로
       '.tr-end p{margin:0 0 12px;font-size:16px;font-weight:800}.tr-end .note{margin:0 0 14px;font-size:16px;font-weight:700;color:var(--ink)}' +
       '.tr-end .row{display:flex;gap:8px;justify-content:center}' +
       '.tr-end button{flex:1;min-height:48px;border-radius:14px;font:inherit;font-size:16px;font-weight:800;cursor:pointer;border:1px solid var(--panel-border,var(--line));background:var(--panel);color:var(--ink)}' +
