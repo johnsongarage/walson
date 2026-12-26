@@ -17,7 +17,7 @@
     { id: 'move', t: '소품 3개 옮기기', go: '옮기기', gift: ['plant', 'hanging_plant', 'house_lavender', 'house_flowers'] },
     { id: 'wall', t: '벽 색 바꾸기', go: '고르기', gift: ['mirror_wall', 'house_clock', 'house_calendar'] },
     { id: 'dog', t: '사진으로 우리 개 그리기', go: '그리기', gift: ['photo', 'throne', 'house_vase'] },
-    { id: 'visit', t: '모델하우스 구경하기', go: '구경하기', gift: ['donut_cushion', 'cozy_basket', 'house_shoes'] },
+    { id: 'visit', t: '집 구경하기', go: '구경하기', gift: ['donut_cushion', 'cozy_basket', 'house_shoes'] },
     { id: 'walk', t: '첫 산책 다녀오기', sub: '강아지 소파와 선물 상자가 와요' }
   ];
   // 방 그림 = 앱 모델하우스를 우리 개 자리만 비우고 찍은 것(icons/azit-room/tour_*.webp). at = 우리 개 발 자리(그림 %)
@@ -193,7 +193,7 @@
       dg.style.cssText = 'left:' + h.at[0] + '%;top:' + h.at[1] + '%;width:' + h.at[2] + '%'; dg.appendChild(di);
       sy.style.cssText = 'left:' + Math.max(26, Math.min(74, h.at[0])) + '%;top:' + (h.at[1] - (h.at[2] > 6 ? 13 : 9)) + '%';
       rm.appendChild(bg); rm.appendChild(dg); rm.appendChild(sy); s.m.insertBefore(rm, s.h);
-      s.m.insertBefore(el('p', 'mi-step', '모델하우스 ' + (k + 1) + ' / ' + TOUR.length), s.h);
+      s.m.insertBefore(el('p', 'mi-step', '집 구경 ' + (k + 1) + ' / ' + TOUR.length), s.h);
       s.m.appendChild(el('p', 'mi-p', h.p + ' 갖고 싶은 가구를 하나 찜해 봐요.'));
       var c = el('div', 'mi-cards');
       h.it.forEach(function (id) {

@@ -1364,7 +1364,7 @@
       <!-- 크리스마스 방 빌리기(12/24) — 지내는 동안은 방 고르기 대신 이 칸 -->
       <div class="lent-box" id="lent-box" hidden><p><b>크리스마스 방에 놀러 왔어요</b><small id="lent-t"></small></p><button type="button" class="pbtn" id="lent-shot">사진 찍기</button></div>
       <!-- 12/10 가르시아 "좌우로 이동할 때 스크롤 · 좌우 버튼 작게 · 방별로 버튼 짤리지 않게 딱딱 끊기게": 한 화면에 세 칸 꼭 맞게, 칸 단위로 멈춤 -->
-      <div class="rooms-nav"><button type="button" class="rn-btn" id="rooms-prev" aria-label="앞 방들"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2 2 8l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="rooms px" id="rooms" role="group" aria-label="모델하우스 방 고르기"></div><button type="button" class="rn-btn" id="rooms-next" aria-label="다음 방들"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      <div class="rooms-nav"><button type="button" class="rn-btn" id="rooms-prev" aria-label="앞 방들"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2 2 8l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="rooms px" id="rooms" role="group" aria-label="구경할 집 고르기"></div><button type="button" class="rn-btn" id="rooms-next" aria-label="다음 방들"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
       <!-- [이 방처럼 놓기]는 숨김(12/1 가르시아 "잘못 누르면 되돌릴 수도 없어") — 코드는 남겨 둠 -->
       <button type="button" class="pbtn main" id="copy-room" hidden>이 방처럼 놓기</button>
       <p class="show-note" id="copy-note" hidden></p>
@@ -1427,10 +1427,10 @@
 <script src="soft-small-data.js?v=2"></script>
 <script src="kit-bake-data.js?v=2"></script>
 <script src="shop-data.js?v=3"></script>
-<script src="azit-room.js?v=136"></script>
+<script src="azit-room.js?v=137"></script>
 <script src="walk-gift.js?v=23"></script>
 <script src="notice-queue.js?v=2"></script>
-<script src="azit-movein.js?v=11"></script>
+<script src="azit-movein.js?v=12"></script>
 <script src="azit-rooms.js?v=2"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
@@ -6096,9 +6096,9 @@
     function showTile() {
       var s = AZ.SHOWROOMS[0], v = -2, b = el('button', 'fr show'); b.type = 'button';
       b.setAttribute('aria-pressed', view === v ? 'true' : 'false');
-      b.setAttribute('aria-label', '왈슨 모델하우스 — 꾸민 예시 방 구경');
+      b.setAttribute('aria-label', '집 구경 — 왈슨이 꾸민 집');
       var pic = el('div', 'pic'); pic.appendChild(dogThumb(s.dog)); b.appendChild(pic);
-      b.appendChild(el('span', 'nm', '모델하우스'));
+      b.appendChild(el('span', 'nm', '집 구경'));
       b.appendChild(el('span', 'tg', '예시'));
       b.addEventListener('click', function () { goTo(v); });
       f.appendChild(b);
@@ -6131,7 +6131,7 @@
     if (sel) {
       sel.innerHTML = '';
       sel.appendChild(new Option('내 방', '-1'));
-      sel.appendChild(new Option('모델하우스 · 예시', '-2'));
+      sel.appendChild(new Option('집 구경', '-2'));
       if (DRAWER) friends.forEach(function (e, n) {   // 12/09 친구 방 놀러 가기는 서랍(drawer.html) — 서랍 보기에서만 친구 방이 고르는 칸에
         var m = friendModel(e);
         sel.appendChild(new Option(m.name + '네 방 · ' + (m.open ? '마실' : e.pal ? '단짝' : '발자국'), String(n)));
@@ -6930,7 +6930,7 @@
     row.hidden = !u;
     if (!u) return;
     var sr = AZ.SHOWROOMS.filter(function (s) { return s.id === u.from; })[0];
-    $('undo-text').textContent = (sr ? sr.name : '모델하우스') + '처럼 놓았어요';
+    $('undo-text').textContent = (sr ? sr.name : '왈슨이 꾸민 집') + '처럼 놓았어요';
   }
   $('undo-btn').addEventListener('click', function () { AZ.undoCopy(state); save(); refreshModel(); ui(); toast('놓기 전으로 되돌렸어요'); });
   // ── 친구 방·방명록 서버(2026-11-25 가르시아 "서버랑 같이 오픈에 열자", friends-cloud.js · docs/supabase-friends.sql) ──
@@ -7577,7 +7577,7 @@
     if (view !== -1) hideAdd();
     friendsRow();
     if (o.show) {   // 왈슨 모델하우스 — 예시라는 게 늘 보이게
-      $('title').textContent = o.sr.link ? o.sr.name : '왈슨 모델하우스';   // 방 구경 링크(12/17)로 받은 방은 그 방 이름
+      $('title').textContent = o.sr.link ? o.sr.name : '집 구경';   // 방 구경 링크(12/17)로 받은 방은 그 방 이름
       $('sub').textContent = o.sr.link ? '링크로 받은 방 · 구경만 해요' : o.sr.name + (o.sr.line && o.sr.line !== o.sr.name ? ' · ' + o.sr.line : '');   // 12/23 이름과 한 줄이 같으면 한 번만
       $('count').textContent = '';   // 아래 줄에 이미 "예시예요"
       if (lent()) $('title').textContent = myName ? myName + '네 산책 아지트' : '우리 개 산책 아지트';

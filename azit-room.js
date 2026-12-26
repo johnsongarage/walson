@@ -679,7 +679,7 @@
     else if (need.roleHouse) how = '우리 개에게 주부 역할을 입히면 생겨요';
     else if (need.cups) how = '커피 머신에서 커피를 내리면 생겨요(5잔까지)';
     else if (need.tour) how = '입주식 때 받는 집들이 선물이에요';
-    else if (need.house) how = '모델하우스에서만 볼 수 있어요';
+    else if (need.house) how = '집 구경에서만 볼 수 있어요';
     else if (need.cafe10) how = '멍카페 10단계를 깨면 생겨요';
     else if (need.star) how = '걸은 날 8일마다 하나씩 생기는 별빛 에디션이에요(그때 뜬 별자리부터)';   // 12/16 달 안에 8일 → 쌓인 걸은 날
     else how = '처음부터 있어요';
@@ -720,7 +720,7 @@
     if (need.roleHouse) return ok ? '주부' : '주부 역할을 입히면';
     if (need.cups) return ok ? '내린 커피' : '커피를 내리면';
     if (need.tour) return ok ? '입주 선물' : '입주식 선물';
-    if (need.house) return '모델하우스';
+    if (need.house) return '집 구경';
     if (need.cafe10) return ok ? '멍카페 10단계' : '멍카페 10단계 깨면';
     if (need.star) return ok ? ymText(p.star[need.star]) + ' 별자리' : '걸은 날 8일마다';
     return '처음부터';
