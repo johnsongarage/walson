@@ -91,6 +91,7 @@
       var b = boxes().length;
       if (b) return { t: '<b>이사 상자 ' + b + '개</b>가 와 있어요', s: '하나씩 골라 방에 놓아 봐요', b: '열기', hot: true };
       if (gifts) return null;
+      if (!(H.prog().days > 0)) return null;   // 12/26 할 일은 첫 산책 뒤에 — 첫날은 '산책 가자' 하나만(그 전에 한 것은 세어 두었다가 그때 받음)
       var r = ready(), l = toDo();
       if (r.length) return { t: '<b>' + def(r[0].id).t + '</b> 다 했어요', s: josa(it(r[0].g).name, '을', '를') + ' 받아요', b: '받기', hot: true };
       if (l.length) return { t: '<b>집들이 할 일</b> ' + (st.todo.length - openTodo().length) + ' / ' + st.todo.length, s: def(l[0].id).t, b: '보기', hot: false };
