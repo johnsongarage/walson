@@ -752,7 +752,7 @@
   .rn-btn:not(:disabled):active { background: color-mix(in srgb, var(--line) 10%, transparent); }
   .show-bar .rooms { flex: 1 1 auto; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 12px) / 3); gap: 6px;
     overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none;
-    margin: 0; padding: 6px 0 10px; }
+    margin: 0; padding: 6px 3px 10px; scroll-padding: 0 3px; }   /* 양옆 3px — 칸 너비가 소수라 뒤쪽 방에서 첫 칸이 0.1~0.4px 밀려 1px 테두리가 잘렸음(12/27) */
   .show-bar .rooms::-webkit-scrollbar { display: none; }
   .show-bar .room-chip { flex: none; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0;
     min-height: 58px; padding: 6px 6px; scroll-snap-align: start; scroll-snap-stop: always; line-height: 1.15; color: var(--ink); }
@@ -7009,7 +7009,7 @@
       rooms.appendChild(b);
     });
     var on = rooms.querySelector('[aria-pressed="true"]');   // 고른 방이 보이게 — 칸 단위로(세 칸 묶음에서 고른 방이 가운데쯤)
-    if (on) { var cw = on.offsetWidth + 6, ix = Array.prototype.indexOf.call(rooms.children, on);
+    if (on) { var cw = roomsCw(), ix = Array.prototype.indexOf.call(rooms.children, on);
       rooms.style.scrollBehavior = 'auto'; rooms.scrollLeft = Math.max(0, (ix - 1) * cw); rooms.style.scrollBehavior = ''; }
     roomsNav();
     var have = o.items.filter(function (id) { var it = AZ.byId(AZ.ITEMS, id); return it && AZ.hasItem(it, prog); }).length;
@@ -7017,9 +7017,10 @@
   }
   // 방 고르기 좌우 — 버튼은 한 칸씩, PC 휠도 옆으로 한 칸씩(12/10)
   var roomsGo = null, roomsGoT = 0;   // 빨리 여러 번 눌러도 칸 수만큼(움직이는 중이면 가던 칸에서 셈)
+  function roomsCw() { var c = $('rooms').firstElementChild; return c ? c.getBoundingClientRect().width + 6 : 0; }   // 한 칸 너비 — offsetWidth는 반올림이라 뒤로 갈수록 어긋남
   function roomsStep(d) {
     var r = $('rooms'), c = r.firstElementChild; if (!c) return;
-    var cw = c.offsetWidth + 6, last = Math.max(0, r.children.length - 3);
+    var cw = roomsCw(), last = Math.max(0, r.children.length - 3);
     var ix = Math.max(0, Math.min(last, (roomsGo != null ? roomsGo : Math.round(r.scrollLeft / cw)) + d));
     roomsGo = ix; clearTimeout(roomsGoT); roomsGoT = setTimeout(function () { roomsGo = null; }, 600);
     r.scrollTo({ left: ix * cw, behavior: 'smooth' });
