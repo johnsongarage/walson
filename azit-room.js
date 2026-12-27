@@ -930,14 +930,27 @@
   // 샘플 모드의 내 방(공원 시연·처음 온 사람) — 샘플 강아지 왈슨이 지금 가진 소품을 1번 방과 같은 손 배치로. 벽지는 모델하우스와 다르게 라일락.
   // 1번 방에 없는 소품은 빼 둔 걸로(샘플 방이 흐트러지지 않게 — [내 소품]에서 넣을 수 있다).
   // 샘플을 끄면 원래대로(sample-data.js가 petwalk_azit을 보관했다 되돌린다). sample: true = 이 상태가 샘플용이라는 표시
-  var SAMPLE_V = 8;   // 샘플 방 모양 번호 — 8 = 12/01 붙박이 선반 → 옮기는 선반 소품, 7 = 고해상도 방(11/26) — 소품·배치가 바뀌면 올린다(예전 샘플 방은 새로 만든다). 3 = 단짝 액자 더함(11/23), 4 = 새 방(11/23 밤), 5 = 새 소품 28개(11/23 밤), 6 = 꽉 찬 방 소품 19개·사진 액자 자리(11/24)
+  var SAMPLE_V = 9;   // 샘플 방 모양 번호 — 9 = 12/27 주방 카운터·구조 맞춤, 8 = 12/01 붙박이 선반 → 옮기는 선반 소품, 7 = 고해상도 방(11/26) — 소품·배치가 바뀌면 올린다(예전 샘플 방은 새로 만든다). 3 = 단짝 액자 더함(11/23), 4 = 새 방(11/23 밤), 5 = 새 소품 28개(11/23 밤), 6 = 꽉 찬 방 소품 19개·사진 액자 자리(11/24)
+  function sampleRoom() { return byId(SHOWROOMS, 'pink') || byId(SHOWROOMS, 'garden') || SHOWROOMS[0]; }
+  // 샘플 방의 구조(창·문·넓이·마당) — 소품 자리는 그 집 넓이에 맞춘 것이라 구조도 같은 집 것이어야 한다(12/27: 자리만 가져와 식탁·수납장이 방 밖에 떠 있었음)
+  function sampleKit() { return sampleRoom().kit || null; }
   function sampleState() {
-    var room = byId(SHOWROOMS, 'pink') || byId(SHOWROOMS, 'garden') || SHOWROOMS[0];   // 12/21 첫째가 크리스마스 맞이방이 되어도 샘플 방은 예전 그대로(정원 있는 집)
+    var room = sampleRoom(), pos = copyPosOf(room.pos);
+    // 12/27 ㄱ자 주방(25일)은 샘플 산책(17일)으로는 아직 없어 위에 있던 냄비·접시가 바닥에 떨어졌다 → 그 자리에 이미 받은 주방 카운터(16일)를, 못 올리는 접시·도마는 뺌
+    var big = byId(ITEMS, 'house_lcounter'), small = byId(ITEMS, 'house_counter');
+    if (big && small && pos.house_lcounter && !pos.house_counter) {
+      pos.house_counter = { i: pos.house_lcounter.i, j: small.j };
+      Object.keys(pos).forEach(function (id) {
+        var k = pos[id].shelf == null ? -1 : pos[id].shelf - big.slot0;
+        if (k < 0 || k >= big.slots.length) return;
+        if (k < small.slots.length) pos[id].shelf = small.slot0 + k; else delete pos[id];
+      });
+    }   // 12/21 첫째가 크리스마스 맞이방이 되어도 샘플 방은 예전 그대로(정원 있는 집)
       // 12/10 정원 있는 집이 첫째로(모델하우스 전용 소품뿐이라 샘플 방 바탕으론 안 맞음) — 샘플은 산책 마스터의 방
     var all = ITEMS.map(function (it) { return it.id; }).concat(ACCS.map(function (a) { return a.id; }));
     return { sample: true, sampleV: SAMPLE_V, dog: 'chihuahua', dogAuto: false, dogPhoto: false, photoDog: null, theme: 'lilac', acc: 'crown',
-      hidden: ITEMS.filter(function (it) { return !room.pos[it.id] && !it.base; }).map(function (it) { return it.id; }),
-      pos: copyPosOf(room.pos), seen: all, mood: '산책 가고 싶어', moodDay: todayKey() };
+      hidden: ITEMS.filter(function (it) { return !pos[it.id] && !it.base; }).map(function (it) { return it.id; }),
+      pos: pos, seen: all, mood: '산책 가고 싶어', moodDay: todayKey() };
   }
 
   // ── 내 방 상태(petwalk_azit) ──
@@ -1529,7 +1542,7 @@
     SHOWROOMS: SHOWROOMS, sampleState: sampleState, copyRoom: copyRoom, undoCopy: undoCopy,
     guessDog: guessDog, dogFromBreed: dogFromBreed, myDog: myDog, starDog: starDog, starter: starter, sketchOf: sketchOf, MIX_FUR: MIX_FUR, mixDog: mixDog, BALLOON_COLORS: BALLOON_COLORS,
     VIBES: VIBES, cleanVibe: cleanVibe, loadState: loadState, saveState: saveState, unlockedItems: unlockedItems, hasItem: hasItem,
-    variantGroup: variantGroup, giftMode: giftMode, isGiftItem: isGiftItem, giftPending: giftPending, giftDeal: giftDeal, giftDraw: giftDraw, giftPick: giftPick, giftBox: giftBox, giftBonus: giftBonus, giftTreat: giftTreat, giftFxToday: giftFxToday, giftBoxesToday: giftBoxesToday, MILESTONES: MILESTONES, nextMile: nextMile, EXPAND: EXPAND, expandOpen: expandOpen, STYLES: STYLES, styleOpen: styleOpen, jarMonths: jarMonths, GIFT_BONUS: GIFT_BONUS, walkThemes: walkThemes, giftLeft: giftLeft, giveItem: giveItem, giftState: giftState, isLive: isLive, placedItems: placedItems, accOn: accOn,
+    sampleKit: sampleKit, variantGroup: variantGroup, giftMode: giftMode, isGiftItem: isGiftItem, giftPending: giftPending, giftDeal: giftDeal, giftDraw: giftDraw, giftPick: giftPick, giftBox: giftBox, giftBonus: giftBonus, giftTreat: giftTreat, giftFxToday: giftFxToday, giftBoxesToday: giftBoxesToday, MILESTONES: MILESTONES, nextMile: nextMile, EXPAND: EXPAND, expandOpen: expandOpen, STYLES: STYLES, styleOpen: styleOpen, jarMonths: jarMonths, GIFT_BONUS: GIFT_BONUS, walkThemes: walkThemes, giftLeft: giftLeft, giveItem: giveItem, giftState: giftState, isLive: isLive, placedItems: placedItems, accOn: accOn,
     snapshot: snapshot, mySnapshot: mySnapshot, parseRoom: parseRoom, todayKey: todayKey,
     linkEncode: linkEncode, linkRoom: linkRoom, addLinkRoom: addLinkRoom,   // 12/17 방 구경 링크
     // 12/11 가르시아 "도트를 카툰으로 대체하고 도트를 앱에서 제거" — 견종 그림은 모두 카툰 앉은 그림(icons/soft/dex). 예전 도트(icons/dot-dogs)는 안 받음.

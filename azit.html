@@ -1479,7 +1479,7 @@
 <script src="soft-small-data.js?v=2"></script>
 <script src="kit-bake-data.js?v=2"></script>
 <script src="shop-data.js?v=3"></script>
-<script src="azit-room.js?v=137"></script>
+<script src="azit-room.js?v=138"></script>
 <script src="walk-gift.js?v=25"></script>
 <script src="notice-queue.js?v=3"></script>
 <script src="azit-movein.js?v=15"></script>
@@ -1587,6 +1587,10 @@
         var sk = window.WALSON_SHOP && WALSON_SHOP.room && WALSON_SHOP.room.kit, dk = JSON.parse(localStorage.getItem('walson_shop_draft') || 'null');
         if (dk && dk.room && dk.room.kit) sk = dk.room.kit;
         if (sk && typeof sk === 'object') o.slot = JSON.parse(JSON.stringify(sk));
+      } else if (WalsonStore.sampleOn && WalsonStore.sampleOn()) {   // 12/27 샘플 방 — 가구 자리를 가져온 집의 구조 그대로(걸은 날로 안 줄임). 내 방 구조(KIT_KEY)는 읽지도 쓰지도 않음
+        var pk = AZ.sampleKit && AZ.sampleKit();
+        if (pk) { pk = JSON.parse(JSON.stringify(pk)); o.slot = pk.slot; o.ext = pk.ext; o.garden = pk.garden | 0; o.zones = pk.zones || []; }
+        o.sample = true;
       } else {
         var s = JSON.parse(localStorage.getItem(KIT_KEY) || 'null');
         if (s && s.slot && typeof s.slot === 'object') o.slot = s.slot;
@@ -1600,7 +1604,7 @@
     return o;
   })() : null;
   var styleTry = null, STYLE_ON = !!KIT && !KIT.shop && !!AZ.STYLES;   // 방 스타일(12/25) — 미리 보는 안 열린 스타일 · 스타일 칸은 조각 방에서만(가게는 없음)
-  var KIT_MINE = KIT ? { slot: JSON.parse(JSON.stringify(KIT.slot)), ext: { r: KIT.ext.r, l: KIT.ext.l }, garden: KIT.garden | 0 } : null;
+  var KIT_MINE = KIT ? { slot: JSON.parse(JSON.stringify(KIT.slot)), ext: { r: KIT.ext.r, l: KIT.ext.l }, garden: KIT.garden | 0, zones: KIT.zones } : null;
   function kitGeom() {   // 방 넓이에서 나오는 값 — 처음에 한 번, 넓이가 다른 집으로 갈 때 다시
     KIT.ci = KIT.base + KIT.add * KIT.ext.r; KIT.cj = KIT.base + KIT.add * KIT.ext.l;
     KIT.FI = KIT.ci * KIT.C; KIT.FJ = KIT.cj * KIT.C;
@@ -3464,6 +3468,10 @@
     kitClean();
     if (KIT.shop) { if (HE) save(); kitAnchors(); flipCache = {}; kitDirty(); return; }   // 가게 — 가게 초안으로(HE save → shData)
     if (HE) { save(); kitRoomChanged(!!reload); if (reload) kitPane(); return; }   // 모델하우스 편집(12/10) — 그 집 구조(HE.sync가 rooms[k].kit에 적음), 넓히기도 다시 열지 않고 그 자리에서
+    if (KIT.sample) {   // 12/27 샘플 — 이 화면에서만 바뀜(저장하면 샘플을 끈 뒤 진짜 내 방 창·문이 바뀐다)
+      KIT_MINE = JSON.parse(JSON.stringify({ slot: KIT.slot, ext: KIT.ext, garden: KIT.garden | 0, zones: KIT.zones }));
+      kitRoomChanged(!!reload); if (reload) kitPane(); else histPush(); return;
+    }
     try { localStorage.setItem(KIT_KEY, JSON.stringify({ slot: KIT.slot, ext: KIT.ext, garden: KIT.garden | 0 })); } catch (e) { /* 저장이 막히면 이 화면에서만 */ }
     KIT_MINE = { slot: JSON.parse(JSON.stringify(KIT.slot)), ext: { r: KIT.ext.r, l: KIT.ext.l }, garden: KIT.garden | 0 };
     if (reload) { location.reload(); return; }
