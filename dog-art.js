@@ -75,7 +75,7 @@
           outfitMax: (j && j.ok && Number(j.outfitMax)) || 0, outfitUsed: (j && j.ok && Number(j.outfitUsed)) || 0,
           gift: !!(j && j.ok && j.gift), giftMore: !!(j && j.ok && j.giftMore),   // 12/23 giftMore = 이미 받았는데 운영자가 한 번 더 열어 줌(서버 12-23e부터)
           giftDays: (j && j.ok && Number(j.giftDays)) || 1,   // 12/22 첫 산책 선물 — 이 휴대폰이 아직 안 받았는지 · 지금 받으면 며칠 안에(새 판 서버만)
-          macct: !!(j && j.ok && j.macct), rule11: !!(j && j.ok && j.rule11), queueFull: !!(j && j.ok && j.queueFull),   // 12/22 룰(바로 1+1 · 나머지는 신청, 한 번에 하나) 새 판 서버 · 오늘 신청이 다 찼는지
+          macct: !!(j && j.ok && j.macct), rule11: !!(j && j.ok && j.rule11), tk: !!(j && j.ok && j.tk), queueFull: !!(j && j.ok && j.queueFull),   // 12/22 룰(바로 1+1 · 나머지는 신청, 한 번에 하나) 새 판 서버 · 오늘 신청이 다 찼는지
           charMax: (j && j.ok && Number(j.charMax)) || 0, charUsed: (j && j.ok && Number(j.charUsed)) || 0,
           askMax: (j && j.ok && Number(j.askMax)) || 0, askUsed: (j && j.ok && Number(j.askUsed)) || 0,   // 12/23 사진 신청 한도 · 쓴 횟수(서버 12-23b부터 — 옛 판은 0)   // 12/15 사진 그리기 횟수(서버가 셈 — 새 판 서버만)   // 12/15 동작 판을 카카오 계정으로 세는 새 판 서버   // 12/03 출시판 옷 횟수(새 판 서버만)
           off: (j && j.ok && Array.isArray(j.off) && j.off) || [] };   // 운영자가 꺼 둔 그림(11/30 켜기·끄기 — char·outfit·role·hyodo …)   // 역할 옷 신청 줄(11/30) — 늦어도 몇 시간 안인지, 0이면 신청 줄 없는 옛 판   // 역할 옷(11/30) — 새 판 서버만
@@ -147,6 +147,42 @@
   var NODOG = 'walson_art_nodog';
   function nodogs() { try { var a = JSON.parse(sessionStorage.getItem(NODOG) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   function nodogAdd(sig) { if (sig) try { sessionStorage.setItem(NODOG, JSON.stringify(nodogs().concat(sig).slice(-10))); } catch (e) { /* 다음엔 서버가 봄 */ } }
+  // ── 번호표(12/27 가르시아 "왜 그림을 못받아 이거고쳐") ── 다 그린 그림은 그때 열려 있던 화면에만 왔다 — 떠나면 횟수만 쓰고 못 받음.
+  //   그리기 전에 무작위 번호를 이 휴대폰(walson_art_tk)에 적고 서버에도 보냄 → 서버가 그 번호로 그림을 맡아 둠(찾아가면 지움, 안 찾아가면 7일) → 답을 못 받았거나 화면을 다시 열면 그 번호로 찾아감.
+  //   서버가 옛 판(ping에 tk 없음)이면 번호표 없이 예전 그대로.
+  var TK_KEY = 'walson_art_tk', srvTk = false, tkBusy = false;
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var a = crypto.getRandomValues(new Uint8Array(16)); a[6] = a[6] & 15 | 64; a[8] = a[8] & 63 | 128;
+    return Array.prototype.map.call(a, function (x, i) { return (i === 4 || i === 6 || i === 8 || i === 10 ? '-' : '') + ('0' + x.toString(16)).slice(-2); }).join('');
+  }
+  function tkGet() { try { var t = JSON.parse(get(TK_KEY) || 'null'); return t && t.id && Date.now() - t.at < 7 * 864e5 ? t : null; } catch (e) { return null; } }
+  function tkDone(id, got) {   // 답을 받음 — 번호표를 버리고, 받은 그림이면 서버에 맡아 둔 것도 지움
+    var t = tkGet(); if (t && t.id === id) try { localStorage.removeItem(TK_KEY); } catch (e) { /* 그대로 */ }
+    if (got) post({ q: 'got', id: id }, 10000).catch(function () { /* 서버가 7일 뒤 지운다 */ });
+  }
+  function tkWait(id, err) {   // 3초마다 물음. err = 서버에 그 번호가 없을 때(사진이 가기 전에 끊김) 낼 이유
+    var none = 0, off = 0, until = Date.now() + 240000;
+    function rest() { return new Promise(function (ok) { setTimeout(ok, 3000); }).then(ask); }
+    function ask() {
+      return post({ q: 'check', ids: [id] }, 20000).then(function (j) { if (!j || !j.ok || !Array.isArray(j.items)) throw { why: 'off' }; return j.items[0] || { state: 'none' }; })
+        .then(function (it) {
+          off = 0;
+          if (it.state === 'done' && it.image) { tkDone(id, true); return { ok: true, layout: 'char', image: it.image, mime: it.mime }; }
+          if (it.state === 'fail') { tkDone(id, true); return { ok: false, why: it.why || 'gemini' }; }
+          if (it.state === 'draw') { if (Date.now() < until) return rest(); tkDone(id, true); throw { why: 'slow', end: 1 }; }
+          if (++none < 3) return rest();
+          tkDone(id); throw { why: (err && err.why) || 'lost', end: 1 };
+        }, function () { if (++off < 6) return rest(); throw { why: 'off', end: 1 }; });   // 인터넷이 없음 — 번호표는 남겨 두고 다음에 다시
+    }
+    return ask();
+  }
+  // 화면을 다시 열었을 때 — 그리던 그림이 있으면 { kid, at, p: 그림 }, 없으면 null
+  function drawResume() {
+    var t = tkGet(); if (TRIAL || !FN || tkBusy || !t) return null;
+    tkBusy = true;
+    return { kid: t.kid || '', at: t.at, p: tkWait(t.id).then(drawn).then(function (c) { tkBusy = false; pingForget(); return kept(c, t.kid); }, function (e) { tkBusy = false; throw e; }) };
+  }
   function draw(o) {
     if (!TRIAL && o.sig && !get('walson_queue_key') && nodogs().indexOf(o.sig) >= 0) return Promise.reject({ why: 'nodog', same: true });
     if (TRIAL) return TRIAL().then(loadImg).then(function (im) {
@@ -154,9 +190,12 @@
     }, function () { throw { why: 'slow' }; });
     return drawAuth().then(function (au) {
       var body = { dog: 'u' + dev() + '_' + (o.sig || 'x'), kind: 'photo', breed: o.breed || '', image: o.b64, mime: 'image/jpeg', layout: 'char', keepPhoto: !!o.keepPhoto };
+      if (o.tk) body.tk = o.tk;
       if (o.again) body.again = true;   // 12/24 같은 아이 두 번째 — 카리스마 견종도 살짝 미소(서버 C20)
       Object.keys(au).forEach(function (k) { body[k] = au[k]; });
-      return call(body);
+      if (!o.tk) return call(body);
+      return call(body).then(function (j) { if (j && !j.ok && j.why === 'http') throw j; tkDone(o.tk, j && j.ok); return j; })
+        .catch(function (e) { return tkWait(o.tk, e); });   // 답을 못 받음(연결 끊김·휴대폰이 잠김) — 서버가 맡아 둔 그림을 찾아감
     })
       .then(function (j) {
         if (j && j.why === 'tries') set(TRY_KEY, String(j.max || TRIES));   // 서버가 다 썼다고 하면 이 휴대폰도 맞춤
@@ -167,6 +206,10 @@
         return loadImg('data:' + (j.mime || 'image/png') + ';base64,' + j.image);
       })
       .then(fromImage);
+  }
+  function drawn(j) {   // 맡아 둔 그림(번호표) → 캐릭터 한 장
+    if (!j.ok) throw j;
+    return loadImg('data:' + (j.mime || 'image/png') + ';base64,' + j.image).then(fromImage);
   }
   // 역할 장면 — 고른 캐릭터를 흰 바탕에 얹어 참고 그림으로(투명 칸이 검게 읽히지 않게)
   function role(o) {
@@ -560,6 +603,8 @@
     if (w === 'old') return '아직 준비 중이에요. 조금 뒤에 다시 해 주세요.';
     if (w === 'paused') return '지금은 그림 그리기를 잠시 쉬고 있어요. 조금 뒤에 다시 해 주세요.';
     if (w === 'many') return '신청은 네 개까지 기다릴 수 있어요.';
+    if (w === 'drawing') return '아까 고른 사진을 그리고 있어요. 다 그리면 방으로 와요.';
+    if (w === 'lost') return '사진이 다 가기 전에 화면이 닫혔어요. 사진을 다시 골라 주세요. 그리는 횟수는 그대로예요.';
     if (w === 'slow') return '그림 공장이 지금 답이 없어요. 조금 뒤에 다시 해 주세요.';
     return '인터넷 연결을 확인하고 다시 해 주세요.';
   }
@@ -629,6 +674,7 @@
   var srvTries = null, srvAsk = null;
   function counts(r) {   // ping 답 — 서버가 센 이 휴대폰 수를 받아 둠(카카오 계정의 그리기 수는 그릴 때 받음)
     if (r && r.charMax && !(window.WalsonAccount && WalsonAccount.signedIn && WalsonAccount.signedIn())) srvTries = { max: r.charMax, used: r.charUsed || 0 };
+    srvTk = !!(r && r.tk);
     srvAsk = r && r.askMax ? { max: r.askMax, used: r.askUsed || 0 } : null;
     return r;
   }
@@ -655,15 +701,20 @@
   }
   function reasked() { return get(REASK_KEY) === '1'; }
 
+  function kept(c, kid) {   // 그림이 옴 — 받은 그림 목록·횟수에 적음
+    track('ok'); drewSet(kid);
+    if (!admin()) set(TRY_KEY, String(Math.max(triesUsed(), +(get(TRY_KEY) || 0) + 1)));
+    gotAdd(c, false); return c;
+  }
   // 사진 한 장을 그리고 받은 그림·횟수까지 적어 둠 — 고르기 판(maker)과 첫 화면(first-star.html)이 같이 씀. o: { breed, kid }
   function drawKeep(p, o) {
-    o = o || {}; var first = !p.drawn;
-    return draw({ again: drew(o.kid), b64: p.b64, sig: p.sig, breed: o.breed || '', keepPhoto: get(KEEP_KEY) !== '0' && first })   // 원본은 그 사진의 첫 그림 때 한 번만
-      .then(function (c) {
-        track('ok'); p.drawn = true; drewSet(o.kid);
-        if (!admin()) set(TRY_KEY, String(Math.max(triesUsed(), +(get(TRY_KEY) || 0) + 1)));
-        gotAdd(c, false); return c;
-      }, function (e) { track(e && (e.why === 'day' || e.why === 'month') ? 'full' : 'fail'); throw e; });
+    o = o || {}; var first = !p.drawn, t = null;
+    if (tkBusy) return Promise.reject({ why: 'drawing' });
+    tkBusy = true;
+    var old = tkGet(), back = old && old.sig === p.sig && old.kid === (o.kid || '') ? tkWait(old.id).then(drawn).catch(function (e) { if (e && e.why === 'lost') return null; throw e; }) : null;   // 같은 사진으로 다시 — 아까 그리던 것이 와 있으면 새로 그리지 않음
+    if (srvTk && !TRIAL) t = { id: uuid(), at: Date.now(), sig: p.sig || '', kid: o.kid || '' };
+    return Promise.resolve(back).then(function (c) { if (c) return c; if (t) set(TK_KEY, JSON.stringify(t)); return draw({ tk: t ? t.id : '', again: drew(o.kid), b64: p.b64, sig: p.sig, breed: o.breed || '', keepPhoto: get(KEEP_KEY) !== '0' && first }); })   // 원본은 그 사진의 첫 그림 때 한 번만
+      .then(function (c) { tkBusy = false; p.drawn = true; return kept(c, o.kid); }, function (e) { tkBusy = false; track(e && (e.why === 'day' || e.why === 'month') ? 'full' : 'fail'); throw e; });
   }
   function maker(box, opt) {
     opt = opt || {}; css();
@@ -843,7 +894,7 @@
       A.g.putImageData(a, 0, 0); return A.c.toDataURL('image/png');
     });
   }
-  window.WalsonDogArt = { sketchImg: sketchImg, ping: ping, photo: photo, draw: draw, drawKeep: drawKeep, role: role, load: load, save: save, toAzit: toAzit, errText: errText, backText: backText, backNote: backNote, asks: asks, asksNew: asksNew, openAsks: openAsks, maker: maker, guideLoad: guideLoad,
+  window.WalsonDogArt = { sketchImg: sketchImg, ping: ping, photo: photo, draw: draw, drawKeep: drawKeep, drawResume: drawResume, role: role, load: load, save: save, toAzit: toAzit, errText: errText, backText: backText, backNote: backNote, asks: asks, asksNew: asksNew, openAsks: openAsks, maker: maker, guideLoad: guideLoad,
     fromImage: fromImage, furOf: furOf, TRIES: TRIES, triesLeft: triesLeft, asksLeft: asksLeft, gotList: gotList, outfit: outfit, outfits: outfits, saveOutfit: saveOutfit, outfitOn: outfitOn,
     askNo: function () { return dev(); },
     freeLeft: freeLeft, freeUsed: freeUsed, outfitLeft: outfitLeft, pending: pending, askOutfit: askOutfit, checkQueue: checkQueue,

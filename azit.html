@@ -1486,7 +1486,7 @@
 <script src="azit-rooms.js?v=4"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
-<script src="dog-art.js?v=44"></script>
+<script src="dog-art.js?v=45"></script>
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="ear-greet.js?v=2"></script>
@@ -6542,7 +6542,7 @@
     var F = skFirst, ask = !!F && !skSt; $('skcard').classList.toggle('first', !!F); $('skcard').classList.toggle('ask', ask); $('sk-later').hidden = !ask; $('sk-pic').classList.toggle('first', ask);
     clearInterval(skTimer); $('sk-pic').innerHTML = ''; $('sk-bar').hidden = skSt !== 'draw'; $('sk-note').hidden = skSt === 'draw' || skSt === 'done';
     if (skSt === 'draw') {
-      X = [skNm('이를', '를') + ' 그리고 있어요', '보통 20~40초 걸려요. 닫고 방을 둘러봐도 되는데, 다 그릴 때까지 아지트에 있어 주세요.', '방 둘러보기', ''];
+      X = [skNm('이를', '를') + ' 그리고 있어요', artPing && artPing.tk ? '보통 20~40초 걸려요. 다른 화면에 다녀와도 그림은 여기로 와요.' : '보통 20~40초 걸려요. 닫고 방을 둘러봐도 되는데, 다 그릴 때까지 아지트에 있어 주세요.', '방 둘러보기', ''];
       if (skPhoto) skImg(skPhoto.url, 'ph');
       var bar = $('sk-bar').firstElementChild, f = function () { bar.style.width = Math.round(96 * (1 - Math.exp(-(Date.now() - skT) / 18000))) + '%'; }; f(); skTimer = setInterval(f, 1000);
     } else if (skSt === 'done') {
@@ -6583,6 +6583,25 @@
       skArt = { hi: c.hi, from: from }; skSt = 'done'; applyArt(c, true, true); skShow();
     }, function (e) { skErr = e || {}; skSt = 'fail'; skShow(); });
   }
+  // 그리는 동안 다른 화면에 다녀왔거나 휴대폰이 잠겼던 그림 — 아지트를 열 때 찾아온다(12/27 가르시아 "왜 그림을 못받아 이거고쳐", dog-art.js 번호표)
+  function artResume() {
+    var D = window.WalsonDogArt, r = D && D.drawResume && !HE && !SHOP && !skSt ? D.drawResume() : null; if (!r) return;
+    if (!r.kid && skIs()) {
+      var from = state.dog; skSt = 'draw'; skErr = null; skPhoto = null; skT = r.at; skBtn(); giftBtn();
+      r.p.then(function (c) { skArt = { hi: c.hi, from: from }; skSt = 'done'; applyArt(c, true, true); skShow(); },
+        function (e) { if (e && e.why === 'off') { skSt = ''; skBtn(); return; } skErr = e || {}; skSt = 'fail'; skShow(); });   // off = 인터넷이 없음 — 다음에 열 때 다시
+      return;
+    }
+    r.p.then(function (c) {
+      if (!r.kid) { applyArt(c, true, true); toast('사진으로 그린 우리 개가 방에 왔어요'); giftWatch(); }
+      else {
+        var k = kidOf(r.kid), s;
+        if (k) { s = kidSt(r.kid); s.png = c.px; s.art = true; save(); kidArt(k, true); refreshModel(); ui(); toast('사진으로 그린 ' + kidName(r.kid) + ' 그림이 방에 왔어요'); }
+        else toast('그리던 그림이 왔어요 — 꾸미기 [강아지]의 받은 그림에 있어요');
+      }
+      dogPicker(); if (artMaker && !artMaker.busy()) artMaker.sync();
+    }, function (e) { if (e && e.why !== 'off') toast(D.errText(e)); });
+  }
   function skShow() {   // 끝났을 때 — 카드가 열려 있으면 그 자리에서, 아니면 차례를 기다려 연다(다른 창을 보는 중이면 버튼만 바꾸고 한 줄)
     if (!$('skcard').hidden) { skOpen(); return; }
     skBtn(); var was = skSt; if (quietBusy()) toast(skSt === 'done' ? '다 그렸어요 — 방에서 만나 보세요' : '그림을 못 그렸어요 — 방에서 다시 해 볼 수 있어요');
@@ -6595,7 +6614,7 @@
   });
   function photoAsk() {   // 사진을 권할 사람 — 첫 산책을 마쳤고, 아직 안 그렸고, 지금 바로 그릴 수 있고, 권한 적 없음
     var seen = true; try { seen = !!localStorage.getItem('walson_photo_ask'); } catch (e) { /* 적을 수 없으면 매번 뜨니 안 권함 */ }
-    return !seen && giftWalked() && photoCan();
+    return !seen && !skSt && giftWalked() && photoCan();
   }
   // ── 저절로 뜨는 창의 차례(12/25 가르시아 "알림 순서를 관리하는 뭔가를 하나 만들어서 순차적으로") — 차례표는 notice-queue.js ORDER 한 곳, 여기는 '지금 띄울 게 있나'만 적는다 ──
   function quietBusy() {   // 다른 창·연출이 떠 있거나 방을 보고 있지 않음 — 새 창·연출을 만들면 여기에
@@ -11523,7 +11542,7 @@
     });
   })();
   if (RL && cur) { rolePicker(); signBtn(); }
-  photoReady.then(function () { motionSync(); return outfitSync(); }).then(function () { if (outfitKind) ui(); queueWatch(); if (window.WalsonDogArt) WalsonDogArt.ping().then(function () { setTimeout(giftWatch, 2600); }); });   // 역할 옷을 입고 있으면 열 때 그 그림으로   // 위 ui()가 이 줄보다 먼저 돌았을 때(RL이 아직 없던 때) 다시
+  photoReady.then(function () { motionSync(); return outfitSync(); }).then(function () { if (outfitKind) ui(); queueWatch(); artResume(); if (window.WalsonDogArt) WalsonDogArt.ping().then(function () { setTimeout(giftWatch, 2600); }); });   // 역할 옷을 입고 있으면 열 때 그 그림으로   // 위 ui()가 이 줄보다 먼저 돌았을 때(RL이 아직 없던 때) 다시
 
   // ── 움직임 ── 움직일 때만 매 화면, 쉬는 동안은 천천히(배터리) · 다른 앱에 가 있으면 멈춤
   var raf = 0, idle = 0, last = 0;
