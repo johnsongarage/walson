@@ -1524,7 +1524,7 @@
 <script src="constellation-edit-data.js?v=2"></script>
 <script src="constellation-box-data.js?v=8"></script>
 <script>window.WALSON_CONST_LATE = 1;</script>
-<script src="dog-constellation.js?v=17"></script>
+<script src="dog-constellation.js?v=18"></script>
 <script src="walk-stars.js?v=53"></script>
 <script src="star-memory.js?v=17"></script>
 <script src="hint-hand.js?v=4"></script>
@@ -1843,7 +1843,8 @@
   var BL_GATE0 = Date.now(), blUser = false;
   function blCalm() { return !BLOOM || blUser || Date.now() - BL_GATE0 > 4000 || (picsDone && BL.on && BL.dogT && !blBusy()); }
   function blFinish() { blUser = true; if (!BL.on || BL.skip) return; BL.skip = true; staticDirty = true; if (typeof kick === 'function') kick(); }
-  function afterBloom(fn, extra) { (function w() { if (blCalm()) setTimeout(fn, extra || 400); else setTimeout(w, 150); })(); }
+  var wholeAt = -1e9;   // [방 전체]·[우리 개]를 누른 때 — 미끄러지는 동안 우리 개 연출(귀가 등)이 시작되면 걷는 컷을 그 자리에서 만드느라 끊겨서, 다 멈춘 뒤에 시작
+  function afterBloom(fn, extra) { (function w() { if (blCalm() && performance.now() - wholeAt > 1300) setTimeout(fn, extra || 400); else setTimeout(w, 150); })(); }
   var veilGo = null, veilReady = new Promise(function (res) { veilGo = res; });   // 12/11 첫 방 가림판이 걷힌 뒤 — 손가락 안내는 그 뒤에
   // 12/11 가르시아 "도트를 카툰으로 대체하고 도트를 앱에서 제거해서 다운 안받게" — 예전 점 그림(icons/azit-room)은 더 받지 않는다.
   //   소품 자리·크기·누르는 곳은 여전히 점 그림 칸(방 점 단위)으로 재니, 칸 크기만 표(PIC_WH — 예전 점 그림 크기)로 두고
@@ -2384,14 +2385,23 @@
   //   조각 방 조각(벽·바닥·창·문)을 아직 받는 중이면(kitPend) 다 올 때까지 기다린다 — 처음 6초까지만(못 받는 그림이 있어도 방은 그림)
   //   예전 방 그림용(벽·바닥 자리 지도·창밖·커튼 덧그림)은 조각 방 바탕에 안 쓰니 room=false — 방 바탕은 그대로 두고 소품 층만 다시
   var assetT = 0, kitPend = 0, assetT0 = Date.now(), assetRoom = false;
+  var kitBaseAt = 0;   // 12/28 — 벽·바닥 판(roomCache.base)의 재료가 마지막으로 도착한 때
   var roomAssetAt = 0;   // 12/21 — 방 바탕에 쓰는 그림이 마지막으로 도착한 때
-  function assetDirty(room) {
-    if (room !== false) { assetRoom = true; roomAssetAt = performance.now(); }
+  // 12/28 가르시아 "열자마자 누를 때 끊기는 것도 줄여줘" — 창밖 풍경 그림이 늦게 오면 상관없는 벽·바닥까지 버려서 여는 동안 방 바탕을 세 번 만들었다
+  //   → 벽·바닥 재료가 다 온 뒤에 만들기 시작한 판은 두고 창·문만 다시
+  function roomStale() {
+    kitHi = kitLo = null;
+    if (!(roomCache.bt > kitBaseAt)) { roomCache = {}; return; }
+    if (kitJob && kitJob.top) { kitJob = null; kitBusy--; }
+    roomCache.key = roomCache.c = null;
+  }
+  function assetDirty(room) {   // room — false: 방 바탕과 상관없음 · 'top': 창·문·창밖만 · 그 밖: 벽·바닥까지
+    if (room !== false) { assetRoom = true; roomAssetAt = performance.now(); if (room !== 'top') kitBaseAt = roomAssetAt; }
     clearTimeout(assetT);
     assetT = setTimeout(function () {
       if (kitPend > 0 && Date.now() - assetT0 < 6000) { assetDirty(false); return; }
       // 12/21 휴대폰 모델하우스 렉 — 그림이 다 온 뒤 이미 새로 만든 방 바탕이면 지우지 않음(예전엔 늦게 도는 이 정리가 방금 만든 바탕을 또 지워 휴대폰 1초를 한 번 더)
-      if (assetRoom && !(roomCache.c && roomCache.at > roomAssetAt)) roomCache = {};
+      if (assetRoom && !(roomCache.c && roomCache.at > roomAssetAt)) roomStale();
       assetRoom = false; staticDirty = true; if (typeof kick === 'function') kick();
     }, 150);
   }
@@ -2627,7 +2637,7 @@
     return !document.hidden && view === -1 && cur && cur.me && rvOn() && RV === 'dog' && !rvGlide && !CAM && !pan && !pz && !PLAY && !copter && !softOn && !hdLate && !staticDirty && picsDone && fitB
       && canvas === LIVE_CANVAS && !kitBusy && !(kitPend > 0) && !blBusy() && !veilUp() && !moving(host) && !kidsHere().some(moving) && !warmQ.length && performance.now() - preTouch > 500 && performance.now() - zAt > 1200;
   }
-  function preWhole() {   // 하나 만들었으면 true — 누른 뒤 오래 걸리는 것부터(방 바탕 → 마당 → 소품 → 강아지 컷)
+  function preWhole(big) {   // big: 방 바탕·마당만. 하나 만들었으면 true — 누른 뒤 오래 걸리는 것부터(방 바탕 → 마당 → 소품 → 강아지 컷)
     var t = Math.min(1, fitWhole * 0.98), Z1 = Z, Z2 = t < 1 ? fitB.k * t * fitB.dpr : fitB.z;   // fit()의 줄여 보기와 같은 셈(끝자리까지 같아야 열쇠가 맞음)
     if (Z2 === Z1) return false;
     if (kitHi && kitHi.c === roomCache.c && kitHi.z > Z2 && kitHi.z < Z2 * 2.2 && !(kitLo && kitLo.k === kitHi.k && kitLo.z === Z2 && kitLo.s === kitHi.c)) {
@@ -2640,7 +2650,7 @@
       var y = yardOpt(Math.round((RW - vw) / 2) - 2, fitB.vy0 + Math.round((RY1 - fitB.vy0 - vh) / 2) - 2, vw + 4, vh + 4, skyNow(cur), true); y.z = Z2; y.pad = 0;
       if (YARD.warm(y)) return true;
     }
-    return preOne(bmpCache, '|' + Z1, '|' + Z2, hdBitmap, Z2) || preOne(dogCache, '@' + Z1, '@' + Z2, dogBitmap, Z2);
+    return !big && (preOne(bmpCache, '|' + Z1, '|' + Z2, hdBitmap, Z2) || preOne(dogCache, '@' + Z1, '@' + Z2, dogBitmap, Z2));
   }
   function preOne(m, a, b, make, z2) {   // 지금 크기 것 중 [방 전체] 크기가 빠진 것 하나
     var z1 = Z, bl = bmpLast, k, c, at, o = null;
@@ -3005,14 +3015,15 @@
     try {
       var w = kitWalls();
       ['L', 'R'].forEach(function (side) { w[side].forEach(function (p) { var op = kitOpening(side, p[0], p[1]); if (op) { kitPiece(op.nm); if (!op.K.door) kitPiece(kitCurNm(op, side)); } }); });
+      if (cur) viewBg(skyNow(cur));   // 창밖 풍경도 같이 — 창을 그릴 때 부르면 늦게 와서 창을 한 번 더 그림
     } catch (e) { /* 그릴 때 부름 */ }
   }
   function kitPiece(n) {
     if (!KOPJ || !KOPJ[n]) return null;
     if (!KOP[n]) {
       var o = KOP[n] = { im: null, gl: null, want: KOPJ[n].glass ? 2 : 1, got: 0 };
-      kitPend++; loadImg('icons/soft/kit/open/' + n + '.webp' + KIT_V).then(function (im) { kitPend--; o.im = im; o.got++; assetDirty(); });
-      if (KOPJ[n].glass) { kitPend++; loadImg('icons/soft/kit/open/' + n + '_glass.png' + KIT_V).then(function (im) { kitPend--; o.gl = im; o.got++; assetDirty(); }); }
+      kitPend++; loadImg('icons/soft/kit/open/' + n + '.webp' + KIT_V).then(function (im) { kitPend--; o.im = im; o.got++; assetDirty('top'); });
+      if (KOPJ[n].glass) { kitPend++; loadImg('icons/soft/kit/open/' + n + '_glass.png' + KIT_V).then(function (im) { kitPend--; o.gl = im; o.got++; assetDirty('top'); }); }
     }
     var q = KOP[n]; return q.got >= q.want && q.im ? q : null;
   }
@@ -3071,7 +3082,7 @@
     var n = VIEW_BG[mode]; if (!n) return null;
     if (mode === 'rain' || mode === 'snow') { if (isNight()) n = mode === 'rain' ? 'night_rain' : 'night_snow'; }
     var q = VIEW_IM[n];
-    if (!q) { q = VIEW_IM[n] = { im: null }; loadImg('icons/walk-scene/bg_' + n + '.webp').then(function (im) { q.im = im; KSKY = {}; assetDirty(); }, function () {}); }
+    if (!q) { q = VIEW_IM[n] = { im: null }; loadImg('icons/walk-scene/bg_' + n + '.webp').then(function (im) { q.im = im; KSKY = {}; assetDirty('top'); }, function () {}); }
     return q.im;
   }
   function kitScene(g, nm, im) {   // 풍경 그림을 유리 자리에 — 하늘·건물·나무가 보이는 띠(그림 세로 72% 아래 길은 덜), 유리 아랫선 기울기대로 밀어
@@ -3346,7 +3357,8 @@
     // ② 바닥 윗면 — 무늬 한 장이 칸 2×2 (고른 바닥이면 따로 한 판에 칠해 얹음)
     //   바닥 구역(12/10 대표 모델하우스 — 현관 타일·주방 타일): 집 구조 kit.zones의 칸 네모만 다른 재질로 덧칠하고 경계에 가는 문턱 줄
     var FL = KIM.floor;
-    function floorLayer(f, ps) {   // ps = 칠할 바닥 네 꼭짓점(방 그림 점). f 없으면 받은 나무 바닥 그대로
+    function floorLayer(f, ps) { var it = floorGen(f, ps), q; do q = it.next(); while (!q.done); return q.value; }
+    function* floorGen(f, ps) {   // ps = 칠할 바닥 네 꼭짓점(방 그림 점). f 없으면 받은 나무 바닥 그대로
       var fc = document.createElement('canvas'); fc.width = W2; fc.height = H2; var gf = fc.getContext('2d');
       gf.save(); kitSet(gf, 1, 0, 0, 1, 0, 0); gf.beginPath(); ps.forEach(function (q, k2) { if (k2) gf.lineTo(q.x, q.y); else gf.moveTo(q.x, q.y); }); gf.closePath(); gf.clip();
       if (f && f.m === 'grass') {   // 12/10 잔디(모델하우스 정원 — 받은 무늬 icons/soft/kit/grass.png, 한 장 = 바닥 두 칸, 색 안 입힘)
@@ -3358,7 +3370,9 @@
       if (FL && !(f && f.m !== 'wood')) {
         var n = FL.naturalWidth / 2;
         gf.save(); kitSet(gf, 2 * KIT.C / n, KIT.C / n, -2 * KIT.C / n, KIT.C / n, A.x, A.y);
-        gf.fillStyle = gf.createPattern(FL, 'repeat'); gf.fillRect(0, 0, ci * n, cj * n); gf.restore();
+        gf.fillStyle = gf.createPattern(FL, 'repeat');
+        for (var fk = 0; fk < cj; fk++) { gf.fillRect(0, Math.max(0, fk * n - 6), ci * n, fk ? n + 6 : n); yield; }   // 한 줄씩(조금 겹쳐 이음새가 안 보이게)
+        gf.restore();
       } else { gf.fillStyle = f ? '#ececec' : '#f1d9b8'; gf.fill(); }
       gf.restore();
       if (f) {
@@ -3375,7 +3389,7 @@
       }
       return fc;
     }
-    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(floorLayer(fl, [A, Bi, F, Bj]), 0, 0); g.restore();
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(yield* floorGen(fl, [A, Bi, F, Bj]), 0, 0); g.restore();
     yield;
     for (var zk = 0; zk < (KIT.zones || []).length; zk++) {
       var z = KIT.zones[zk], ps = [KP(z.i0, z.j0), KP(z.i1, z.j0), KP(z.i1, z.j1), KP(z.i0, z.j1)];
@@ -3403,7 +3417,12 @@
     kitCorner();
     // ④ 창·문 조각 + 커튼
     var mode = sky === 'night' ? 'night' : sky === 'sunset' ? 'sunset' : sky === 'rain' ? 'rain' : sky === 'snow' ? 'snow' : 'day';
-    for (var sk = 0; sk < 2; sk++) for (var pk = 0; pk < w[sk ? 'R' : 'L'].length; pk++) { yield; (function (side, p) {
+    for (var sk = 0; sk < 2; sk++) for (var pk = 0; pk < w[sk ? 'R' : 'L'].length; pk++) {
+      yield;
+      var side0 = sk ? 'R' : 'L', p0 = w[side0][pk], op0 = kitOpening(side0, p0[0], p0[1]), o0 = op0 && kitPiece(op0.nm);   // 유리·커튼 그림은 먼저 따로(만들어 두면 기억)
+      if (o0 && o0.gl) { kitSky(op0.nm, o0, op0.K.door ? 'hall' : mode, op0.bars, !op0.K.door); yield; }
+      if (o0 && !op0.K.door && op0.s !== 'round' && !(L && L.curtain === 'none')) { kitCurOf(op0, side0, L && L.curtain, L && L.cpat); yield; }
+      (function (side, p) {
         var op = kitOpening(side, p[0], p[1]); if (!op) return;
         var ab = kitQuad(side, p[0], p[1]), a = ab[0], d = { x: ab[1].x - a.x, y: ab[1].y - a.y }, o = kitPiece(op.nm);
         if (!o) return;
@@ -3477,6 +3496,7 @@
     }
     var c = document.createElement('canvas'); c.width = W2; c.height = H2;
     if (!kitSliceOK) { kitRun(kitGen(c, '', L, 'base')); roomCache.base = c; roomCache.bk = zk; return c; }
+    if (!(kitJob && kitJob.key === zk && kitJob.rc === roomCache)) roomCache.bt = performance.now();
     kitStart(zk, c, kitGen(c, '', L, 'base'), function (j) { roomCache.base = j.c; roomCache.bk = j.key; });
     return null;
   }
@@ -3514,9 +3534,9 @@
     var c = document.createElement('canvas'); c.width = W2; c.height = H2;
     var cg = c.getContext('2d'); cg.imageSmoothingEnabled = true; cg.imageSmoothingQuality = 'high'; cg.drawImage(base, 0, 0, W2, H2);
     var z0 = Z;
-    function fin(j) { roomCache = { key: key, c: j.c, at: performance.now(), base: roomCache.base, bk: roomCache.bk }; kitLast = { lay: lay, c: j.c, z: z0 }; if (canvas === LIVE_CANVAS && j.c.width * j.c.height < 6e6 && (!kitHi || kitHi.k !== hk || z0 >= kitHi.z)) kitHi = { k: hk, z: z0, c: j.c }; }
+    function fin(j) { roomCache = { key: key, c: j.c, at: performance.now(), base: roomCache.base, bk: roomCache.bk, bt: roomCache.bt }; kitLast = { lay: lay, c: j.c, z: z0 }; if (canvas === LIVE_CANVAS && j.c.width * j.c.height < 6e6 && (!kitHi || kitHi.k !== hk || z0 >= kitHi.z)) kitHi = { k: hk, z: z0, c: j.c }; }
     if (!kitSliceOK) { kitRun(kitGen(c, sky, L, 'top')); fin({ c: c }); return c; }
-    kitStart(key, c, kitGen(c, sky, L, 'top'), fin);   // 창·문·커튼·창밖(처음 한 번이 무거움 — 정원 집 큰 창)도 나눠서
+    kitStart(key, c, kitGen(c, sky, L, 'top'), fin); if (kitJob) kitJob.top = 1;   // 창·문·커튼·창밖(처음 한 번이 무거움 — 정원 집 큰 창)도 나눠서
     return ready ? null : kitOld(lay, W2, H2);
   }
 
@@ -3850,6 +3870,13 @@
     if (key in dogCache) return dogCache[key];
     var s = dogSrc[id];
     if (!s) { if (dogsDone && dogBreedId(id)) softDog(id); return null; }   // 처음 그리는 견종 — 그 자리에서 받음(12/11)
+    if (!s.px && canvas === LIVE_CANVAS) for (var bz in dogCache) {   // 12/28 — [방 전체]로 줄일 때: 원본에서 다시 줄여 톤을 맞추는 대신 당겨 보던 컷(톤 맞춘 것)을 줄임
+      var bc = dogCache[bz], ba = bc && bc.__a;
+      if (!ba || ba[0] !== id || !!ba[1] !== !!x2 || (ba[2] || 1) !== k || !(bc.__z > Z) || bc.__z > Z * 2.2) continue;
+      var dc = document.createElement('canvas'); dc.width = Math.max(1, Math.round(bc.width * Z / bc.__z)); dc.height = Math.max(1, Math.round(bc.height * Z / bc.__z));
+      var dg = dc.getContext('2d'); dg.imageSmoothingEnabled = true; dg.imageSmoothingQuality = 'high'; dg.drawImage(bc, 0, 0, dc.width, dc.height);
+      dc.__a = [id, x2, k]; dc.__z = Z; return (dogCache[key] = dc);
+    }
     var im = s.im, vis = DOG_VIS * k * (s.h || 1);   // s.h = 옷 입은 견종 컷 높이 ÷ 앉은 컷 높이(JOB_CUTS)
     // 워킹패스 사진 도트가 옆으로 길면(누운 사진) 너무 넓어지지 않게 — 폭을 키의 1.4배까지로
     if (id === PHOTO_ID && im.naturalWidth > im.naturalHeight * 1.4) vis = DOG_VIS * k * 1.4 * im.naturalHeight / im.naturalWidth;
@@ -3863,7 +3890,7 @@
       if (c.width !== wd || c.height !== hh) c = smallCopy(c, wd, hh);
     } else c = smallCopy(im, wd, hh);
     if (SOFT && DOG_TONE) toneDog(c);
-    c.__a = [id, x2, k]; return (dogCache[key] = c);
+    c.__a = [id, x2, k]; c.__z = Z; return (dogCache[key] = c);
   }
   // 강아지 그림 톤 맞추기(12/11 가르시아 "개화풍이 인테리어랑 다르게 튄다" → "1안으로"): 강아지 그림은 털결·채도·진한 테두리가 소품보다 세서
   // 방에서 혼자 튄다 — 그림을 새로 받기 전까지 그릴 때 채도를 조금 빼고(sat), 대비를 낮추고(con), 거의 검은 테두리를 소품 같은 진갈색 쪽으로(line·mix).
@@ -4104,7 +4131,7 @@
     if (warmBusy || !warmQ.length) return; warmBusy = true;
     var go = function (dl) {
       warmBusy = false;
-      if (softOn) { setTimeout(warmRun, 200); return; }   // 미끄러지는 동안은 쉼
+      if (softOn || performance.now() - wholeAt < 1300) { setTimeout(warmRun, 200); return; }   // 미끄러지는 동안·막 멈춘 때는 쉼
       var t0 = performance.now();
       while (warmQ.length) {
         var w = warmQ.shift(); if (w[2] !== Z) continue;   // 그새 배율이 바뀜
@@ -4169,11 +4196,14 @@
     staticDirty = true;
     return top;
   }
+  function cutMade(id) { for (var k in dogCache) if (dogCache[k] && k.lastIndexOf(id + '@', 0) === 0) return true; return false; }   // 어느 크기로든 만들어 둔 컷인가
   function drawDog0(d, dogId, px, py) {
     d.headX = null; d.gid = dogId; d.cutId = null;
     if (!d.act && (Math.abs(d.ti - d.i) + Math.abs(d.tj - d.j) < 0.5) && walk6(dogId)) warmCuts(d, dogId);   // 서 있는 동안 걷기 컷 미리
     if (copter && d === copDog() && copter.id === dogId) return drawCopter(d, dogId, px, py);   // 꼬리콥터(12/1)
-    var sk = sizeK(d), cn = jobCut(d, dogId, nowSec()), b = cn && dogBitmap(dogId + '~' + cn, false, sk);
+    var sk = sizeK(d), cn = jobCut(d, dogId, nowSec());
+    if (cn && softNow() && !cutMade(dogId + '~' + cn)) cn = null;   // 미끄러지는 0.5초 동안은 처음 쓰는 컷을 새로 만들지 않음(한 장에 0.07초) — 서 있는 그림으로
+    var b = cn && dogBitmap(dogId + '~' + cn, false, sk);
     if (b) { d.cutId = dogId + '~' + cn; dogId = d.cutId; } else b = dogBitmap(dogId, false, sk);
     if (!b) { d.box = null; return py - DOG_VIS; }
     var w = b.width / Z, h = b.height / Z;
@@ -10109,7 +10139,8 @@
   $('lightbtn').addEventListener('click', function (e) { e.stopPropagation(); devTouch = 0; toggleRoomLight(); });
   $('wholebtn').addEventListener('click', function (e) {
     e.stopPropagation();
-    rvAuto = false; RV = RV === 'whole' ? 'dog' : 'whole'; rvGlide = false;
+    rvAuto = false; RV = RV === 'whole' ? 'dog' : 'whole'; rvGlide = false; wholeAt = performance.now();
+    if (BLOOM && !veilUp()) { BL.on = true; blFinish(); }   // 피어나는 중이면 남은 것을 바로 — 미끄러지는 동안 틀마다 방을 통째로 다시 그리지 않게
     rvSync(true);
     if (RV === 'whole') rvRing(); else $('dogring').hidden = true;
   });
@@ -13809,6 +13840,7 @@
   if (BLOOM) (function blShell() {   // 피어나기(12/13) — 바탕 조각만 오면 걷고 소품은 그 위로 핌(늦어도 4초)
     var t0 = Date.now();
     kitReady(t0, 4000, function () {
+      try { if (view === -1 && cur && cur.me && rvOn() && RV === 'dog' && fitB && canvas === LIVE_CANVAS && preWhole(true)) preWhole(true); } catch (e) { /* 쉬는 틈에 만듦 */ }   // [방 전체] 크기 방 바탕·마당을 가림판 뒤에서 — 열자마자 눌러도 준비돼 있게
       requestAnimationFrame(function () { requestAnimationFrame(veilOff); });
       setTimeout(function () { BL.on = true; staticDirty = true; kick(); }, BL.full ? 450 : 0);   // 가림판이 다 걷힌 뒤(걷히는 데 0.4초) 피기 시작 — 흐린 판 뒤에서 지나가 버리지 않게
       if (BL.first) setTimeout(function () { try { sessionStorage.setItem(BL_KEY, '1'); } catch (e) { /* 다음에도 핌 */ } }, 3000);
