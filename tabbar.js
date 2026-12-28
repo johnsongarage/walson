@@ -78,6 +78,7 @@
       'background:var(--hl,#f2b52f);color:var(--hl-ink,var(--ink,#2c2018));border-top:1.5px solid var(--panel-border,#e6d6c1);' +
       'font:800 14px WalsonSans,-apple-system,"Malgun Gothic",sans-serif;-webkit-tap-highlight-color:transparent;}' +
     '.live-band i{width:9px;height:9px;border-radius:50%;background:#d6453d;box-shadow:0 0 0 0 rgba(214,69,61,0.6);animation:livePulse 1.6s ease-out infinite;}' +
+    '.live-band{position:relative;}.live-band::before{content:"";position:absolute;inset:-5px 0;}' +   // 12/28 첫 만남 비평 12번 — 보이는 크기는 그대로, 눌리는 칸만 44 넘게
     '.live-band u{text-decoration:underline;text-underline-offset:3px;}' +
     '@keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(214,69,61,0.6);}100%{box-shadow:0 0 0 8px rgba(214,69,61,0);}}' +
     '@media (prefers-reduced-motion: reduce){.live-band i{animation:none;}}' +
@@ -147,7 +148,7 @@
     lb.__start = lv.startedAt;
     lb.__draw = function () {
       var m = Math.max(0, Math.floor((Date.now() - lb.__start) / 60000));
-      txt.textContent = '산책 중 · ' + (m >= 60 ? Math.floor(m / 60) + '시간 ' + (m % 60) + '분' : m + '분');
+      txt.textContent = '산책 중' + (!m ? '' : ' · ') + (!m ? '' : m >= 60 ? Math.floor(m / 60) + '시간 ' + (m % 60) + '분' : m + '분');
     };
     lb.__draw();
     lb.__tick = setInterval(lb.__draw, 20000);

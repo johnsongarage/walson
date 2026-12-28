@@ -122,6 +122,7 @@
     '.wsh-tip small{display:block;margin-top:2px;font-size:12px;font-weight:500;opacity:.8;}.wsh-tip.on{opacity:1;transform:none;}' +
     '.wsh-wx{position:absolute;right:12px;top:calc(62px + env(safe-area-inset-top, 0px));z-index:2;padding:6px;border:0;background:none;font:inherit;cursor:pointer;color:inherit;display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;}' +
     '.wsh-wx svg{width:15px;height:15px;overflow:visible;}.wsh-wxi{width:26px;height:26px;object-fit:contain;margin:-5px 0;}.wsh-wx b{font-size:15px;font-weight:800;line-height:1;}.wsh-wx span{font-size:11px;font-weight:600;opacity:.7;}' +
+    '.wsh-wx[hidden]{display:none;}.wsh-bal::before,.wsh-wx::before{content:"";position:absolute;inset:-4px;}.wsh-reg::before{content:"";position:absolute;inset:-6px;}' +   // 12/28 첫 만남 비평 12번 — 보이는 크기는 그대로, 눌리는 칸만 44 넘게 · 날씨가 없을 땐 빈 단추가 남지 않게
     '.wsh-wx.add{font-size:12px;font-weight:700;opacity:.75;padding:6px 8px;border:1px solid var(--glassB);border-radius:999px;}' +
     '.wsh-wxtip{left:auto;right:14px;top:calc(98px + env(safe-area-inset-top, 0px));max-width:240px;}.wsh-wxtip.on{pointer-events:auto;}.wsh-wxtip button{margin-top:6px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:12px;font-weight:700;text-decoration:underline;cursor:pointer;}' +
     '.wsh-ask{left:auto;right:14px;top:calc(98px + env(safe-area-inset-top, 0px));max-width:none;}.wsh-ask.on{pointer-events:auto;}' +

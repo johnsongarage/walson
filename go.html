@@ -177,9 +177,11 @@
   html body.lw .ws-solo > .ws-pinbox { display: block !important; visibility: hidden; }
   html body.lw .ws-solo > .ws-text-btn { display: inline-flex !important; visibility: hidden; }
   @media (max-height: 720px) { body.lw .ws-tip { display: none; } body.lw .ws-clock span { font-size: 56px; } body.lw .ws-who { font-size: 15px; }
-    body.lw.first-walk .ws-tip { display: inline-flex; } body.lw.first-walk .ws-who { display: none; } }   /* 12/28 비평 — 첫 산책엔 '○○랑 산책 중' 대신 '화면을 꺼도 시간은 계속 가요'(처음 온 사람이 제일 궁금한 말) */   /* 작은 폰 — 발자국 줄 자리를 남김 */
+    body.lw.first-walk .ws-tip { display: inline-flex; } body.lw.first-walk .ws-who { position: absolute; clip-path: inset(50%); } }   /* 12/28 비평 — 첫 산책엔 '○○랑 산책 중' 대신 '화면을 꺼도 시간은 계속 가요'(처음 온 사람이 제일 궁금한 말) */   /* 작은 폰 — 발자국 줄 자리를 남김 */
   /* 12/22 가르시아 "작은 화면에서는 산책 공간이 좁아 — 기록하지 않기 버튼 위아래 여백을 줄여서" */
-  body.lw .ws-bottom > .ws-text-btn { margin-top: 2px; }
+  body.lw .ws-bottom > .ws-text-btn { margin-top: 2px; position: relative; } .ws-bottom > .ws-text-btn::before { content: ""; position: absolute; inset: 0 0 -8px; }   /* 눌리는 칸은 아래로만 — 위는 [끝내기] */
+  h1.ws-who { margin: 0; line-height: inherit; }
+  .ws-clock.now small { display: none; } body.lw .ws-clock.now span { font-size: 48px; line-height: 72px; } @media (max-height: 720px) { body.lw .ws-clock.now span { font-size: 42px; line-height: 56px; } }
   @media (max-height: 720px) {
     body.lw { padding-top: 12px; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
     body.lw .ws-clock-area { padding-top: 0; }
@@ -352,8 +354,8 @@
       <span>화면을 꺼도 시간은 계속 가요</span>
     </p>
     <div class="ws-clock-area">
-      <span class="ws-who" id="who">산책 중</span>
-      <div class="ws-clock"><span id="clock">0</span><small>분</small></div>
+      <h1 class="ws-who" id="who">산책 중</h1>
+      <div class="ws-clock now"><span id="clock">방금</span><small>분</small></div>
       <span class="ws-since" id="since"></span>
       <!-- 12/02 가르시아 글자 줄이기 — 한 줄만 보이고 나머지는 [자세히 보기] -->
       <p class="ws-note" data-drawer="walk-loc">걸은 길은 위치를 쓸 때만 남아요.</p>
@@ -482,7 +484,10 @@
     paintPause(); tick();
   }
   document.getElementById('pause-btn').addEventListener('click', function () { setPause(!pausedNow()); });
-  function tick() { document.getElementById('clock').textContent = elapsedMin(); markSeen(false); }
+  function tick() {   // 12/28 첫 만남 비평 21번 — 막 나섰을 때 큰 '0분' 대신 '방금'
+    var m = elapsedMin(), c = document.getElementById('clock');
+    c.textContent = m || '방금'; c.parentNode.classList.toggle('now', !m); markSeen(false);
+  }
   // 오래 닫혀 있다 다시 열면 묻기(12/08 가르시아 — 길 기록 walk.html과 같은 규칙·같은 판 walk-return.js).
   // 시간만 재기는 위치가 없어 '같은 자리'를 모르니, 이 화면을 마지막으로 본 때(seenAt)에서 1시간 넘게 지났으면 묻는다
   var seenSavedAt = 0, returnAsking = false;
