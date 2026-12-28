@@ -45,5 +45,7 @@ fs.writeFileSync(path.join(OUT, '_headers'),
     'Strict-Transport-Security: max-age=31536000', 'X-Content-Type-Options: nosniff', 'X-Frame-Options: SAMEORIGIN',
     "Content-Security-Policy: frame-ancestors 'self'; object-src 'none'; base-uri 'self'", 'Referrer-Policy: strict-origin-when-cross-origin',
     'Permissions-Policy: camera=(self), geolocation=(self), microphone=(self)',
-  ].map((h) => '  ' + h + '\n').join('') + '\nhttps://:project.:account.workers.dev/*\n  X-Robots-Tag: noindex\n');
+  ].map((h) => '  ' + h + '\n').join('') +
+  // 글꼴은 1년 저장(12/28) — 주소에 ?v=가 붙어 있어 바꾸면 새로 받는다. 10분마다 다시 물으면 화면을 옮길 때 글씨가 깜빡 바뀐다
+  '\n/vendor/pretendard/*\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n' + '\nhttps://:project.:account.workers.dev/*\n  X-Robots-Tag: noindex\n');
 console.log(`dist: 파일 ${n}개, 폴더 주소 ${dirs.length}개`);
