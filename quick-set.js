@@ -53,6 +53,8 @@ window.WalsonBack = function (close) {
     '.qs-sec[hidden],.qs-row[hidden]{display:none;}' +
     '.qs-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;}' +
     '.qs-row>span{font-size:14px;font-weight:800;}' +
+    /* 12/28 모양은 그대로, 눌리는 넓이만 44px */
+    '.qs-close,.qs-seg button{position:relative;}.qs-close::after{content:"";position:absolute;inset:-7px;}.qs-seg button::after{content:"";position:absolute;inset:-7px 0;}' +
     '.qs-seg{display:inline-flex;gap:2px;padding:2px;border:1.5px solid var(--panel-border);border-radius:999px;}' +
     '.qs-seg button{font:inherit;font-size:13px;font-weight:800;min-width:48px;padding:7px 11px;border:none;border-radius:999px;background:transparent;color:var(--ink-soft);cursor:pointer;}' +
     '.qs-seg button[aria-pressed="true"]{background:var(--hl);color:var(--hl-ink);}' +
