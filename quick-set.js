@@ -31,6 +31,14 @@
 //     notes: [{ title, text, href }]   // 접힌 안내 칸(2026-11-27 — [아지트] "어디로 가나요"를 화면에서 빼고 여기로). href = 더 보기 링크
 //   });
 //   qs.close()  // 지도를 닫을 때 등
+// 휴대폰 뒤로 가기로 열린 판만 닫기(12/28 동네 비평) — 브라우저의 '닫기 신호'(CloseWatcher, 안드로이드 크롬·삼성 인터넷)를 쓴다.
+// 주소 기록(history)에 칸을 끼우지 않아 다른 화면의 뒤로 가기와 안 섞인다. 없는 브라우저(아이폰 등)는 예전 그대로.
+// 쓰는 법: var b = WalsonBack(닫는 함수) … 다른 길로 닫았으면 b.done()
+window.WalsonBack = function (close) {
+  var w = null;
+  try { if (window.CloseWatcher) { w = new CloseWatcher(); w.onclose = function () { w = null; close(); }; } } catch (e) { w = null; }
+  return { done: function () { if (w) { w.onclose = null; w.destroy(); w = null; } } };
+};
 (function () {
   var CSS =
     '.quick-set{position:fixed;z-index:10001;width:min(296px,calc(100vw - 32px));padding:10px 12px 12px;background:var(--panel);color:var(--ink);overflow-y:auto;overscroll-behavior:contain;' +
@@ -170,9 +178,10 @@
         if (opt.toggles.title) tsec.appendChild(el('p', 'qs-label', opt.toggles.title));
         opt.toggles.items.forEach(function (t) {
           var row = el('div', 'qs-row'); row.appendChild(el('span', '', t.label));
-          var sg = seg(t.label, [['0', '끄기'], ['1', '켜기']], function (v) { t.set(v === '1'); sg.paint(v); });
+          var sg = seg(t.label, [['0', '끄기'], ['1', '켜기']], function (v) { nt.textContent = t.set(v === '1') || ''; sg.paint(v); }), nt = el('p', 'qs-note');   // set이 글을 돌려주면 그 줄 아래 한 줄(12/28 — '이 근처엔 아직 없어요')
+          nt.setAttribute('role', 'status'); nt.style.margin = '0 4px'; nt.style.textAlign = 'right';
           sg.paint(t.get() ? '1' : '0');
-          row.appendChild(sg); tsec.appendChild(row);
+          row.appendChild(sg); tsec.appendChild(row); tsec.appendChild(nt);
         });
         tabBox.appendChild(tsec);
       }
@@ -294,7 +303,10 @@
         box.style.top = top + 'px';
         box.style.maxHeight = Math.max(180, window.innerHeight - top - 12) + 'px';   // 낮은 화면에선 판 안에서 스크롤
       }
+      var wb = null;   // 휴대폰 뒤로 가기(12/28)
       function open(on) {
+        if (on && !wb && opt.app) wb = window.WalsonBack(function () { wb = null; open(false); });
+        else if (!on && wb) { wb.done(); wb = null; }
         var home = !on && !box.hidden && (box.contains(document.activeElement) || document.activeElement === document.body);   // 닫으면(판 밖을 누르면 초점이 이미 body로 빠져 있음) 초점은 누른 버튼으로
         box.hidden = !on; if (back) back.hidden = !on;
         btn.setAttribute('aria-expanded', on ? 'true' : 'false');
@@ -307,7 +319,7 @@
       document.addEventListener('pointerdown', function (e) {
         if (!box.hidden && e.target !== back && !box.contains(e.target) && !btn.contains(e.target)) open(false);
       });
-      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden) { open(false); btn.focus(); } });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden) { e.preventDefault(); open(false); btn.focus(); } });
       if (opt.app) box.addEventListener('keydown', function (e) {   // 뒤를 가린 판이면 Tab은 판 안에서만 돈다(산책 중 지도는 뒤도 쓰니 그대로)
         if (e.key !== 'Tab') return;
         var f = Array.prototype.filter.call(box.querySelectorAll('a[href],button,input,select,textarea,summary'), function (n) { return !n.disabled && n.getClientRects().length; }), a = document.activeElement;

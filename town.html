@@ -134,7 +134,9 @@
 
   /* 상시 주의 문구(기획표 V1-21) — 핀이 없는 곳을 "안전하다"고 읽지 않게 */
   .acc-note { white-space: normal !important; color: #2f6aa8 !important; background: rgba(255,255,255,0.85); border-radius: 8px; padding: 3px 6px; }
-  .acc-note[hidden] { display: none; }
+  .acc-note[hidden], .map-fail[hidden] { display: none; }
+  .map-fail { display: inline-flex; align-items: center; gap: 10px; margin: 6px 0 2px; padding: 4px 4px 4px 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--panel-border); font-size: 14px; font-weight: 700; color: var(--ink); }
+  .map-fail button { height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--hl); color: var(--hl-ink, var(--ink)); font: inherit; font-weight: 800; cursor: pointer; }
   /* 휴대폰에서 대략적인 위치면 '정확한 위치 켜는 법'(location-guide.html)으로 — 이 줄만 눌린다 */
   .caveat.acc-note { pointer-events: auto !important; }
   .acc-note a { color: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }
@@ -199,6 +201,7 @@
   .star .t2 { font-size: 16px; font-weight: 800; line-height: 1.25; }
   .star .t3 { font-size: 14px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
   .leaflet-popup-content { margin: 12px 12px 10px; }
+  .pin-pop .leaflet-popup-content { margin-right: 26px; overflow-wrap: anywhere; }   /* ×가 첫 줄을 덮지 않게(12/28) */
 
   .tool-link {
     display: flex; align-items: center; gap: 6px;
@@ -415,6 +418,9 @@
   .mine-row .mi i { display: block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
   .mine-row .mi svg { width: 22px; height: 22px; }
   .mine-row .tx { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; color: var(--ink); }
+  .mine-row .tl { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+  .mine-row:not(.memo-edit):not(.mine-more) { cursor: pointer; }
+  body.memo-editing .wf-fab, body.memo-editing .memo-kinds { display: none; }   /* 메모를 고치는 동안 [저장]을 덮지 않게(12/28) */
   .mine-row .tx small { display: block; font-size: 14px; font-weight: 500; color: var(--ink-soft); }
   .mine-row.memo-edit { flex-direction: column; align-items: stretch; }
   .mine-row.memo-edit textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--panel-border); background: var(--panel); color: var(--ink); resize: vertical; }
@@ -456,7 +462,7 @@
 <script src="inapp.js?v=10"></script>
 <script src="install.js?v=18"></script>
 <script src="account-row.js?v=4"></script>
-<script src="quick-set.js?v=30"></script>
+<script src="quick-set.js?v=31"></script>
 <script src="track.js?v=20"></script>
 <script src="geo.js?v=4"></script>
 <script src="mission-alert.js?v=3"></script>
@@ -484,7 +490,9 @@
   <!-- 이 지역 탐색(11/24) — 지도를 동네 크기로 다른 곳에 옮겼을 때만. 누르면 그 지역 것을 지도 가운데 기준으로(내 위치는 안 씀) -->
   <button type="button" class="explore-btn" id="explore-btn" hidden data-drawer="town-shops"></button>
   <!-- "핀이 없다고 안전한 건 아니에요 · 바닥은 직접 확인" 상시 문구는 12/04 가르시아 "이 문구 빼 줘"로 뺌 -->
-  <p class="caveat acc-note" id="acc-note" hidden></p>
+  <p class="caveat acc-note" id="acc-note" role="status" hidden></p>
+  <!-- 12/28 지도 그림을 못 받았을 때 -->
+  <div class="map-fail" id="map-fail" role="status" hidden>지도를 못 불러왔어요<button type="button" id="map-again">다시</button></div>
   <!-- 스팟 편집 버튼 — 운영자 기기(편집 페이지에 GitHub 토큰을 넣은 브라우저)에서만 보인다 -->
   <a class="tool-link" id="tool-link" href="spot-editor.html" hidden>
     <svg width="15" height="15" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"/></svg>
@@ -575,6 +583,23 @@
   // 시험: [동네] 지도만 벡터 지도(길·건물·글자 색을 따로 정함, map-vector.js). 못 받으면 원래 그림 지도로.
   // 도트 지도(2026-11-22, pixel-map.js): 고른 것은 [산책] 지도와 같이 쓴다(localStorage). 11/23 "모아줘" — 지도 위 [도트]·[이름] 버튼을 빼고
   // 설정 판(quick-set.js)의 지도 모양·길·장소 이름에서 바꾼다(mapCtl).
+  // 지도 그림을 못 받으면 알리고 [다시](12/28 동네 비평 — 예전엔 빈 베이지에 핀만 있고 말이 없었음). 한 칸이라도 받으면 내림
+  (function watchTiles() {
+    var box = document.getElementById('map-fail'), ok = false, last = null, slow = 0, soon = 0;
+    function fail() { if (!ok && !document.body.classList.contains('map-pixel')) box.hidden = false; }
+    function good() { ok = true; box.hidden = true; clearTimeout(slow); clearTimeout(soon); }
+    function bad() { if (!ok) { clearTimeout(soon); soon = setTimeout(fail, 3000); } }
+    function start() { ok = false; box.hidden = true; clearTimeout(slow); clearTimeout(soon); slow = setTimeout(fail, 12000); }
+    map.on('layeradd', function (e) {
+      var l = e.layer, ml = l.getMaplibreMap && l.getMaplibreMap();
+      if (ml) { last = l; ml.on('sourcedata', function (d) { if (d.tile && d.tile.state === 'loaded') good(); }); ml.on('error', bad); }
+      else if (l instanceof L.TileLayer) { last = l; l.off('tileload', good).off('tileerror', bad).on('tileload', good).on('tileerror', bad); }
+    });
+    function again() { start(); if (last && map.hasLayer(last)) { map.removeLayer(last); map.addLayer(last); } }
+    document.getElementById('map-again').addEventListener('click', again);
+    window.addEventListener('online', function () { if (!box.hidden) again(); });
+    start();
+  })();
   var mapCtl = null;
   (function () {
     var fallbackTiles = null, vectorStarted = false;
@@ -608,6 +633,7 @@
         else if (!vectorStarted) startVector();
       }
       document.body.classList.toggle('map-pixel', mode === 'pixel');
+      if (mode === 'pixel') document.getElementById('map-fail').hidden = true;
       setLabels(mode === 'pixel' && PixelMap.getLabels());   // 기본 지도엔 이름이 원래 있다
     }
     setMode(PixelMap.getStyle());
@@ -640,6 +666,7 @@
         MORE[t[0]] = on; try { localStorage.setItem(MORE_KEY, JSON.stringify(MORE)); } catch (e) { /* 이번만 */ }
         if (on && filter.isOff(t[0])) filter.toggle(t[0]);
         sync();
+        return on ? showNearest(t[0]) : '';
       } };
     }) } : null,
     onPalette: function () {
@@ -649,6 +676,20 @@
       mapNight = night;
     }
   });
+
+  // 켰을 때(12/28 동네 비평) 이 화면에 하나도 안 보이면 5km 안 가장 가까운 곳으로 지도를 옮기고, 그 안에도 없으면 한 줄로 알림
+  function showNearest(key) {
+    var c = basis() || { lat: map.getCenter().lat, lng: map.getCenter().lng }, best = null, bd = Infinity, b = viewBox(), seen = false;
+    if (layers[key]) layers[key].eachLayer(function (m) {
+      var ll = m.getLatLng(), d = map.distance([c.lat, c.lng], ll), p = map.latLngToContainerPoint(ll);
+      if (map.hasLayer(m) && p.x >= 0 && p.x <= b.w && p.y >= 0 && p.y <= map.getSize().y - (heights()[sheetState] || 0)) seen = true;
+      if (d < bd) { bd = d; best = ll; }
+    });
+    if (seen) return '';
+    if (!best || bd > 5000) return '이 근처엔 아직 없어요';
+    viewMe(best, Math.max(map.getZoom(), lay.byKey[key].minZoom), false);
+    return '';
+  }
 
   // ── 레이어: 시설 종류별 + 내 발도장 + 내 핀 + 그림 강아지 ──
   // 묶음·순서(우선순위)·보이는 확대 단계·처음엔 꺼 둠은 운영자가 스팟 편집에서 정한다(infra-pins.js layout).
@@ -778,7 +819,9 @@
   // 시트(접혔을 때) 높이가 바뀌면 [1]만 고친다(fitSheet) — 핀을 누르면 시트가 접히므로 늘 접힌 높이 기준.
   var POPUP_PAD = [16, 190];
   var POPUP_OPTS = L.extend({}, InfraPins.POPUP_OPTS, { autoPanPaddingBottomRight: POPUP_PAD });
-  var PAD_OPTS = { autoPanPaddingTopLeft: [16, 120], autoPanPaddingBottomRight: POPUP_PAD };   // 발도장·내 핀 팝업(크기는 기본)
+  // 내 핀·남긴 자리 말풍선(12/28): 오른쪽 버튼 줄(설정·찾기·내 위치)과 안 겹치는 폭, 긴 메모는 말풍선 안에서 스크롤
+  var PIN_PAD = [62, 190];
+  var PAD_OPTS = { className: 'pin-pop', maxWidth: Math.min(290, window.innerWidth - 116), maxHeight: Math.max(130, window.innerHeight - 400), autoPanPaddingTopLeft: [16, 120], autoPanPaddingBottomRight: PIN_PAD };   // 발도장·내 핀 팝업(크기는 기본)
   var spotMarkers = {}; // 스팟 id → 마커(가게가 아닌 시설 — 급할 때 목록에서 그 자리로 가서 연다)
   // 가게(2026-11-17 가르시아 "동반 가게와 수호견 가게는 같은 레벨"): 동반 가게 레이어엔 가게 핀(네모·컵), 수호견 가게 레이어엔 강아지 핀.
   // 둘 다인 가게(A)는 두 레이어에 다 넣고, 수호견 가게가 보이는 동안엔 가게 핀을 숨겨 한 자리에 핀 하나만 둔다(sync).
@@ -1746,7 +1789,7 @@
     if (sheetState === 'peek') peekH = naturalPeek();   // 접혔을 때만 잰다(펼치면 미션 카드가 숨어서 머리가 낮아짐)
     var h = heights();
     if (!sheetEl.classList.contains('is-dragging')) sheetEl.style.height = h[sheetState] + 'px';
-    POPUP_PAD[1] = (sheetState === 'hide' ? h.hide : h.peek) + 16;   // 팝업은 접힌 시트(지도만 볼 땐 손잡이) 위로 열린다
+    POPUP_PAD[1] = (sheetState === 'hide' ? h.hide : h.peek) + 16; PIN_PAD[1] = POPUP_PAD[1];   // 팝업은 접힌 시트(지도만 볼 땐 손잡이) 위로 열린다
     if (!window.ResizeObserver) placeAttribution(h[sheetState]);
   }
   // 지도 출처 표기를 시트 바로 위로 — 펼쳤을 때(지도가 위 칩 줄만큼만 남음)는 칩 뒤로 비죽 나오지 않게 시트 밑으로 들어간다
@@ -1760,7 +1803,9 @@
   function setSheet(s) {
     if (!sheetReady) return;
     if (s === 'half' || s === 'full') map.closePopup();   // 목록을 펼치면 지도 위 핀 팝업은 내린다(11/18 "다른 액션을 취하면 내려가게")
-    if (sheetState === 'peek' && s !== 'peek') lsBody.scrollTop = 0;
+    var opens = s === 'half' || s === 'full';
+    if (sheetOpen() && !opens) keepY = { mt: MT, y: lsBody.scrollTop };   // 보던 자리 — [지도]로 갔다가 다시 펼치면 거기부터(12/28)
+    var back = !sheetOpen() && opens && sheetMode === 'mine' && keepY && keepY.mt === MT ? keepY.y : 0, from0 = !sheetOpen() && opens;
     sheetState = s;
     document.body.classList.toggle('list-open', s === 'half' || s === 'full');
     sheetEl.setAttribute('data-state', s);
@@ -1768,12 +1813,14 @@
     lsGrab.setAttribute('aria-label', s === 'hide' ? '목록 다시 보기' : '목록 크기 바꾸기');
     renderSheet();
     fitSheet();
+    if (from0) lsBody.scrollTop = back;
   }
+  var keepY = null;
   // 손잡이·요약 줄을 누르면: 접힘 → 반('지금 화면') → 펼침 → 접힘. 지도만 보는 중(숨김)이면 접힘으로
   function cycleSheet() {
     if (sheetState === 'hide') { setSheet('peek'); return; }
     if (sheetState === 'peek') sheetMode = DEF_MODE;
-    setSheet(sheetState === 'peek' ? 'half' : sheetState === 'half' ? 'full' : 'peek');
+    setSheet(sheetState === 'peek' ? (memoEdit && MT === 'memo' ? 'full' : 'half') : sheetState === 'half' ? 'full' : 'peek');
   }
   function sheetOpen() { return sheetState === 'half' || sheetState === 'full'; }   // 목록이 지도를 가리고 있나(지도를 누르면 접을 것)
   function chooseMode(m) {
@@ -1883,6 +1930,7 @@
       lsTools.innerHTML = ''; lsList.innerHTML = ''; lsNote.textContent = '';
       lsTools.style.flexWrap = 'wrap';   // [메모] 종류 칩 줄은 탭 아래 한 줄로(12/20)
       if (sheetOpen()) renderMineMode();
+      document.body.classList.toggle('memo-editing', !!lsList.querySelector('.memo-edit'));
       return;
     }
     if (!sheetOpen()) {   // 접힘(지도만 볼 땐 안 보이지만 같이 — 다시 올렸을 때 바로 맞게)
@@ -1927,10 +1975,10 @@
     li.appendChild(b); lsList.appendChild(li);
   }
   function mineRow(icon, title, sub, btn, onBtn) {
-    var li = mk('li', 'mine-row'), ic = mk('span', 'mi'), tx = mk('span', 'tx', title);
-    ic.innerHTML = icon; tx.appendChild(mk('small', '', sub));
+    var li = mk('li', 'mine-row'), ic = mk('span', 'mi'), tx = mk('span', 'tx');
+    ic.innerHTML = icon; tx.appendChild(mk('span', 'tl', title)); tx.appendChild(mk('small', '', sub));
     li.appendChild(ic); li.appendChild(tx);
-    if (btn) { var b = mk('button', '', btn); b.type = 'button'; b.addEventListener('click', onBtn); li.appendChild(b); }
+    if (btn) { var b = mk('button', '', btn); b.type = 'button'; b.addEventListener('click', onBtn); li.appendChild(b); li.addEventListener('click', function (e) { if (!e.target.closest('button')) onBtn(); }); }   // 줄 아무 데나 눌러도(12/28)
     lsList.appendChild(li);
   }
   // 목록·찾기에서 고른 자리로 — 위 칩으로 꺼 두었으면 먼저 켠다(12/28 동네 비평: 끈 채로 누르면 빈 지도만 나왔음)
@@ -2005,7 +2053,7 @@
     btn('저장', 'me-ok', function () { pinSave(o, ta.value.trim(), pick); setDraft(o.p.id, null); memoEdit = null; renderSheet(); });
     li.appendChild(ta); li.appendChild(row);
     lsList.appendChild(li);
-    setTimeout(function () { try { ta.focus(); } catch (e) {} }, 30);
+    setTimeout(function () { try { ta.focus({ preventScroll: true }); } catch (e) {} lsBody.scrollTop += li.getBoundingClientRect().top - lsBody.getBoundingClientRect().top; }, 30);   // 고치는 줄이 맨 위로(12/28 작은 폰에서 [저장]이 탭 막대 밑이던 것)
   }
   function renderMineMode() {
     var tabs = mk('div', 'mine-tabs');
@@ -2063,7 +2111,7 @@
           '지도', function () { flyTo([o.p.lat, o.p.lng], o.marker, 'mine'); });
         var li = lsList.lastChild, b = mk('button', '', '고치기');
         b.type = 'button';
-        b.addEventListener('click', function () { memoEdit = o.p.id; renderSheet(); });
+        b.addEventListener('click', function () { memoEdit = o.p.id; setSheet('full'); });
         li.appendChild(b);
       });
     } else if (MT === 'park') {
@@ -2271,7 +2319,13 @@
   map.on('dragstart', function () { map.closePopup(); if (sheetOpen()) setSheet('peek'); });
   map.on('zoomstart', function () { map.closePopup(); });
   map.on('moveend', scheduleSheet);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sheetOpen()) setSheet('peek'); });
+  // Esc는 맨 위에 뜬 것 하나만(12/28) — 톱니 판·산책 창은 각자 닫고, 그다음 찾기 → 말풍선 → 목록
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.wf-sheet:not([hidden])')) return;
+    if (!document.getElementById('find').hidden) { e.preventDefault(); document.getElementById('find-x').click(); }
+    else if (document.querySelector('.leaflet-popup')) map.closePopup();
+    else if (sheetOpen()) setSheet('peek');
+  });
   window.addEventListener('resize', relayoutSheet);
   sheetReady = true;
   // 12/10 처음 열 때 — 지난 30일 남긴 자리·들른 공원이 있으면 그 둘레로, 하나도 없으면 가운데 [내 위치에서 보기]
@@ -2284,12 +2338,15 @@
   (function findBox() {
     var box = document.getElementById('find'), q = document.getElementById('find-q'), list = document.getElementById('find-list'), btn = document.getElementById('find-btn');
     if (!box || !q || !btn) return;
+    var wb = null;
     function open(on) {
+      if (on && !wb) wb = WalsonBack(function () { wb = null; open(false); });
+      else if (!on && wb) { wb.done(); wb = null; }
       box.hidden = !on; btn.setAttribute('aria-expanded', on ? 'true' : 'false');
       if (on) { q.value = ''; paint(); setTimeout(function () { try { q.focus(); } catch (e) {} }, 30); }
     }
     btn.addEventListener('click', function () { open(box.hidden); });
-    document.getElementById('find-x').addEventListener('click', function () { open(false); });
+    document.getElementById('find-x').addEventListener('click', function () { open(false); btn.focus(); });
     function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ''); }
     function row(color, title, sub, go) {
       var li = mk('li'), dot = mk('i'), tx = mk('span', '', title);
@@ -2325,7 +2382,7 @@
       var li = mk('li'); li.style.padding = '0'; li.appendChild(a); list.appendChild(li);
     }
     q.addEventListener('input', paint);
-    q.addEventListener('keydown', function (e) { if (e.key === 'Escape') open(false); if (e.key === 'Enter') { var f = list.querySelector('li:not(.none)'); if (f && !f.querySelector('a')) f.click(); } });
+    q.addEventListener('keydown', function (e) { if (e.key === 'Enter') { var f = list.querySelector('li:not(.none)'); if (f && !f.querySelector('a')) f.click(); } });
   })();
 
   var MINE_NONE = !MINE.bounds.length && !PIN_LIST.length;   // 아직 아무것도 없는 사람 — 빈 목록을 펼치지 않고 접어서 연다(12/28)
@@ -2410,6 +2467,8 @@
       if (!confirm(why + '\n\n허용할까요?')) return Promise.reject();
       try { localStorage.setItem(LOCATION_EXPLAINED_KEY, '1'); } catch (e) { /* 다음에 다시 설명 */ }
     }
+    var finding = document.getElementById('acc-note');
+    if (!quiet) { finding.textContent = '내 위치를 찾는 중이에요'; finding.hidden = false; }   // 12/28 — 작은 아이콘만 돌던 것
     locateBtn.classList.add('is-busy');
     locateBtn.setAttribute('aria-busy', 'true');
     locating = new Promise(function (resolve, reject) {
@@ -2435,6 +2494,7 @@
         resolve(myPos);
       }, function (info) {
         if (!quiet) {
+          finding.hidden = true;
           if (info.code === 1 && PHONE) { if (confirm('위치 권한이 막혀 있어요.\n\n켜는 방법을 그림으로 볼까요?')) location.href = GUIDE_HREF; }
           else alert(info.message);
         }
@@ -2497,6 +2557,6 @@
      sample-data.js는 [다녀왔어요]가 샘플을 보는 중인지 물을 때 쓴다(walk-fab.js) -->
 <script src="walk-photos.js?v=2"></script>
 <script src="sample-data.js?v=11"></script>
-<script src="walk-fab.js?v=14"></script>
+<script src="walk-fab.js?v=15"></script>
 </body>
 </html>
