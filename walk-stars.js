@@ -738,7 +738,7 @@
     var hit = dayStar(date); if (!hit) return null;
     var st = hit.s, W = 1080, H = 1350, b = brand(), today = dateKey(new Date());
     var c = document.createElement('canvas'); c.width = W; c.height = H;
-    var g = c.getContext('2d'), font = 'Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    var g = c.getContext('2d'), font = 'WalsonSans, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
     var tod = todOf(st.h), col = CARD_STAR[TOD.indexOf(tod)] || CARD_STAR[0], tier = sizeIdx(st.min), r = rng(parseInt(date.replace(/-/g, ''), 10) || 7);
     g.fillStyle = '#111a33'; g.fillRect(0, 0, W, H);
     g.textAlign = 'center'; g.textBaseline = 'alphabetic';
@@ -839,7 +839,7 @@
       view.textContent = ''; view.appendChild(v);
     }
     paint();
-    if (document.fonts && document.fonts.load) document.fonts.load('900 52px Pretendard').then(function () { if (back.parentNode) paint(); }, function () {});
+    if (document.fonts && document.fonts.load) document.fonts.load('900 52px WalsonSans').then(function () { if (back.parentNode) paint(); }, function () {});
     function close() { back.remove(); document.removeEventListener('keydown', onKey, true); }
     function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
     document.addEventListener('keydown', onKey, true);
@@ -968,7 +968,7 @@
     var sky = new Sky(W, skyH, 2.6, { dog: st.dog, ym: m.ym, stars: st.stars, over: st.over, milky: st.milky, moon: st.moon, fresh: 0 }, box);
     sky.draw(g, 1200);
     g.setTransform(1, 0, 0, 1, 0, 0);
-    var font = 'Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    var font = 'WalsonSans, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
     // 하늘 위 글자
     g.textBaseline = 'alphabetic';
     g.fillStyle = 'rgba(255,255,255,.96)'; g.font = '900 64px ' + font;

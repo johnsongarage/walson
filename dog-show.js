@@ -54,7 +54,7 @@
     }, Promise.resolve());
   }
   var DEPS = ['reward-rules.js?v=32', 'azit-room.js?v=140', 'dog-anchor.js?v=5', 'dog-constellation-data.js?v=2', 'constellation-edit-data.js?v=2',
-    'constellation-box-data.js?v=8', 'dog-constellation.js?v=17', 'walk-stars.js?v=52', 'dog-stage.js?v=5'];
+    'constellation-box-data.js?v=8', 'dog-constellation.js?v=17', 'walk-stars.js?v=53', 'dog-stage.js?v=6'];
 
   function loadImg(src) { return new Promise(function (ok) { if (!src) return ok(null); var im = new Image(); im.onload = function () { ok(im.naturalWidth ? im : null); }; im.onerror = function () { ok(null); }; im.src = src; }); }
   function blob64(b) { return new Promise(function (ok) { var fr = new FileReader(); fr.onload = function () { ok(String(fr.result).split(',')[1] || null); }; fr.onerror = function () { ok(null); }; fr.readAsDataURL(b); }); }
@@ -146,7 +146,7 @@
     '.dsh ul{margin:0 0 12px;padding:0;list-style:none;font-size:14px;line-height:1.5}.dsh li{padding:6px 0 6px 22px;position:relative;border-top:1px dashed var(--panel-border,#e2d3b6)}' +
     '.dsh li:before{content:"";position:absolute;left:4px;top:13px;width:8px;height:8px;border-radius:50%;background:var(--hl,#f2b52f)}.dsh li.no:before{background:#c9bba8}' +
     '.dsh li b{color:var(--ink,#2c2018)}' +
-    '.dsh .row{display:flex;gap:8px;margin-top:12px}.dsh button{flex:1;min-height:52px;border-radius:14px;font:700 16px Pretendard,system-ui,sans-serif;cursor:pointer;border:1.5px solid var(--ink,#2c2018);background:var(--panel,#fffaf0);color:var(--ink,#2c2018)}' +
+    '.dsh .row{display:flex;gap:8px;margin-top:12px}.dsh button{flex:1;min-height:52px;border-radius:14px;font:700 16px WalsonSans,system-ui,sans-serif;cursor:pointer;border:1.5px solid var(--ink,#2c2018);background:var(--panel,#fffaf0);color:var(--ink,#2c2018)}' +
     '.dsh button.main{background:var(--hl,#f2b52f);color:var(--hl-ink,#2c2018)}.dsh .lite{border:0;background:none;min-height:44px;font-weight:600;font-size:14px;color:var(--ink-soft,#6b5a4a);text-decoration:underline;flex:none;padding:0 6px}' +
     '.dsh .spin{width:34px;height:34px;margin:18px auto;border-radius:50%;border:4px solid var(--panel-border,#e2d3b6);border-top-color:var(--hl,#f2b52f);animation:dshS .9s linear infinite}' +
     '@keyframes dshS{to{transform:rotate(360deg)}}.dsh .url{font-size:13px;word-break:break-all;background:var(--bg,#f6eedb);border-radius:10px;padding:8px 10px;margin:4px 0 0;color:var(--ink-soft,#6b5a4a)}' +

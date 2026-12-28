@@ -324,7 +324,7 @@
         }
         if (d && TAG[s.k] && SP[TAG[s.k]]) {   // 특별 손님 이름표 — 발밑, 그 강아지 층에(앞 강아지가 가리게)
           var tg = SP[TAG[s.k]];
-          g.font = '800 17px Pretendard, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.font = '800 17px WalsonSans, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
           var tw3 = g.measureText(tg.tag).width + 14; g.fillStyle = tg.col; g.strokeStyle = '#fffaf2'; g.lineWidth = 2.5;
           rr(g, s.x - tw3 / 2, s.y - 4, tw3, 23, 11.5); g.fill(); g.stroke(); g.fillStyle = '#ffffff'; g.fillText(tg.tag, s.x, s.y + 8);
         }
@@ -355,7 +355,7 @@
       if (C && cu < 1.6) {   // 단체 손님 알림 — 문 위에 잠깐
         var ba = Math.min(1, cu / 0.15) * Math.min(1, (1.6 - cu) / 0.3), bsc = cu < 0.25 ? 0.7 + 0.3 * ease(cu / 0.25) + Math.sin(cu / 0.25 * Math.PI) * 0.12 : 1;
         g.save(); g.globalAlpha = ba; g.translate(DOOR[0] + 120, DOOR[1] - 270); g.scale(bsc, bsc); g.rotate(-0.06);
-        g.font = '900 34px Pretendard, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = '900 34px WalsonSans, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
         var tw2 = g.measureText('단체 손님 우르르!').width + 44;
         g.fillStyle = '#f6c34a'; g.strokeStyle = '#2c2018'; g.lineWidth = 4; rr(g, -tw2 / 2, -30, tw2, 60, 30); g.fill(); g.stroke();
         g.fillStyle = '#2c2018'; g.fillText('단체 손님 우르르!', 0, 2); g.restore();
@@ -380,20 +380,20 @@
           var ma = Math.min(1, s.mad / 0.12), ms = s.mad < 0.3 ? 0.6 + 0.6 * ease(s.mad / 0.3) : 1 + Math.sin(s.mad * 14) * 0.08;
           g.save(); g.globalAlpha = ma * s.alpha; g.translate(o.x + (s.flip ? -1 : 1) * o.w * 0.18, o.y - 14); g.scale(ms, ms); angerMark(g, 0, 0, 27); g.restore();
           if (s.mad < 0.9 && !s.moving) {   // 흥!
-            g.save(); g.globalAlpha = Math.min(1, s.mad * 6) * Math.min(1, (0.9 - s.mad) * 5); g.font = '900 30px Pretendard, -apple-system, sans-serif';
+            g.save(); g.globalAlpha = Math.min(1, s.mad * 6) * Math.min(1, (0.9 - s.mad) * 5); g.font = '900 30px WalsonSans, -apple-system, sans-serif';
             g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 7; g.strokeStyle = '#2c2018';
             g.strokeText('흥!', o.x - o.w * 0.35, o.y - 26 - s.mad * 20); g.fillStyle = '#fffaf2'; g.fillText('흥!', o.x - o.w * 0.35, o.y - 26 - s.mad * 20); g.restore();
           }
         }
         if (s.say) {   // 변덕 — "역시 이거!"
           var sk = s.say.k, sa2 = Math.min(1, sk * 6) * Math.min(1, (1 - sk) * 5);
-          g.save(); g.globalAlpha = sa2; g.font = '900 24px Pretendard, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.save(); g.globalAlpha = sa2; g.font = '900 24px WalsonSans, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
           var tw = g.measureText(s.say.t).width + 22, sy2 = o.y - 150;
           g.fillStyle = s.say.col; g.strokeStyle = '#2c2018'; g.lineWidth = 3; rr(g, o.x - tw / 2, sy2 - 18, tw, 36, 18); g.fill(); g.stroke();
           g.fillStyle = '#ffffff'; g.fillText(s.say.t, o.x, sy2 + 1); g.restore();
         }
         if (s.sleep) {   // Zzz — 머리(오른쪽) 위로 떠오름
-          g.save(); g.font = '900 26px Pretendard, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+          g.save(); g.font = '900 26px WalsonSans, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
           var zx = o.x + (o.pose === 'sleep' ? o.w * 0.28 : o.w * 0.2), zy = o.y + (o.pose === 'sleep' ? 8 : 20);
           if (s.bubble > 0) { zx = o.x + o.w * 0.5 + 10; zy = o.y + 30; }   // 주문 말풍선은 피해서
           for (var zi = 0; zi < 3; zi++) {
@@ -407,7 +407,7 @@
         if (s.wake) {   // 화들짝 — 잔이 오면 깸
           var wa = Math.min(1, s.wake * 4) * Math.min(1, (1 - s.wake) * 4);
           g.save(); g.globalAlpha = wa * s.alpha; g.translate(o.x + 8, o.y - 18); g.scale(0.8 + wa * 0.3, 0.8 + wa * 0.3);
-          g.font = '900 40px Pretendard, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+          g.font = '900 40px WalsonSans, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
           g.lineWidth = 8; g.strokeStyle = '#2c2018'; g.strokeText('!', 0, 0); g.fillStyle = '#f6c34a'; g.fillText('!', 0, 0); g.restore();
         }
         if (s.cheer != null) {   // 신나서 — 머리 둘레 반짝이
@@ -425,7 +425,7 @@
           var yp = (s.walkT * 1.6) % 1, ysc = 0.85 + 0.25 * Math.abs(Math.sin(yp * Math.PI)), ya = s.alpha * (s.moving ? 1 : 0.95);
           var yx = o.x + (s.flip ? -1 : 1) * o.h * 0.42, yy = o.y + 4 - Math.abs(Math.sin(s.walkT * 5)) * 6;
           g.save(); g.globalAlpha = ya; g.translate(yx, yy); g.rotate((s.flip ? 0.16 : -0.16) + Math.sin(s.walkT * 6) * 0.06); g.scale(ysc, ysc);
-          g.font = '900 40px Pretendard, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.font = '900 40px WalsonSans, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
           g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = '#2c2018'; g.strokeText('YO!', 0, 0);
           g.fillStyle = '#f6c34a'; g.fillText('YO!', 0, 0);
           g.restore();
@@ -463,14 +463,14 @@
       // 위 띠
       var nm = opt.title || '멍카페';
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillStyle = '#ffe58a'; g.font = '900 ' + (opt.size === 'story' ? 64 : 56) + 'px Pretendard, -apple-system, sans-serif';
+      g.fillStyle = '#ffe58a'; g.font = '900 ' + (opt.size === 'story' ? 64 : 56) + 'px WalsonSans, -apple-system, sans-serif';
       g.fillText(nm, L.w / 2, L.top * 0.42);
-      g.fillStyle = '#ffffff'; g.font = '700 ' + (opt.size === 'story' ? 36 : 32) + 'px Pretendard, -apple-system, sans-serif';
+      g.fillStyle = '#ffffff'; g.font = '700 ' + (opt.size === 'story' ? 36 : 32) + 'px WalsonSans, -apple-system, sans-serif';
       g.fillText(opt.sub || '피크타임 · 주문 밀려드는 중', L.w / 2, L.top * 0.42 + (opt.size === 'story' ? 66 : 54));
       // 아래 WALSON 두 줄
       var by = L.h - L.bot / 2;
-      g.fillStyle = '#ffffff'; g.font = '900 46px Pretendard, -apple-system, sans-serif'; g.fillText(BR.name, L.w / 2, by - 22);
-      g.fillStyle = 'rgba(255,255,255,.78)'; g.font = '700 28px Pretendard, -apple-system, sans-serif'; g.fillText(BR.tagline, L.w / 2, by + 24);
+      g.fillStyle = '#ffffff'; g.font = '900 46px WalsonSans, -apple-system, sans-serif'; g.fillText(BR.name, L.w / 2, by - 22);
+      g.fillStyle = 'rgba(255,255,255,.78)'; g.font = '700 28px WalsonSans, -apple-system, sans-serif'; g.fillText(BR.tagline, L.w / 2, by + 24);
       g.restore();
       return H;
     }
@@ -539,7 +539,7 @@
       var sx = x0 + cw * 0.56, sy = y0 + chh * 0.6, c = (t % 6.5) / 6.5, jerk = c > 0.7 && c < 0.8 ? Math.sin((c - 0.7) / 0.1 * Math.PI) : 0;
       var dw = cw * 1.32 * Math.min(1.15, sizeK(napB)), dh = dw * dg.naturalHeight / dg.naturalWidth, br = Math.sin(t * Math.PI * 2 / 1.6);
       g.save(); g.translate(sx, sy - jerk * 10); g.scale(SLEEP_L[napB] ? -1 : 1, 1 + br * 0.025 + jerk * 0.05); g.drawImage(dg, -dw / 2, -dh, dw, dh); g.restore();   // 머리가 카페(오른쪽) 쪽으로
-      g.save(); g.font = '900 24px Pretendard, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+      g.save(); g.font = '900 24px WalsonSans, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
       if (c < 0.66) for (var zi = 0; zi < 2; zi++) {
         var zq = ((t % 2.2) / 2.2 + zi / 2) % 1; g.globalAlpha = Math.min(1, zq * 4) * (1 - zq) * Math.min(1, (0.66 - c) * 20);
         g.save(); g.translate(sx + dw * 0.3 + zq * 20, sy - dh - 6 - zq * 38); g.scale(0.7 + zq * 0.6, 0.7 + zq * 0.6);

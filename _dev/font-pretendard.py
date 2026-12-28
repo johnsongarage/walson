@@ -7,7 +7,7 @@ import sys, glob, os
 from concurrent.futures import ProcessPoolExecutor
 from fontTools.ttLib import TTFont
 from fontTools import subset
-V, OUT = '1', 'vendor/pretendard/'
+V, OUT = '2', 'vendor/pretendard/'
 SRC = os.path.join(sys.argv[1], 'dist/web/variable/woff2/PretendardVariable.woff2') if len(sys.argv) > 1 else ''
 
 def runs(cs):
@@ -21,7 +21,8 @@ def make(job):
     name, cs = job
     o = subset.Options(); o.flavor = 'woff2'
     f = subset.load_font(SRC, o); s = subset.Subsetter(o); s.populate(unicodes=cs); s.subset(f)
-    for r in f['name'].names:   # OFL — 고친 글꼴은 원래 이름(Pretendard)을 달지 않는다. 화면(CSS)에서 부르는 이름만 그대로
+    for r in f['name'].names:   # OFL — 고친 글꼴은 원래 이름(Pretendard)을 달지 않는다. 화면(CSS·캔버스)에서도 WalsonSans로 부른다(12/28 가르시아 "글꼴 이름 바꾸기")
+        if r.nameID >= 256 and 'Pretendard' in str(r): f['name'].setName(str(r).replace('PretendardVariable', 'WalsonSans').replace('Pretendard', 'WalsonSans'), r.nameID, r.platformID, r.platEncID, r.langID)
         if r.nameID in (1, 3, 4, 6, 16, 25): f['name'].setName('WalsonSans' if r.nameID in (6, 25) else 'Walson Sans', r.nameID, r.platformID, r.platEncID, r.langID)
     subset.save_font(f, OUT + name + '.woff2', o)
     return name, os.path.getsize(OUT + name + '.woff2'), len(cs)
@@ -37,5 +38,9 @@ if __name__ == '__main__':
     with ProcessPoolExecutor(4) as ex:
         for r in ex.map(make, jobs): print(*r)
     css = '/* Pretendard(길형진, SIL OFL 1.1 — LICENSE.txt)를 줄인 것. _dev/font-pretendard.py가 만든다 — 손으로 고치지 않는다 */\n'
-    for n, cs in jobs: css += "@font-face{font-family:'Pretendard';font-weight:45 930;font-display:swap;src:url(%s.woff2?v=%s) format('woff2');unicode-range:%s}\n" % (n, V, runs(cs))
+    for n, cs in jobs: css += "@font-face{font-family:WalsonSans;font-weight:45 930;font-display:swap;src:url(%s.woff2?v=%s) format('woff2');unicode-range:%s}\n" % (n, V, runs(cs))
+    # 시안·예전 화면이 'Pretendard'로 부르면 줄이지 않은 공식 원본(굵기마다 0.8MB) — 부를 때만 받는다
+    css += '/* 아래는 고치지 않은 공식 원본. 앱 화면은 쓰지 않는다 */\n'
+    for w, n in ((400, 'Regular'), (500, 'Medium'), (600, 'SemiBold'), (700, 'Bold'), (800, 'ExtraBold'), (900, 'Black')):
+        css += "@font-face{font-family:'Pretendard';font-weight:%d;font-display:swap;src:url(https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/woff2/Pretendard-%s.woff2) format('woff2')}\n" % (w, n)
     open(OUT + 'pretendard.css', 'w', encoding='utf-8').write(css)

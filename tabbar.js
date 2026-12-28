@@ -72,11 +72,11 @@
     '.tabbar-wrap{position:fixed;left:0;right:0;bottom:0;z-index:1002;}';
   var softCss =
     '.sample-band{display:flex;align-items:center;justify-content:center;gap:10px;height:28px;background:var(--line,#4a3f35);color:#fff;' +
-      'font:700 12px Pretendard,-apple-system,"Malgun Gothic",sans-serif;}' +
+      'font:700 12px WalsonSans,-apple-system,"Malgun Gothic",sans-serif;}' +
     '.sample-band a{color:var(--hl,#ffd9c9);text-decoration:underline;}' +
     '.live-band{display:flex;align-items:center;justify-content:center;gap:8px;height:36px;text-decoration:none;' +
       'background:var(--hl,#f2b52f);color:var(--hl-ink,var(--ink,#2c2018));border-top:1.5px solid var(--panel-border,#e6d6c1);' +
-      'font:800 14px Pretendard,-apple-system,"Malgun Gothic",sans-serif;-webkit-tap-highlight-color:transparent;}' +
+      'font:800 14px WalsonSans,-apple-system,"Malgun Gothic",sans-serif;-webkit-tap-highlight-color:transparent;}' +
     '.live-band i{width:9px;height:9px;border-radius:50%;background:#d6453d;box-shadow:0 0 0 0 rgba(214,69,61,0.6);animation:livePulse 1.6s ease-out infinite;}' +
     '.live-band u{text-decoration:underline;text-underline-offset:3px;}' +
     '@keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(214,69,61,0.6);}100%{box-shadow:0 0 0 8px rgba(214,69,61,0);}}' +
@@ -85,7 +85,7 @@
       'height:calc(58px + env(safe-area-inset-bottom, 0px));padding-bottom:env(safe-area-inset-bottom, 0px);' +
       'background:var(--panel,#fffaf3);border-top:1.5px solid var(--panel-border,#e6d6c1);}' +
     '.tabbar a{position:relative;isolation:isolate;flex:1;max-width:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;' +
-      'text-decoration:none;color:var(--ink-soft,#8a7a68);font:600 13px Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;' +
+      'text-decoration:none;color:var(--ink-soft,#8a7a68);font:600 13px WalsonSans,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;' +
       '-webkit-tap-highlight-color:transparent;}' +
     '.tabbar a[aria-current="page"]{color:var(--hl-ink,var(--ink,#2c2018));font-weight:800;}' +
     // 지금 탭: 아이콘·글자를 함께 감싸는 모서리 둥근 네모를 버튼 색으로 채운다 — 색 테마(theme.js)를 따른다.
@@ -102,7 +102,7 @@
     // 베타 표시(12/06 가르시아 "베타버전인걸 표시해주고") — 탭 막대 왼쪽 위 작은 알약, 누르기는 통과
     '.tabbar-beta{position:absolute;top:-10px;left:10px;padding:1px 7px;border-radius:999px;pointer-events:none;' +
       'background:var(--hl,#f2b52f);color:var(--hl-ink,var(--ink,#2c2018));border:1.5px solid var(--panel-border,#e6d6c1);' +
-      'font:800 10px/1.4 Pretendard,-apple-system,"Malgun Gothic",sans-serif;letter-spacing:.06em;}';
+      'font:800 10px/1.4 WalsonSans,-apple-system,"Malgun Gothic",sans-serif;letter-spacing:.06em;}';
   // 유리 알약(12/12 가르시아 명상 앱 그림 "탭 구분을 반영하면" → "네 탭 다 해 보자"): 화면 끝에서 띄운 둥근 유리 막대 —
   // 뒤 화면이 막대 아래까지 이어지고, 지금 탭은 포인트 색 면 대신 조금 더 밝은 알약이 살짝 올라옴. 글자 크기는 그대로(50대 기준).
   // 테마가 지금 탭을 칠하는 규칙(theme.js)보다 앞서도록 #wtb로 씀. 모노 모양(작은 모서리)은 모서리만 작게.

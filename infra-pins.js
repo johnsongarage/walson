@@ -481,7 +481,7 @@
   function badgeHtml(text) {
     if (!text) return '';
     return '<div style="position:absolute;right:-8px;top:-8px;z-index:1;white-space:nowrap;padding:0 6px;height:20px;' +
-      'font:900 11px/20px Pretendard,-apple-system,sans-serif;' +
+      'font:900 11px/20px WalsonSans,-apple-system,sans-serif;' +
       ('background:#4a3f35;color:#fff;border-radius:999px;border:2px solid #fff;line-height:16px;box-shadow:0 2px 6px rgba(74,63,53,0.35);') +
       '">' + escapeText(text) + '</div>';
   }
@@ -494,7 +494,7 @@
   function labelHtml(text, top) {
     return '<div style="position:absolute;left:50%;top:' + top + 'px;transform:translateX(-50%);white-space:nowrap;' +
       ('background:#fffaf3;color:#4a3f35;border:1px solid #e6d6c1;border-radius:999px;padding:1px 8px;' +
-           'font:800 12px Pretendard,-apple-system,sans-serif;box-shadow:0 2px 6px rgba(74,63,53,0.2);') + '">' +
+           'font:800 12px WalsonSans,-apple-system,sans-serif;box-shadow:0 2px 6px rgba(74,63,53,0.2);') + '">' +
       escapeText(text) + '</div>';
   }
   // 수호견 가게 핀: 강아지 동그라미 + 신호등 테두리 + 이름표(강아지 이름). 사진이 없으면 이름 첫 글자.
@@ -503,7 +503,7 @@
     var ring = sig ? sig.color : '#b8563a';
     var inner = g.photo
       ? '<img src="' + escapeAttr(g.photo) + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">'
-      : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#b8563a;color:#fff;font:900 22px Pretendard,-apple-system,sans-serif;">' + escapeText(String(g.name).slice(0, 1)) + '</div>';
+      : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#b8563a;color:#fff;font:900 22px WalsonSans,-apple-system,sans-serif;">' + escapeText(String(g.name).slice(0, 1)) + '</div>';
     var yes = companion(pin) === 'yes';
     var html =
       '<div style="position:relative;width:58px;height:58px;">' +
@@ -570,7 +570,7 @@
   }
   function popupEl(pin, opts) {
     var cat = category(pin.cat) || { label: '', color: '#6b5d4e' };
-    var wrap = el('div', 'display:flex;flex-direction:column;gap:5px;font:13px/1.45 Pretendard,-apple-system,"Malgun Gothic",sans-serif;color:#4a3f35;');
+    var wrap = el('div', 'display:flex;flex-direction:column;gap:5px;font:13px/1.45 WalsonSans,-apple-system,"Malgun Gothic",sans-serif;color:#4a3f35;');
     var isShop = pin.cat === 'spot';
     var g = hasGuardian(pin) ? pin.guardian : null;
     var sig = g ? SIGNALS[g.signal] : null;

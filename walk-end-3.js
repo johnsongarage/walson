@@ -11,7 +11,7 @@
 (function () {
   'use strict';
   if (window.WalsonEnd3) return;
-  var CSS = '.e3{position:fixed;inset:0;z-index:3000;background:#f6efe2;font-family:Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;color:#2c2018;overflow:hidden;-webkit-tap-highlight-color:transparent}' +
+  var CSS = '.e3{position:fixed;inset:0;z-index:3000;background:#f6efe2;font-family:WalsonSans,-apple-system,"Apple SD Gothic Neo",sans-serif;color:#2c2018;overflow:hidden;-webkit-tap-highlight-color:transparent}' +
     '.e3 *{box-sizing:border-box}' +
     '.e3-scene{position:absolute;top:0;bottom:0;left:50%;width:min(100vw,max(calc(100vh*.5625),480px));transform:translateX(-50%);overflow:hidden;background:#f6efe2}' +
     '.e3.wide,.e3.wide .e3-scene{background:linear-gradient(#0b1030,#1b2140 70%)}' +   // 12/21 기록 적는 동안은 오트밀, 하늘로 갈 때만 남색(그림이 늦게 떠도 남색이 안 비침)
@@ -399,10 +399,10 @@
           });
           var c = camPt(img2scr(sh.c[0], sh.c[1]));
           var hit = LR && c[0] + 18 > LR.x0 && c[0] - 18 < LR.x1 && Math.abs(c[1] - 4 - LR.y) < 22;
-          ctx.font = '700 12px Pretendard,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(190,200,240,' + a * 1.4 * (hit ? 1 - labelK : 1) + ')'; ctx.fillText(sh.m, c[0], c[1]);
+          ctx.font = '700 12px WalsonSans,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(190,200,240,' + a * 1.4 * (hit ? 1 - labelK : 1) + ')'; ctx.fillText(sh.m, c[0], c[1]);
         });
         var c0 = camPt(img2scr(BOX.x + BOX.w / 2, BOX.y - 40));
-        ctx.font = '800 13px Pretendard,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,236,180,' + k * .85 * (LR ? 1 - labelK : 1) + ')'; ctx.fillText(Number(ym.slice(5, 7)) + '월', c0[0], c0[1]);   // 오늘 별 이름('12월의 N번째 별')이 뜨면 달 이름은 겹치니 걷음
+        ctx.font = '800 13px WalsonSans,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,236,180,' + k * .85 * (LR ? 1 - labelK : 1) + ')'; ctx.fillText(Number(ym.slice(5, 7)) + '월', c0[0], c0[1]);   // 오늘 별 이름('12월의 N번째 별')이 뜨면 달 이름은 겹치니 걷음
       }
       // 아직 안 뜬 자리 — 12/22 가르시아 "처음 온 사람들은 별자리가 휑하니 비어 보여": 넓은 하늘에선 앞으로 켜질 자리를 빈 고리로. 12/23 가르시아 "형상 선을 미리 그려두지 말자" — 고리 사이 점선은 뺌
       if (k > 0 && lit < P.length) {
@@ -443,7 +443,7 @@
         ctx.rotate(-.05); ctx.globalAlpha = 1 - oe; ctx.shadowColor = 'rgba(255,236,170,.75)'; ctx.shadowBlur = 14 * DPR; ctx.drawImage(card, -pz / 2, -pz / 2, pz, pz); ctx.restore();
       }
       if (LR) {   // 오늘 별 이름 — 넓은 하늘에서 한 번
-        ctx.font = '800 13px Pretendard,sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+        ctx.font = '800 13px WalsonSans,sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
         var lx = LR.lx, lt = LR.t;
         ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(14,18,48,' + (.85 * labelK) + ')'; ctx.strokeText(lt, lx, LR.y);
         ctx.fillStyle = 'rgba(255,240,196,' + labelK + ')'; ctx.fillText(lt, lx, LR.y); ctx.textBaseline = 'alphabetic';
@@ -456,7 +456,7 @@
       if (labAt && labAt.key === key) return labAt;
       var cc = scr({ x: BOX.x + BOX.w / 2, y: BOX.y + BOX.h / 2 }), out = tq[0] >= cc[0] ? 1 : -1;
       var t = Number(ym.slice(5, 7)) + '월의 ' + (nth === 1 ? '첫' : nth + '번째') + ' 별';   // 12/21 달 바뀌는 날 점검 — 1번째 별 → 첫 별
-      ctx.font = '800 13px Pretendard,sans-serif'; var w = ctx.measureText(t).width, dots = [];
+      ctx.font = '800 13px WalsonSans,sans-serif'; var w = ctx.measureText(t).width, dots = [];
       PL.forEach(function (pl) { for (var i = 1; i < pl.length; i++) { var a = scr(pl[i - 1]), b = scr(pl[i]), n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)); for (var k = 0; k <= n; k++) dots.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } });
       all.forEach(function (it, i) { var q = scr(pos(i)); if (i !== firstToday) for (var k = 0; k < 4; k++) dots.push(q); });
       var best = null;

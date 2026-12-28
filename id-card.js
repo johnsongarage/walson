@@ -49,7 +49,7 @@
     return bits;
   }
   var INK = '#4a3f35', SOFT = '#8a7a68', LINE = '#e6d6c1', CREAM = '#fffaf3', DIM = '#b9aa96', SEAL = '#c8423a';
-  var SANS = 'Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  var SANS = 'WalsonSans, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
   var BIG = '"Black Han Sans", ' + SANS;   // 도장 글자(영수증 상환 도장과 같은 글꼴)
 
   function font(weight, size) { return weight + ' ' + size + 'px ' + SANS; }
@@ -126,7 +126,7 @@
   function fontsReady() {
     if (!(document.fonts && document.fonts.load)) return Promise.resolve();
     return Promise.all([
-      document.fonts.load('800 76px Pretendard'), document.fonts.load('700 36px Pretendard'), document.fonts.load('600 34px Pretendard'),
+      document.fonts.load('800 76px WalsonSans'), document.fonts.load('700 36px WalsonSans'), document.fonts.load('600 34px WalsonSans'),
       document.fonts.load('60px "Black Han Sans"', '입문산책러버프로마스터확인시작강아지워킹패스')
     ]).catch(function () {});
   }
