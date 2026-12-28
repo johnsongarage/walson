@@ -61,6 +61,8 @@
     '.e3-ok{position:absolute;left:18px;right:18px;top:14px;display:flex;align-items:center;gap:8px;color:#f4f0ff;font-size:18px;font-weight:900}.e3-ok small{font-size:14px;font-weight:700;color:#aab3dc}' +
     // 12/21 가르시아 "문장으로 완성된 텍스트가 차오르는 게 먼저": 한 문장만 먼저 보이고(sumonly) 나머지 줄·단추는 넓은 하늘 뒤에
     '.e3-after.sumonly{opacity:1}.e3-after>*{transition:opacity .5s}' +
+    // 12/28 가르시아 "별자리가 갑자기 나와서 박히는데 설명이 없다 · 쌓여서 뭐가 되는지도" — 별자리 바로 밑 안내(howLine)
+    '.e3-how{padding:0 6px;text-align:center;font-size:15px;line-height:1.5;font-weight:700;color:#f3dc9c;word-break:keep-all;opacity:0;transition:opacity .6s}.e3-how.lit{opacity:1}' +
     '.e3-after.sumonly:not(.on)>:not(.e3-sum){opacity:0}' +
     '.e3-sum{transition:color 1.2s,text-shadow 1.2s}.e3-sum.typing{text-shadow:0 1px 3px rgba(0,0,0,.5),0 2px 14px rgba(0,0,0,.55)}' +
     // 12/22 가르시아 "글씨 적힐 때 주변을 둥글게 감싸고, 내려오면서 배경은 빼" — 낮·노을·밤 그림 어디서나 읽히게 반투명 남색(흰색은 뒤에 나오는 우리 개 말풍선과 헷갈림)
@@ -169,7 +171,7 @@
       '<canvas class="e3-sky"></canvas><div class="e3-tap" role="button" aria-label="별자리 크게 보기"></div></div>' +
       '<div class="e3-sheet"><div class="e3-input"><div class="e3-head"><h2></h2><div class="e3-meta"></div><div class="e3-got"></div></div><div class="e3-rows"></div>' +
       '<button type="button" class="e3-save">기록 남기기</button><button type="button" class="e3-more">자세히 적기</button></div>' +
-      '<div class="e3-after"><div class="e3-ok"><span></span><small>저장됐어요 ✓</small></div><div class="e3-sp"></div><div class="e3-sum"><span class="e3-sumt"></span><small></small></div>' +
+      '<div class="e3-after"><div class="e3-ok"><span></span><small>저장됐어요 ✓</small></div><div class="e3-sp"></div><div class="e3-how" hidden></div><div class="e3-sum"><span class="e3-sumt"></span><small></small></div>' +
       '<div class="e3-slot"></div><div class="e3-btns"><button type="button" class="main e3-close">닫기</button></div>' +
       '<div class="e3-pole" hidden><div class="t">오늘 전봇대에서 맡은 냄새</div><div class="e3-fs"></div></div>' +   // 12/21 가르시아 "산책 중에 묘사된 걸로 충분해" — 산책 끝 판에선 숨김(얼굴 고르기 코드는 그대로)
       '<a class="e3-gift walk" href="azit.html?gift=walk" hidden><i></i><span></span><b>›</b></a>' +   // 12/22 첫 산책 선물 — 걷는 모습(azit.html giftCard)
@@ -526,6 +528,7 @@
       var got = rs && rs.got && firstToday >= 0;
       // 첫 산책 · 별자리를 완성한 산책은 고른 것과 상관없이 풀 연출
       var firstEver = got && (WalsonStore.walks() || []).length === 1, big = firstEver || (got && rs.milestone === '별자리를 완성했어요');
+      howLine(got);
       input.classList.add('gone');
       if (!wrote && !big) { brief(w, got); return; }
       root.classList.add('wide');   // 아래 판을 남색으로 — 문장이 저무는 하늘 위에서 차오름
@@ -639,8 +642,21 @@
           });
         });
       }
-      function finish() { showVoice(true); later(500, function () { running = false; }); }
+      function finish() { howOn(); showVoice(true); later(500, function () { running = false; }); }
     }
+    // 별이 뜬 산책에 한두 줄 — 빈 동그라미가 뭔지(그 달 첫날만)와 며칠 더 걸으면 별자리가 완성되는지. 완성한 달엔 없음.
+    // 남은 날로는 못 채우는 달 끝에는 '며칠 더'라 하지 않고 다음 달에 새로 시작한다고 적는다. 완성될 모양은 미리 말하지 않는다(12/23)
+    function howLine(got) {
+      var box = $('.e3-how', root), m = rs && rs.month;
+      if (!got || !m || m.full || !S.DAYS || !m.days) { box.hidden = true; return; }
+      var left = S.DAYS - m.days, nm = S.starName ? S.starName() : '우리 개 별자리', d = new Date(), y = d.getFullYear(), mo = d.getMonth();
+      var now = y + '-' + (mo < 9 ? '0' : '') + (mo + 1), rest = m.ym === now ? new Date(y, mo + 1, 0).getDate() - d.getDate() : 0, ls = [];
+      if (m.days === 1) ls.push('산책하면 빈 동그라미에 별이 켜져요');
+      if (left <= rest) ls.push((left === 1 ? '하루만' : left + '일') + ' 더 걸으면 ' + nm + '가 완성돼요');
+      else { ls.push('한 달에 ' + S.DAYS + '일 걸으면 ' + nm + '가 완성돼요'); if (m.days > 1) ls.push((Number(m.ym.slice(5, 7)) % 12 + 1) + '월에 새 별자리를 시작해요'); }
+      box.innerHTML = ls.map(esc).join('<br>'); box.hidden = false;
+    }
+    function howOn() { $('.e3-how', root).classList.add('lit'); }
     function mineOf(w) { try { var my = window.WalsonMemory && WalsonMemory.mine ? WalsonMemory.mine(w) : null; return !!(my && my.edit); } catch (e) { return false; } }
     function noStar() { return rs && rs.reason === 'short' ? '1분 넘게 걸으면 별이 떠요' : rs && rs.reason === 'afterCap' ? '다녀와서 적은 산책은 별이 하루 ' + ((window.RewardRules && RewardRules.WALK_REWARDS && RewardRules.WALK_REWARDS.after && RewardRules.WALK_REWARDS.after.starsPerDay) || 1) + '개까지예요' : '기록에 담겼어요'; }
     function zoomOut() {
@@ -652,7 +668,7 @@
         if (firstToday >= 0 && todayK) { landGlow = 1; tween(1400, function (k) { landGlow = 1 - k; }); tween(600, function (k) { labelK = k; }); }
         tween(1500, function (k) { shineK = Math.sin(Math.PI * k); });   // 별자리 전체가 한 번 반짝(12/21)
         later(900, showVoice);   // 우리 개는 반짝임 뒤에 거듦
-        later(1900, function () { after.classList.add('on'); running = false; });
+        later(1900, function () { after.classList.add('on'); howOn(); running = false; });
       });
     }
 
@@ -672,11 +688,11 @@
       // 12/21 가르시아 "여백이 너무 많아 — 버튼을 위로, 소식이 있으면 살짝 보여서 스크롤": 위에서부터 [우리 개] → 별자리 → 한 문장 → 단추 → 소식 줄.
       //   다 들어가면 묶음 전체를 가운데에, 안 들어가면 단추까지 한 화면 · 소식 줄은 화면 아래 살짝 걸쳐 보이고 밀어 올려 봄(하늘·우리 개도 같이 올라감)
       // 12/22 가르시아 "강아지가 밑에서 말하는 연출" — 우리 개 자리를 별자리 위에서 한 문장 밑(.e3-slot)으로, 맨 위엔 '다녀왔어요 · 저장됐어요' 한 줄
-      var top = 40, sumEl = $('.e3-sum', root), memo = sumEl.classList.contains('memo'), sp = $('.e3-sp', root), slot = $('.e3-slot', root), okEl = $('.e3-ok', root);
+      var top = 40, sumEl = $('.e3-sum', root), memo = sumEl.classList.contains('memo'), sp = $('.e3-sp', root), slot = $('.e3-slot', root), okEl = $('.e3-ok', root), how = $('.e3-how', root);
       after.style.setProperty('--ah', H + 'px');
       var padB = parseFloat(getComputedStyle(after).paddingBottom) || 18, GAP = 22;   // 12/21 가르시아 "글씨가 알림이랑 붙지 않게" — 한 문장 위아래 최소 30px, 모자라면 별자리를 줄여(자르지 않고) 맞춤
       // 12/21 가르시아 "버튼을 아래로 · 글귀는 위아래 가운데": 아래 묶음(소식 줄 · 단추 · 기록 지키기)은 바닥에 붙이고, 별자리가 남는 높이를 먼저 쓰고, 한 문장은 그 사이 가운데
-      var rest = Array.prototype.filter.call(after.children, function (x) { return x !== sp && x !== sumEl && x !== okEl && x !== slot && !x.hidden && x.offsetHeight > 0; });
+      var rest = Array.prototype.filter.call(after.children, function (x) { return x !== sp && x !== sumEl && x !== okEl && x !== slot && x !== how && !x.hidden && x.offsetHeight > 0; });
       var steps = memo ? [[20, 6], [20, 2], [19, 2], [18, 0], [17, 0]] : [[20, 6]], si = 0, dh = H <= 600 ? 60 : 72, vh = 0, zone = 0, minS = Math.min(200, H * .26);
       function measure() {
         if (memo) { sumEl.style.setProperty('--sf', steps[si][0] + 'px'); sumEl.style.setProperty('--sm', steps[si][1] + 'px'); }
@@ -684,7 +700,7 @@
         var r0 = 1e9, r1 = -1e9; rest.forEach(function (x) { var mt = parseFloat(getComputedStyle(x).marginTop) || 0; r0 = Math.min(r0, x.offsetTop - mt); r1 = Math.max(r1, x.offsetTop + x.offsetHeight); });
         var restH = rest.length ? r1 - r0 : 0;
         slot.style.height = Math.ceil(vh ? vh + 6 : 0) + 'px';
-        zone = H - padB - top - (vh ? vh + 6 : 0) - 26 - (sumEl.offsetHeight + GAP * (sumEl.offsetHeight ? 2 : 1)) - restH;
+        zone = H - padB - top - (vh ? vh + 6 : 0) - 26 - (sumEl.offsetHeight + GAP * (sumEl.offsetHeight ? 2 : 1)) - how.offsetHeight - restH;
         ZS = Math.min((W - 24) / ew, Math.max(zone, 70) / eh, 1.25);   // 아주 작은 폰에서도 별자리는 70px 아래로 안 줄임(넘치면 밀어 올려 봄)
       }
       measure();
