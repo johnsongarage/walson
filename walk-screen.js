@@ -13,6 +13,19 @@
   // 12/11 가르시아 "한 번 더 누르라는 버튼 — 옆 버튼들을 없애고 혼자 퍼져 보이게, 다른 데를 누르면 취소": 누른 동안 버튼이 든 줄(부모)에 .ws-solo —
   //   같은 줄의 다른 버튼은 숨고 끝내기가 줄 폭 가득(walk-screen.css). 버튼 밖 아무 데나 누르면 그 누름은 넘기지 않고 취소만
   // opts.arm(켜짐) — 첫 누름·취소 때 알림(12/19 go.html 선 세계: 처음 누르면 강아지가 드러누움)
+  // 12/28 산책 비평 13번 — 화면 읽어 주기에 짧은 말 전하기(눈에는 안 보임)
+  var sayEl = null;
+  function say(text) {
+    if (!sayEl) { sayEl = document.createElement('div'); sayEl.setAttribute('role', 'status'); sayEl.style.cssText = 'position:fixed;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap'; document.body.appendChild(sayEl); }
+    sayEl.textContent = ''; setTimeout(function () { sayEl.textContent = text; }, 60);
+  }
+  // 12/28 산책 비평 11번 — 큰 시계: 60분부터 '1시간 5분'(예전 '65분'). el = 숫자 칸(뒤에 작은 '분'이 붙어 있음)
+  function hm(m) { m = Math.max(0, Math.round(m)); var h = Math.floor(m / 60), r = m % 60; return h ? h + '시간' + (r ? ' ' + r + '분' : '') : r + '분'; }
+  function clock(el, m) {
+    var h = Math.floor(m / 60), r = m % 60, box = el.parentNode;
+    if (h) el.innerHTML = h + '<small>시간</small>' + (r || ''); else el.textContent = m;
+    box.classList.toggle('long', !!h); box.classList.toggle('exact', !!h && !r);
+  }
   function twoTap(btn, normalText, onEnd, opts) {
     var label = btn.querySelector('.ws-end-label') || btn, armedAt = 0, timer = null, row = btn.parentElement;
     function disarm() { if (armedAt && opts && opts.arm) opts.arm(false); armedAt = 0; clearTimeout(timer); btn.classList.remove('is-armed'); if (row) row.classList.remove('ws-solo'); label.textContent = normalText; }
@@ -25,7 +38,7 @@
       if (armedAt && Date.now() - armedAt < 4000) { disarm(); onEnd(); return; }
       armedAt = Date.now(); if (opts && opts.arm) opts.arm(true);
       btn.classList.add('is-armed'); if (row) row.classList.add('ws-solo');
-      label.textContent = '한 번 더 누르면 끝나요';
+      label.textContent = '한 번 더 누르면 끝나요'; say('한 번 더 누르면 끝나요');
       clearTimeout(timer);
       timer = setTimeout(disarm, 4000);
     });
@@ -37,6 +50,7 @@
     function set(open) { box.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
     btn.addEventListener('click', function (e) { e.stopPropagation(); set(box.hidden); });
     document.addEventListener('click', function (e) { if (!box.hidden && !box.contains(e.target)) set(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden) { set(false); btn.focus(); } });
     return { close: function () { set(false); } };
   }
 
@@ -96,5 +110,5 @@
     return true;
   }
 
-  window.WalkScreen = { twoTap: twoTap, menu: menu, notice: notice, rang: rang, walkerLine: walkerLine, scanShop: scanShop, ICONS: ICONS };
+  window.WalkScreen = { twoTap: twoTap, say: say, clock: clock, hm: hm, menu: menu, notice: notice, rang: rang, walkerLine: walkerLine, scanShop: scanShop, ICONS: ICONS };
 })();

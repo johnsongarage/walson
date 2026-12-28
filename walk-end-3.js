@@ -144,6 +144,7 @@
   function $(c, root) { return (root || document).querySelector(c); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function hm(m) { m = Math.round(m); var h = Math.floor(m / 60), r = m % 60; return h ? h + '시간' + (r ? ' ' + r + '분' : '') : r + '분'; }   // 60분부터 '1시간 5분'
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function ymShift(ym, d) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1 + d; while (m < 0) { m += 12; y--; } while (m > 11) { m -= 12; y++; } return y + '-' + pad2(m + 1); }
   function hash(s) { var h = 7; s = String(s); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
@@ -205,10 +206,18 @@
       var list = PEND.slice().sort(function (a, b) { return a.due - b.due; }); PEND.length = 0;
       list.forEach(function (it) { clearTimeout(it.id); it.fn(); });
     }
+    // 12/28 산책 비평 13번 — 안 보이는 아래 판([닫기])은 눌리지 않게, 저장된 뒤엔 읽어 주고 초점을 [닫기]로
+    after.inert = true; toastEl.setAttribute('role', 'status');
+    function afterOn() {
+      after.classList.add('on'); after.inert = false; input.inert = true; tap.tabIndex = 0;
+      if (window.WalkScreen && WalkScreen.say) WalkScreen.say('저장됐어요. ' + $('.e3-sumt', root).textContent);
+      if (!root.contains(document.activeElement) || input.contains(document.activeElement)) $('.e3-close', root).focus({ preventScroll: true });
+    }
+    tap.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap.click(); } });
     function toast(t) { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { toastEl.classList.remove('on'); }, 1600); }
 
     // ① 머리 · 칩
-    function headMin(w) { $('h2', root).textContent = (afterLog ? '다녀온 산책 적었어요' : '다녀왔어요') + ' · ' + (w.durationMin || 0) + '분'; $('.e3-ok span', root).textContent = $('h2', root).textContent; }   // 자세히 적기에서 시간을 줄이면 다시
+    function headMin(w) { $('h2', root).textContent = (afterLog ? '다녀온 산책 적었어요' : '다녀왔어요') + ' · ' + hm(w.durationMin || 0); $('.e3-ok span', root).textContent = $('h2', root).textContent; }   // 자세히 적기에서 시간을 줄이면 다시
     headMin(walk0);
     $('.e3-meta', root).textContent = (o.rest || '').replace(/^ · /, '');
     if (!o.rest) $('.e3-meta', root).hidden = true;
@@ -313,7 +322,7 @@
       return true;
     }
     function summary(w) {
-      var m = moodOf(w), pp = pooOf(w), ot = outOf(w), bits = [(w.durationMin || 0) + '분'];
+      var m = moodOf(w), pp = pooOf(w), ot = outOf(w), bits = [hm(w.durationMin || 0)];
       if (ot) bits.push(OUT.filter(function (x) { return x[0] === ot; })[0][1]);
       if (m) bits.push(MOOD.filter(function (x) { return x[0] === m; })[0][1]);
       if (pp === '1') bits.push('응가 치웠어요'); else if (pp === 'left') bits.push('응가 못 치웠어요');
@@ -321,7 +330,7 @@
     }
     function detail(then) {   // 예전 기록 판 그대로(사진·하늘·있었던 일·한 줄·별로 올리기)
       if (!window.WalsonWalkEdit) { toast('기록 판을 불러오지 못했어요.'); return; }
-      WalsonWalkEdit.open(fresh(), { write: { title: '오늘 산책 기록', sub: (fresh().durationMin || 0) + '분' + (o.rest || ''), chips: o.chips || [], noGift: true },
+      WalsonWalkEdit.open(fresh(), { write: { title: '오늘 산책 기록', sub: hm(fresh().durationMin || 0) + (o.rest || ''), chips: o.chips || [], noGift: true },
         onDone: function (kind) { var w = fresh(); headMin(w); ans.mood = moodOf(w); ans.poo = pooOf(w); ans.out = outOf(w); paintRows(); if (then) then(kind, w); },
         onClose: function () { var w = fresh(); ans.mood = moodOf(w); ans.poo = pooOf(w); ans.out = outOf(w); paintRows(); } });
       var we = document.querySelector('.we'); if (we) we.style.zIndex = 3050;
@@ -553,7 +562,7 @@
       // 첫 산책 · 별자리를 완성한 산책은 고른 것과 상관없이 풀 연출
       var firstEver = got && (WalsonStore.walks() || []).length === 1, big = firstEver || (got && rs.milestone === '별자리를 완성했어요');
       howLine(got);
-      input.classList.add('gone');
+      input.classList.add('gone'); input.inert = true;
       if (!wrote && !big) { brief(w, got); return; }
       root.classList.add('wide');   // 아래 판을 남색으로 — 문장이 저무는 하늘 위에서 차오름
       raised = false; art.style.setProperty('--up', '0px');   // 그림을 내리고 하늘을 당겨 보여 줌 — 그다음 저묾
@@ -643,7 +652,7 @@
       nightK = 1; zoomK = 1; maskSet();
       if (got && !picked(w) && !mineOf(w)) { st.textContent = ''; small.hidden = true; has = false; }   // 안 고른 날 — 글귀 없이 별부터
       else if (!got || !sumFill(w, true)) { st.textContent = summary(w); small.textContent = got ? '' : noStar(); small.hidden = got; }
-      plan(); after.classList.add('on');
+      plan(); afterOn();
       if (!has) { later(150, land); return; }
       var rg = document.createRange(); rg.selectNodeContents(st);
       var r = sumEl.getBoundingClientRect(), sr = scene.getBoundingClientRect(), up = sr.top + H * .42 - (r.top + r.height / 2), k = Math.max(1, Math.min(1.1, (W - 28) / Math.max(1, rg.getBoundingClientRect().width)));
@@ -694,7 +703,7 @@
         if (firstToday >= 0 && todayK) { landGlow = 1; tween(1400, function (k) { landGlow = 1 - k; }); tween(600, function (k) { labelK = k; }); }
         tween(1500, function (k) { shineK = Math.sin(Math.PI * k); });   // 별자리 전체가 한 번 반짝(12/21)
         later(900, showVoice);   // 우리 개는 반짝임 뒤에 거듦
-        later(1900, function () { after.classList.add('on'); running = false; });
+        later(1900, function () { afterOn(); running = false; });
       });
     }
 

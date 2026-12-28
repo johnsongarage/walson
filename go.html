@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
 <meta name="theme-color" content="#fffdfd">
 <link rel="stylesheet" href="vendor/pretendard/pretendard.css?v=2">
-<link rel="stylesheet" href="walk-screen.css?v=7">
+<link rel="stylesheet" href="walk-screen.css?v=8">
 <style>
   /* 산책 중 전용 화면(2026-11-14, 기획표 V1-18 — 화면 구조 C안: SPEC_STAGE0.md 4절).
      하단 탭이 없다. 할 일은 하나: 끝내기. 지도도 없고 위치도 읽지 않는다.
@@ -167,7 +167,7 @@
   html body.lw { --bg: #efe6d4; --panel: #f7f0e2; --panel-border: rgba(58,42,28,.22); --line: #3a2a1c; --ink: #3a2a1c; --ink-soft: #67533a;
     --accent: #3a2a1c; --accent-ink: #3a2a1c; --accent-tint: rgba(58,42,28,.1); --hl: #3a2a1c; color: #3a2a1c; }
   body.lw .ws-clock-area { flex: none; min-height: 0; padding-top: 1.2vh; gap: 2px; }
-  body.lw .ws-clock span { font-size: 72px; }
+  body.lw .ws-clock span { font-size: 72px; } body.lw .ws-clock.long span { font-size: 60px; }
   body.lw .ws-who { color: #67533a; }   /* 12/28 첫 만남 비평 — 밖에서 보는 화면인데 작은 글씨 명암비가 3.5라 진한 갈색으로(6 안팎) */
   body.lw .ws-tip { background: rgba(58,42,28,.07); color: #67533a; }
   body.lw .ws-icon-btn, body.lw .ws-menu { background: #f7f0e2 !important; border-color: rgba(58,42,28,.22) !important; color: #3a2a1c !important; }
@@ -272,15 +272,15 @@
 <script src="track.js?v=20"></script>
 <script src="walk-photos.js?v=2"></script>
 <script src="end-fx.js?v=5"></script>
-<script src="walk-return.js?v=4"></script>
+<script src="walk-return.js?v=5"></script>
 <script src="sample-data.js?v=11"></script>
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=32"></script>
 <script src="infra-pins.js?v=32"></script>
 <script src="shop-visits.js?v=4"></script>
 <script src="qr-scan.js?v=7"></script>
-<script src="walk-screen.js?v=9"></script>
-<script src="walk-lines.js?v=21"></script>
+<script src="walk-screen.js?v=10"></script>
+<script src="walk-lines.js?v=22"></script>
 <script src="walk-go-say.js?v=1"></script>
 <style>
   /* 12/21 흐린 자리 안내 판(locTip) — 핀 줄 위, 화면을 덮지 않음 */
@@ -478,7 +478,7 @@
   document.getElementById('pause-btn').addEventListener('click', function () { setPause(!pausedNow()); });
   function tick() {   // 12/28 첫 만남 비평 21번 — 막 나섰을 때 큰 '0분' 대신 '방금'
     var m = elapsedMin(), c = document.getElementById('clock');
-    c.textContent = m || '방금'; c.parentNode.classList.toggle('now', !m); markSeen(false);
+    WalkScreen.clock(c, m); if (!m) c.textContent = '방금'; c.parentNode.classList.toggle('now', !m); markSeen(false);
   }
   // 오래 닫혀 있다 다시 열면 묻기(12/08 가르시아 — 길 기록 walk.html과 같은 규칙·같은 판 walk-return.js).
   // 시간만 재기는 위치가 없어 '같은 자리'를 모르니, 이 화면을 마지막으로 본 때(seenAt)에서 1시간 넘게 지났으면 묻는다
@@ -596,12 +596,15 @@
     g.querySelector('.gi-bg').style.backgroundImage = g.querySelector('.gi-gray').style.backgroundImage = 'url(' + bgU + ')';
     if (d.dog) g.querySelector('.gi-dog img').src = d.dog;
     g.querySelector('.gi-say').textContent = say.length > 14 ? say.replace(/([!?]) (?=[^!?]{3})/, '$1\n') : say;   // 긴 말은 문장 사이에서 두 줄로
+    // 풍경이 오기 전에도 빈 베이지가 아니라 그 하늘빛(12/28 산책 비평 9번)
+    g.querySelector('.gi-bg').style.backgroundColor = /night/.test(d.bg) ? '#2a2d52' : /dusk/.test(d.bg) ? '#d99a83' : /dawn/.test(d.bg) ? '#b9b7dc' : /snow|cloudy|rain/.test(d.bg) ? '#cfd6de' : '#bfe0f2';
     document.body.appendChild(g);
+    var born = performance.now();
     var done = false, T = 0, seen = 0, HOLD = 280 + Math.max(1200, Math.min(1500, 850 + say.length * 40));   // 톡 뜨는 0.28초 + 읽는 시간(글자 수대로)
     function finish() { if (done) return; done = true; clearTimeout(T); lineHold = false; if (document.body.classList.contains('lw')) lines.start(); g.classList.add('out'); setTimeout(function () { g.remove(); }, 300); }
-    g.addEventListener('click', function () { if (seen > 600) finish(); });   // 버튼을 두 번 누른 손가락에 말풍선이 뜨기도 전에 넘어가지 않게
+    g.addEventListener('click', function () { if (performance.now() - born > 500) finish(); });   // 12/28 산책 비평 9번 — 한 번 누르면 어느 때든 바로 산책 화면(끝내기·일시정지). 0.5초는 [산책 나가기]를 두 번 누른 손가락에 넘어가지 않게
     // 12/20 렉 — 화면을 처음 그리는 무거운 순간(첫 배치·그림 풀기)이 지난 뒤에 움직이기 시작: 그림을 미리 풀고 두 틀 쉬었다가
-    // 12/23 우리 개 그림은 2.5초까지 기다림(예전 0.25초 — 늦으면 말풍선째 못 보고 넘어갔다), 풍경은 0.7초까지
+    // 12/23 우리 개 그림은 1.2초까지 기다림(12/28 — 2.5초에서 줄임, 늦어도 말풍선은 뜸. 예전 0.25초 — 늦으면 말풍선째 못 보고 넘어갔다), 풍경은 0.7초까지
     function pic(u, ms) {
       if (!u) return Promise.resolve();
       var im = new Image(); im.src = u;
@@ -614,7 +617,7 @@
       T = setTimeout(finish, 1000);
     }
     return function () {
-      Promise.all([pic(d.dog, 2500), pic(bgU, 700)]).then(function () {
+      Promise.all([pic(d.dog, 1200), pic(bgU, 700)]).then(function () {
         requestAnimationFrame(function () {
           if (done) return;
           g.classList.add('say');
@@ -749,6 +752,7 @@
       '<div class="lt-b"><a class="lt-go" href="location-guide.html?back=go">켜는 법 보기</a><button type="button" class="lt-x">괜찮아요</button></div>';
     document.body.appendChild(box);
     box.querySelector('.lt-x').addEventListener('click', function () { box.remove(); });
+    box.addEventListener('keydown', function (e) { if (e.key === 'Escape') box.remove(); });
     return true;
   }
   (function () {
@@ -780,6 +784,7 @@
       $('pin-where').textContent = WalsonStore.locTail(); $('pin-why').hidden = !first;
       fix = readHere();
       pick.hidden = false;
+      var b1 = pick.querySelector('[data-k]'); if (b1) b1.focus({ preventScroll: true });
       back();
       poopPrep();
     }
@@ -817,7 +822,8 @@
     var row = pick.querySelector('.pk-row'), noteForm = $('pin-note'), noteText = $('pin-note-text'), kinds = $('pin-kinds');
     if (window.WalsonPinKinds) kinds.innerHTML = WalsonPinKinds.buttons();   // 12/20 핀 종류 — [핀]을 고르면 이 줄로
     noteText.maxLength = NOTE_MAX;
-    function close() { pick.hidden = true; row.hidden = false; kinds.hidden = true; noteForm.hidden = true; noteText.value = ''; busy = false; sw.classList.remove('is-busy'); fix = null; }
+    pick.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); close(); } });
+    function close() { if (pick.contains(document.activeElement) || document.activeElement === document.body) sw.focus({ preventScroll: true }); pick.hidden = true; row.hidden = false; kinds.hidden = true; noteForm.hidden = true; noteText.value = ''; busy = false; sw.classList.remove('is-busy'); fix = null; }
     noteForm.addEventListener('submit', function (e) {
       e.preventDefault();
       var text = String(noteText.value || '').replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX);

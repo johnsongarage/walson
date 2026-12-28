@@ -61,7 +61,9 @@
     // 12/20 렉 — 선 그림은 미리 구워 둔 것(icons/line/dog — _dev/walk-lines-bake.js)을 받기만, 없으면 예전처럼 휴대폰에서 만듦
     var LINE_V = 1;
     function bakedOf(b, name, h, src, cb) { var im = new Image(); im.onload = function () { cb(im); }; im.onerror = function () { lineOf(src, h, cb); }; im.src = 'icons/line/dog/' + b + '/' + name + '.webp?v=' + LINE_V; }
-    FRONT_DOGS.forEach(function (b) { PD[b] = PD[b] || { h: 52, f: [] }; bakedOf(b, 'front', 52 * 1.25, srcOf(b), function (c) { PD[b].front = c; }); });   // 정면(앉은 그림)
+    // 12/28 산책 비평 12번 — 들어서자마자 그림 170여 장을 한꺼번에 받던 것을 나눠 받음: 처음엔 첫 이웃에 쓸 것만, 나머지는 이웃이 한 팀 지나갈 때마다 조금씩
+    function warmFront(b) { PD[b] = PD[b] || { h: 52, f: [] }; if (PD[b].fw) return; PD[b].fw = 1; bakedOf(b, 'front', 52 * 1.25, srcOf(b), function (c) { PD[b].front = c; }); }   // 정면(앉은 그림)
+    var FORCE_FRONT = /[?&]pass=(front|stay)/.test(location.search);
     function warmDog(d) {   // 견종 그림은 필요할 때 받음(23종 × 10장을 처음에 다 받지 않게)
       if (PD[d[0]] && PD[d[0]].warm) return; PD[d[0]] = PD[d[0]] || { h: 52, f: [] }; PD[d[0]].warm = 1;
       PD[d[0]].h = d[1];
@@ -72,7 +74,7 @@
       for (var j = 0; j < 6; j++) (function (j) { bakedOf(d[0], 'w' + j, d[1], 'icons/soft/' + d[0] + '/walk6/' + j + '.webp', function (c) { PD[d[0]].f[j] = c; }); })(j);
     }
     function dogReady(b) { var d = PD[b]; return d && d.f.filter(Boolean).length === 6 && d.stand && d.sniff && d.growl && d.poop; }
-    PASS_DOGS.slice().sort(function () { return Math.random() - .5; }).slice(0, 6).forEach(warmDog);   // 처음엔 여섯 종만
+    PASS_DOGS.slice().sort(function () { return Math.random() - .5; }).slice(0, 2).forEach(warmDog);   // 처음엔 두 종만(12/28, 예전 여섯) — pickDogs가 둘씩 더 받음
     var passers = [], passNext = 0, PASS = [
       { k: 1, long: 1.5, tall: .8, ear: 'drop', tail: 'up', pants: 1 },     // 닥스 같은 긴 개
       { k: 1.2, long: 1, tall: 1, ear: 'prick', tail: 'curl', pants: 0 },   // 보통 개
@@ -80,15 +82,18 @@
     ];
     // 12/19 가르시아가 준 청바지 걷기 영상 → 선 다리 25컷(_dev/owner-legs-cut.py) — 걸은 거리로 컷을 골라 디딘 발이 미끄러지지 않음 · 못 받으면 아래 코드 다리
     var OWNS = {}, OWN_NAMES = ['jeans', 'skirt'];   // 차림 — 청바지(12/19 첫 영상) · 치마(같은 날 둘째 영상), 팀마다 하나
-    OWN_NAMES.forEach(function (n) {
-      var O = OWNS[n] = { f: [], m: null };
+    function warmOwn(n) {
+      if (OWNS[n]) return;
+      var O = OWNS[n] = { f: [], m: null, k: 0 };
       fetch('icons/line/owner/' + n + '/meta.json').then(function (r) { return r.json(); }).then(function (m) {
-        O.m = m; for (var j = 0; j < m.n; j++) (function (j) { var im = new Image(); im.onload = function () { O.f[j] = im; }; im.src = 'icons/line/owner/' + n + '/' + j + '.webp'; })(j);
+        O.m = m; for (var j = 0; j < m.n; j++) (function (j) { var im = new Image(); im.onload = function () { O.f[j] = im; O.k++; }; im.src = 'icons/line/owner/' + n + '/' + j + '.webp'; })(j);
       }).catch(function () {});
-    });
+    }
+    function ownReady(n) { var O = OWNS[n]; return !!(O && O.m && O.k >= O.m.n); }
+    warmOwn('jeans');
     var OWN_H = 172;   // 땅에서 그림 위 끝까지(허벅지 중간쯤 — 위는 옅어짐)
     function legs(x, gy, ph, al, dist, stand, ow) {
-      var OWN = OWNS[ow] && OWNS[ow].m ? OWNS[ow] : OWNS.jeans, m = OWN.m;
+      var OWN = ownReady(ow) ? OWNS[ow] : OWNS.jeans, m = OWN.m;
       if (m && dist != null) {
         var k = OWN_H * (m.hk || 1) / m.ground, im = OWN.f[stand ? m.stand || 0 : Math.floor(dist / (m.step * k)) % m.n];   // 멈추면 두 발 모은 컷
         if (im) { cx.save(); cx.globalAlpha = Math.min(1, al / .55 * .95); cx.drawImage(im, x - m.hip * k, gy - m.ground * k, m.w * k, m.h * k); cx.restore(); return; }
@@ -207,7 +212,8 @@
     }
     // 12/19 가르시아가 준 앞모습 다리 그림(_dev/owner-front-cut.py) — 정면 컷 견주 · 못 받으면 아래 코드 다리
     var FRONT = { im: {}, m: null };   // 차림 셋 — 청바지·패딩·치마(팀마다 하나)
-    fetch('icons/line/owner/front.json').then(function (r) { return r.json(); }).then(function (m) { FRONT.m = m; Object.keys(m).forEach(function (n) { var im = new Image(); im.onload = function () { FRONT.im[n] = im; }; im.src = 'icons/line/owner/front_' + n + '.png'; }); }).catch(function () {});
+    function warmFrontLegs() { if (FRONT.w) return; FRONT.w = 1; fetch('icons/line/owner/front.json').then(function (r) { return r.json(); }).then(function (m) { FRONT.m = m; Object.keys(m).forEach(function (n) { var im = new Image(); im.onload = function () { FRONT.im[n] = im; }; im.src = 'icons/line/owner/front_' + n + '.png'; }); }).catch(function () {}); }
+    if (FORCE_FRONT) { warmFrontLegs(); FRONT_DOGS.forEach(warmFront); }
     function frontLegs(al, fo) {   // 정면 다리 두 개(바지 윤곽) + 신발 앞코 — 땅(0) 기준
       var fk = FRONT.m && (FRONT.im[fo] ? fo : Object.keys(FRONT.im)[0]);
       if (fk) { var m = FRONT.m[fk], k = 176 / m.ground; cx.save(); cx.globalAlpha = Math.min(1, al); cx.drawImage(FRONT.im[fk], -m.cx * k, -m.ground * k, m.w * k, m.h * k); cx.restore(); return; }
@@ -278,9 +284,10 @@
     }
     // 12/19 가르시아가 준 개모차 선 그림(_dev/pram-cut.py) — 몸통 · 바구니 앞벽(강아지 몸을 가림) · 바퀴 둘(굴림) · 못 받으면 아래 코드 개모차
     var PR = { m: null, im: {} };
-    fetch('icons/line/pram/meta.json').then(function (r) { return r.json(); }).then(function (m) {
+    function warmPram() { if (PR.w) return; PR.w = 1; fetch('icons/line/pram/meta.json').then(function (r) { return r.json(); }).then(function (m) {
       PR.m = m; ['body', 'front', 'wheel_s', 'wheel_b'].forEach(function (n) { var im = new Image(); im.onload = function () { PR.im[n] = im; }; im.src = 'icons/line/pram/' + n + '.png'; });
-    }).catch(function () {});
+    }).catch(function () {}); }
+    if (/[?&]pass=/.test(location.search)) warmPram();
     var PRAM_H = 200;   // 땅에서 손잡이 끝까지
     function pramArt(el, al, o) {
       var m = PR.m, I = PR.im; if (!m || !I.body || !I.front || !I.wheel_s || !I.wheel_b) return false;
@@ -350,7 +357,11 @@
     var PASS_KINDS = ['do', 'rl', 'group', 'do', 'pram', 'lr', 'do', 'cross']   /* 12/23 가르시아 "끝까지 걷게 해 확실하게 · 크기도 조금 더 키워서" — 제자리에서 나타났다 사라지는 'stay'는 뺌(주소 ?pass=stay로만). 'do' = 걸어 들어와 멈춰 킁킁·응가·으르렁 한 번 하고 다시 걸어 나감(같은 날 "제자리 똥싸고 킁킁대는 애들도 있어야") */   /* 12/19 가르시아 "화면 앞으로 다가와서 줌되니까 어색 · 뒷배경에서 작게" — 정면(front)·다가옴(down) 뺌, 주소 ?pass=로만 */, passForce = (location.search.match(/[?&]pass=(rl|lr|down|front|pram|group|cross|stay|do)/) || [])[1], passI = 0;
     var LANES = [{ dy: 0, sc: .76, al: .48 }, { dy: -50, sc: .56, al: .35 }], PASS_L = 180, PASS_R = 100;   // 12/23 조금 더 크게(.6·.44에서) · PASS_L/R = 한 팀이 앞(개·개모차)·뒤(견주)로 차지하는 폭
     //   // 0 앞 길 · 1 뒤 길 — 뒷배경(12/19 "뒷배경에서 작게" → 같은 날 "너무 뒤로 배치한 감" — 조금 앞·크게)
-    function pickFront() { return FRONT_DOGS[Math.floor(Math.random() * FRONT_DOGS.length)]; }
+    function pickFront() {   // 받은 얼굴에서 고르고, 안 받은 얼굴 둘을 미리 받아 둠
+      var ok = FRONT_DOGS.filter(function (b) { return PD[b] && PD[b].front; }), l = ok.length ? ok : FRONT_DOGS;
+      moreFront(2); return l[Math.floor(Math.random() * l.length)];
+    }
+    function moreFront(n) { FRONT_DOGS.filter(function (b) { return !(PD[b] && PD[b].fw); }).sort(function () { return Math.random() - .5; }).slice(0, n).forEach(warmFront); }
     function pickDogs(n) {   // 다 받은 견종에서 고르고, 안 받은 견종 둘을 미리 받아 둠
       var all = PASS_DOGS.map(function (d) { return d[0]; }), ok = all.filter(dogReady).sort(function () { return Math.random() - .5; });
       PASS_DOGS.filter(function (d) { return !(PD[d[0]] && PD[d[0]].warm); }).sort(function () { return Math.random() - .5; }).slice(0, 2).forEach(warmDog);
@@ -358,6 +369,7 @@
       return ok.slice(0, n);
     }
     function spawn(kind, now) {
+      if (!spawn.n) { spawn.n = 1; warmPram(); moreFront(3); } else warmOwn('skirt');   // 첫 팀이 지나갈 때 개모차, 둘째 팀 때 치마 차림
       var ds = pickDogs(4), r = Math.random, n0 = passers.length;
       if (kind === 'group') {   // 같은 쪽으로 두세 팀이 차례로 — 가끔 개모차가 섞임, 앞·뒤 길 섞임
         var dir = r() < .5 ? 'rl' : 'lr', n = 2 + (r() < .5 ? 1 : 0);
@@ -383,7 +395,8 @@
       var HK = hushT ? Math.max(0, 1 - (now - hushT) / 350) : 1;   // 응가·소변 핀 — 이웃이 바로 스르륵 사라짐
       if (hushT && HK <= 0) { passers = []; return; }
       if (passers.length) passNext = Math.max(passNext, now + 4000);   // 다 나간 뒤 숨 돌릴 틈
-      if (now > passNext && !passers.length && !PE && !hushT && !poleWait) {   // 전봇대가 있는 동안엔 새 이웃 안 옴
+      if (now > passNext && !spawn.n && now - t0 < 12000 && !(ownReady('jeans') && PASS_DOGS.some(function (d) { return dogReady(d[0]); }))) passNext = now + 500;   // 느린 인터넷 — 첫 팀은 그림이 다 온 뒤에
+      if (now > passNext && !passers.length && !PE && !hushT && !poleWait && !(flopT && now - flopT > 4000)) {   // 전봇대가 있는 동안엔 새 이웃 안 옴
         spawn(passForce || PASS_KINDS[passI++ % PASS_KINDS.length], now);   // 시안은 차례대로 — 다 보게
         passNext = now + (passForce ? 9000 : 15000 + Math.random() * 6000);   // 15~21초(12/19 가르시아 "조금 더 자주" — 예전 26~34초)
       }
@@ -716,7 +729,7 @@
       var im = TRAIL.flop, h = 46, w = h * im.width / im.height, bx = W / 2, by = bot - 8;
       var k = Math.min(1, t / 380), e = 1 - Math.pow(1 - k, 3);   // 위에서 철퍼덕 내려앉음
       var sq = t < 380 ? 1 : t < 560 ? 1 - .14 * Math.sin((t - 380) / 180 * Math.PI) : 1;   // 닿을 때 납작
-      var wig = t > 700 ? Math.sin(t / 160) * .025 : 0;   // 엉덩이 들썩(안 간다)
+      var wig = t > 700 && t < 6000 ? Math.sin(t / 160) * .025 : 0;   // 엉덩이 들썩(안 간다)
       cx.save(); cx.globalAlpha = Math.min(1, t / 200); cx.translate(bx, by - (1 - e) * 40); cx.rotate(wig); cx.scale(1 + (1 - sq) * .6, sq);
       cx.drawImage(im, -w / 2, -h, w, h); cx.restore();
       if (t > 380 && t < 900) { var d = (t - 380) / 520; cx.save(); cx.strokeStyle = INK; cx.lineWidth = 1.5; cx.globalAlpha = (1 - d) * .6; [-1, 1].forEach(function (q) { cx.beginPath(); cx.arc(bx + q * (w * .45 + d * 14), by - 4 - d * 6, 3 + d * 3, 0, 7); cx.stroke(); }); cx.restore(); }   // 양옆 먼지
@@ -822,7 +835,7 @@
     }
     function loop(now) {
       raf = 0; if (!mode) return;
-      if (mode === 'walk' && now - lastDraw < 30) { raf = requestAnimationFrame(loop); return; }   // 12/20 렉 — 산책 중 선 세계는 초당 30번만 그림
+      if (mode === 'walk' && !restMs(now) && now - lastDraw < 30) { raf = requestAnimationFrame(loop); return; }   // 12/20 렉 — 산책 중 선 세계는 초당 30번만 그림
       lastDraw = now;
       // 12/21 가르시아 "다른 거 하다 오면 발바닥이 가운데 아니라 왼쪽으로 밀려나 있어" — 휴대폰이 숨은 화면의 그림판을 비웠다 되살리면(contextlost/restored)
       // 배율(setTransform)이 1로 풀려 그림이 1/1.5 크기로 왼쪽 위에 몰렸음 → 매 틀 배율을 다시 걸고, 크기가 바뀌었으면 다시 잼
@@ -836,14 +849,19 @@
         if (window.console) console.error(e);
         PE = null; hushT = 0; poleWait = 0; passers = []; size();
       }
-      raf = requestAnimationFrame(loop);
+      var ms = restMs(now);
+      if (ms) { raf = 1; restT = setTimeout(function () { restT = 0; raf = requestAnimationFrame(loop); }, ms); } else raf = requestAnimationFrame(loop);
     }
+    // 12/28 산책 비평 10번 — 움직일 게 없을 땐 그리기도 쉼(배터리): 일시정지로 드러누운 지 6초 뒤(이웃·전봇대가 없을 때)와 동작 줄이기에선 1초에 한 번만
+    var restT = 0;
+    function restMs(now) { return mode === 'walk' && !PE && !passers.length && (reduce || (flopT && now - flopT > 6200)) ? 1000 : 0; }
+    function wake() { if (!restT) return; clearTimeout(restT); restT = 0; raf = requestAnimationFrame(loop); }
     walkEl.addEventListener('click', function () { if (mode === 'sniff' && !opt.fired) { opt.fired = 1; opt.done && opt.done(); } });   // 누르면 건너뜀
-    addEventListener('resize', function () { if (mode) size(); });
-    cv.addEventListener('contextrestored', function () { if (mode) size(); });
-    document.addEventListener('visibilitychange', function () { if (!document.hidden && mode) size(); });
-    var api = { go: function (m, o) { mode = m; opt = o || {}; t0 = performance.now(); size(); if (!raf) raf = requestAnimationFrame(loop); if (m === 'sniff' && reduce) { opt.fired = 1; setTimeout(opt.done, 300); } },
-      stop: function () { mode = ''; }, flop: function (on) { flopT = on ? performance.now() : 0; }, pole: function (k) { if (mode !== 'walk' || reduce) return false; return poleStart(k || 'pass'); } };
+    addEventListener('resize', function () { if (mode) { size(); wake(); } });
+    cv.addEventListener('contextrestored', function () { if (mode) { size(); wake(); } });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && mode) { size(); wake(); } });
+    var api = { go: function (m, o) { mode = m; opt = o || {}; t0 = performance.now(); size(); wake(); if (!raf) raf = requestAnimationFrame(loop); if (m === 'sniff' && reduce) { opt.fired = 1; setTimeout(opt.done, 300); } },
+      stop: function () { mode = ''; }, flop: function (on) { flopT = on ? performance.now() - (reduce ? 1000 : 0) : 0; wake(); }, pole: function (k) { if (mode !== 'walk' || reduce) return false; wake(); return poleStart(k || 'pass'); } };
     return api;
   })();
   function lineDog(r, src, fadeBottom) {   // 우리 개 그림 → 그 그림의 테두리·진한 선만 갈색으로(선 세계의 우리 개)

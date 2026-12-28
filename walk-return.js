@@ -44,7 +44,7 @@
     var awayMin = Math.round((Math.min(now, Number(o.awayAt) || start) - start) / 60000);
     var long = now - start > LONG_MS;
     var back = el('div', 'wr-back'), card = el('div', 'wr-card');
-    back.setAttribute('role', 'dialog'); back.setAttribute('aria-label', '산책 중이었나요?');
+    back.setAttribute('role', 'dialog'); back.setAttribute('aria-modal', 'true'); back.setAttribute('aria-label', o.title || (long ? '얼마나 걸었어요?' : '산책 중이었나요?'));
     var d = new Date(start);
     card.appendChild(el('h2', null, o.title || (long ? '얼마나 걸었어요?' : '산책 중이었나요?')));
     card.appendChild(el('p', 'wr-lead', d.getHours() + '시 ' + pad2(d.getMinutes()) + '분 출발 · ' + hm(total) + ' 지났어요'));
@@ -110,7 +110,7 @@
     foot.appendChild(drop); card.appendChild(foot);
     back.appendChild(card);
     document.body.appendChild(back);
-    open = back;
+    open = back; card.tabIndex = -1; card.style.outline = 'none'; card.focus({ preventScroll: true });
   }
   function close() { if (open) { open.remove(); open = null; } }
   function isOpen() { return !!open; }

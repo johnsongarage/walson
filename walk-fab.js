@@ -76,7 +76,7 @@
     fab.classList.toggle('is-on', !!a);
     if (a) {
       fab.appendChild(el('b', '', a.label));
-      fab.appendChild(el('small', '', Math.max(0, Math.floor((Date.now() - a.startedAt) / 60000)) + '분째'));
+      fab.appendChild(el('small', '', (function (m) { var h = Math.floor(m / 60); return h ? h + '시간' + (m % 60 ? ' ' + m % 60 + '분' : '') + '째' : m + '분째'; })(Math.max(0, Math.floor((Date.now() - a.startedAt) / 60000)))));
       fab.setAttribute('aria-label', a.label + ' — 산책 화면으로');
     } else {
       fab.insertAdjacentHTML('beforeend', '<svg width="24" height="24" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="' + PAW + '"/></svg>');
