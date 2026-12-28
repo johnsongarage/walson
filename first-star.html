@@ -755,7 +755,8 @@
     // 별자리 이야기는 ⑥이, 모델하우스 → 입주식 → 산책 나가기·홈 화면 권하기는 아지트 소개(azit.html?tour=1)가 이어서 한다
     // 12/04 가르시아 "골방으로 와서 뭐지 싶어 — 솔직히 얘기해 버려 · 방을 꾸미면 어떻게 바뀔지 보러 가기를 선택지로 · 건너뛰기도 옆에"
     // 12/04 밤 개선안 — 빈 방을 1~2초 보여 준 뒤 버튼(자기 공간을 알아볼 틈). 첫째 선택에 호기심
-    var row = document.createElement('div'); row.className = 'az-row az-in col'; row.style.setProperty('--d', '3.4s');
+    var row = document.createElement('div'); row.className = 'az-row az-in col'; row.style.setProperty('--d', DAY ? '1.1s' : '3.4s');   // 12/28 첫 만남 비평 — 방이 다 지어진 뒤에 뜨는 글이라 1초면 넉넉(3.4초 동안 안 보이는 단추가 눌리기도 했음)
+    { row.style.pointerEvents = 'none'; row.addEventListener('animationstart', function (e) { if (e.target === row) row.style.pointerEvents = ''; }); }   // 보이기 시작해야 눌림
     var enter = document.createElement('button'); enter.type = 'button'; enter.className = 'az-walk'; enter.textContent = '다른 집은 어떻게 꾸몄을까?';
     var skip = document.createElement('button'); skip.type = 'button'; skip.className = 'az-skip'; skip.textContent = '일단 우리 집부터 들어가 볼래요';
     var note = document.createElement('p'); note.className = 'az-note'; note.setAttribute('role', 'status');
@@ -763,10 +764,12 @@
     function leave(url) {
       if (document.querySelector('.fs-fade')) return;
       var f = document.createElement('div'); f.className = 'fs-fade';
-      f.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#06071a;opacity:0;transition:opacity .9s ease;pointer-events:auto';
+      f.style.cssText = 'position:fixed;inset:0;z-index:99999;background:' + (DAY ? '#fbf3e3' : '#06071a') + ';opacity:0;transition:opacity ' + (DAY ? '.45s' : '.9s') + ' ease;pointer-events:auto;display:flex;align-items:center;justify-content:center;padding:0 24px;text-align:center;font:700 18px/1.5 Pretendard,system-ui,sans-serif;color:#4a3828;word-break:keep-all';
+      // 12/28 첫 만남 비평 — 밝은 낮 화면 사이에 까만 화면이 2초쯤 나와 꺼진 것 같았다: 크림색 + 어디로 가는지 한 줄(azit.html tr-pre가 같은 색·같은 글로 이어받음). 밤하늘(?night=1)은 예전 검정
+      var ft = DAY ? nm + '네 집으로 가는 중' : ''; f.textContent = ft; try { sessionStorage.setItem('walson_tr_say', ft); } catch (e) { /* 글 없이 */ }
       document.body.appendChild(f);
       requestAnimationFrame(function () { requestAnimationFrame(function () { f.style.opacity = '1'; }); });
-      setTimeout(function () { location.href = url + '&fade=1'; }, REDUCE ? 0 : 950);
+      setTimeout(function () { location.href = url + '&fade=1'; }, REDUCE ? 0 : DAY ? 500 : 950);
     }
     enter.addEventListener('click', function (e) { e.stopPropagation(); if (!saveDog(note)) return; track('room'); leave(REPLAY ? 'azit.html?tour=1&again=1' : 'azit.html?tour=1'); });
     skip.addEventListener('click', function (e) { e.stopPropagation(); if (!saveDog(note)) return; track('room_skip'); leave(REPLAY ? 'azit.html?tour=1&again=1&skip=1' : 'azit.html?tour=1&skip=1'); });   // 모델하우스만 건너뛰고 입주식은
@@ -841,6 +844,7 @@
         var im = el && el.querySelector('img'), b = im && im.getBoundingClientRect(), o = stage.getBoundingClientRect();
         from = b && b.height > 20 ? { x: b.left - o.left + b.width / 2, y: b.bottom - o.top, h: b.height } : { x: L.feet.x, y: L.feet.y, h: L.dogH };
       }
+      if (az.hurry && az.at) t0 -= (now - az.at) * 3; az.at = now;   // 12/28 톡 — 남은 장면을 빨리(아래 next)
       var t = now - t0, c = io(clamp(t, HB.cam));
       // 강아지 키는 비율로(물러나는 빠르기가 고르게), 발 자리는 그 크기에 맞춰 — 한 점을 잡고 물러나는 모양
       var h = from.h * Math.pow(L.dogH / from.h, c), m = from.h - L.dogH > 1 ? (from.h - h) / (from.h - L.dogH) : c;
@@ -1126,8 +1130,9 @@
     if (!seq) { if (started && DAY && FirstDay.sky) { FirstDay.drop(); show(startAt); } return; }   // 하늘에 머무는 동안 톡 — 바로 내려오며 문구
     if (F.looking) { if (dragMoved) { dragMoved = false; return; } if (F.lookEnd) F.lookEnd(); return; }   // 끌기 끝의 클릭은 넘기지 않고, 톡이면 둘러보기를 마침
     var sc = SCENES[st.cur];
+    if (sc && sc.azit && az && HOME_B) { az.hurry = true; return; }   // 12/28 방이 지어지는 동안 톡 — 네 배로 빨리 지어짐(startHome)
     if (sc && (sc.input || sc.through)) return;   // 이름·견종은 답해야 넘어가고, 별똥별은 박히면 저절로(건너뛰기는 위 오른쪽)
-    if (st.cur >= SCENES.length - 1) return;   // 끝 장면은 버튼으로만
+    if (st.cur >= SCENES.length - 1) { return; }   // 끝 장면은 버튼으로만
     show(st.cur + 1);
   }
   stage.addEventListener('click', next);
