@@ -130,7 +130,7 @@
       ids.forEach(function (id) { AZ.giveItem(id); st.box.forEach(function (b) { if (b.p === id) track('box' + (b.k + 1), id); }); });   // 여기서 받음 — 그전엔 다시 고를 수 있음(12/26)
       st.pk = []; save(); if (all) asking = true;
       H.redraw();
-      H.add(ids, function () { H.say(all ? '우리 집이다!' : '우리 집에 어울려!'); if (all) turn('end', 600, function () { H.boxEnd(); H.redraw(); }); });
+      H.add(ids, function () { H.say(all ? '우리 집이다!' : '우리 집에 어울려!'); if (all) turn('end', 2600, function () { H.boxEnd(); H.redraw(); }); });
     }
     function repick() {   // 바로 앞에 고른 것 하나 무르기 — 잘못 눌러도 되돌릴 수 있게(12/26 비평)
       clearTimeout(pickT);

@@ -1173,7 +1173,7 @@
 <script src="store.js?v=7"></script>
 <link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=50"></script>
 <script src="site-config.js?v=25"></script>
-<script src="inapp.js?v=8"></script>
+<script src="inapp.js?v=9"></script>
 <script src="install.js?v=17"></script>
 <script src="track.js?v=20"></script>
 <script src="cloud-backup.js?v=32" defer></script>
@@ -1483,7 +1483,7 @@
 <script src="azit-room.js?v=139"></script>
 <script src="walk-gift.js?v=25"></script>
 <script src="notice-queue.js?v=3"></script>
-<script src="azit-movein.js?v=15"></script>
+<script src="azit-movein.js?v=16"></script>
 <script src="azit-rooms.js?v=4"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
@@ -13884,6 +13884,7 @@
       '.tr-slot{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border:2px solid #ffe9a8;border-radius:50%;box-shadow:0 0 8px #ffe9a8;animation:trPulse 1.1s infinite;pointer-events:none}' +
       '@keyframes trPulse{0%,100%{transform:scale(.7);opacity:.5}50%{transform:scale(1.2);opacity:1}}' +
       '.tr-endbg{position:fixed;inset:0;z-index:4050;background:rgba(44,32,24,.45);display:flex;align-items:center;justify-content:center;padding:0 12px;animation:trEndIn .35s ease-out}' +   // 12/04 밤 가르시아 "아지트 인터페이스 다 가려 주고" — 아래 판(강아지·소품)이 카드를 가리지 않게
+      '.tr-endbg.low{align-items:flex-end;padding-bottom:calc(16px + env(safe-area-inset-bottom));background:rgba(44,32,24,.3)}' +
       '@keyframes trEndIn{from{opacity:0}to{opacity:1}}' +
       // 12/05 가르시아 "인트로 끝나고 제공되는 카드 색상, 실제 산책하고 나오는 색상으로" — 산책 선물 창 밤 톤(walk-gift.js .night)과 같게: 남색 반투명·흐림 · 연노랑 단추
       '.tr-end{position:relative;width:100%;background:var(--panel);color:var(--ink);border:1px solid var(--panel-border,var(--line));border-radius:16px;padding:18px 14px 14px;text-align:center;box-shadow:0 8px 24px rgba(var(--shadow-rgb,44,32,24),.22);max-width:420px;margin:0 auto;font-family:Pretendard,system-ui,sans-serif}' +   // 12/25 가르시아 "크림색으로 바꿔" — 첫 방 카드(이사 상자·첫 산책)가 큰 남색 판이던 것. 색은 테마 변수로
@@ -14236,7 +14237,16 @@
         ph.addEventListener('click', function () { track('end', 'photo'); setS('done'); bg.remove(); skFirst = { walk: goNow, later: goLater, plain: function () { endCard(true); } }; skOpen(); });
       }
       // 12/25 가르시아 "처음 온 사람한테 너무 많은 걸 시키고 있다" → 첫날은 상자 → '산책 가자' 하나로 끝 — 사진은 방 왼쪽 아래 버튼([사진으로 완성하기])으로만, 홈 화면 두기·크리스마스 방은 첫 산책 뒤(giftKinds 아래 차례)
-      var bg = el2('div', 'tr-endbg'); bg.appendChild(c); document.body.appendChild(bg);
+      var bg = el2('div', 'tr-endbg' + (now ? ' low' : '')); bg.appendChild(c); document.body.appendChild(bg);   // 12/28 비평 — 끝 카드는 아래에: 방금 놓은 소품이 보이게
+      // 화면 읽어 주기·자판 — 창이라고 알리고, 초점이 가려진 뒤 단추로 가지 않게
+      c.setAttribute('role', 'dialog'); c.setAttribute('aria-modal', 'true'); c.firstChild.id = 'tr-end-t'; c.setAttribute('aria-labelledby', 'tr-end-t'); c.tabIndex = -1; c.style.outline = 'none';
+      try { c.focus({ preventScroll: true }); } catch (e) { /* 그대로 */ }
+      bg.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && later) { later.click(); return; }
+        if (e.key !== 'Tab') return;
+        var B = c.querySelectorAll('button'), f = B[0], l = B[B.length - 1], a = document.activeElement;
+        if (e.shiftKey ? a === f || a === c : a === l) { e.preventDefault(); (e.shiftKey ? l : f).focus(); }
+      });
       if (now) now.addEventListener('click', goNow);
       if (later) later.addEventListener('click', function () { bg.remove(); goLater(); });
     }

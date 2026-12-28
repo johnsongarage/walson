@@ -37,7 +37,7 @@
     '.stage.day .say .kick { margin-bottom: 8px; font-weight: 900; letter-spacing: .22em; text-indent: .22em; color: var(--ink); opacity: .75; }',
     '.stage.day .say .main { font-size: 28px; font-weight: 900; line-height: 1.28; letter-spacing: -.02em; }',
     '.stage.day .say .tail { text-wrap: balance; margin-top: 10px; font-size: 15px; font-weight: 500; }',
-    '.stage.day .say .nm { text-shadow: none; font-weight: 900; }',
+    '.stage.day .say .nm { text-shadow: none; font-weight: 900; } .stage.day .say .tail .nm { color: inherit; }',   // 12/28 비평 — 노을에서 작은 글씨 이름이 묻힘
     '.stage.day .say .form { margin-top: 18px; }',
     '.stage.day .name-in { box-sizing: border-box; min-height: 54px; padding: 8px 14px; font-weight: 700; color: #2c2018; text-shadow: none; background: #fffcf5; border: 2px solid #6b5847; border-radius: 14px; }',   // 12/28 비평 — 밑줄만 있어 어디를 누를지 몰랐다: 눈에 보이는 칸으로
     '.stage.day .name-in::placeholder { color: #7a6a5a; font-weight: 500; }',
