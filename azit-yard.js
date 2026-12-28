@@ -36,9 +36,17 @@
   // g — 방 점 단위로 맞춘 바탕 판 · o { x0, y0, x1, y1 보이는 방 점, cx 뒤 모서리 x, cy 바닥 뒤 모서리 y, fi, fj 방 넓이, cell, sky 'day|sunset|night|rain|snow', night }
   //   12/28 가르시아 "속도에 영향을 얼마나 미치는지도 체크해줘" — 끌기·확대는 바탕 판을 틀마다 새로 만들어서, 하늘·잔디를 매번 처음부터 그리면 초당 장수가 반으로 줄었다
   //   → 지금 배율에 딱 맞춘 한 장(보이는 곳 + 사방 25%)을 두고 픽셀 그대로 붙이기만. 확대·축소가 움직이는 동안은 앞 장을 거칠게 늘려 붙이고, 멈추면 한 번 새로(o.soft — 방이 미끄러지는 중, 끝나면 azit.html softStep이 다시 부름)
+  function modeOf(o) { var wet = o.sky === 'rain' || o.sky === 'snow'; return Y.mode !== 'auto' ? Y.mode : o.sky === 'sunset' ? 'dusk' : o.sky === 'night' || (wet && o.night) ? 'night' : wet ? 'cloudy' : 'day'; }
+  function keyOf(o, m) { return [m, Y.strong, Y.deco, Object.keys(IM).length, o.cx, o.cy, o.fi, o.fj].join('|'); }
+  Y.warm = function (o) {   // 12/28 — 다른 크기([방 전체]) 한 장을 한가할 때 미리. 만들었으면 true
+    var m = modeOf(o), key = keyOf(o, m), b = other;
+    if (!ground || ground.key !== key || ground.z === o.z) return false;
+    if (b && b.key === key && b.z === o.z && b.x0 <= o.x0 && b.y0 <= o.y0 && b.x1 >= o.x1 && b.y1 >= o.y1) return false;
+    other = plate(o, m, key, o.z, o.x0, o.y0, o.x1, o.y1); return true;
+  };
   Y.draw = function (g, o) {
-    var wet = o.sky === 'rain' || o.sky === 'snow', m = Y.mode !== 'auto' ? Y.mode : o.sky === 'sunset' ? 'dusk' : o.sky === 'night' || (wet && o.night) ? 'night' : wet ? 'cloudy' : 'day', t = g && g.getTransform(), z = o.z || t.a;   // o.z — 판 배율(getTransform 값은 끝자리가 조금 달라 미리 구운 장을 못 알아봤다)
-    var key = [m, Y.strong, Y.deco, Object.keys(IM).length, o.cx, o.cy, o.fi, o.fj].join('|'), a = ground, now = performance.now();
+    var m = modeOf(o), t = g && g.getTransform(), z = o.z || t.a;   // o.z — 판 배율(getTransform 값은 끝자리가 조금 달라 미리 구운 장을 못 알아봤다)
+    var key = keyOf(o, m), a = ground, now = performance.now();
     if (!o.live) { paint(g, o, m); if (Y.deco) deco(g, o, C[m]); return; }   // 방 사진·짤 — 그 배율로 또렷하게 바로(화면용 판은 그대로 둠)
     if (z !== lastZ) { if (lastZ && now - zAt < 200) zRun = now; zAt = now; lastZ = z; }   // 200ms 안에 배율이 또 바뀌면 움직이는 중
     var moving = o.soft || now - zRun < 160, has = function (b) { return !!b && b.key === key && b.x0 <= o.x0 && b.y0 <= o.y0 && b.x1 >= o.x1 && b.y1 >= o.y1; };
