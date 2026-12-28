@@ -272,7 +272,7 @@
 <script src="track.js?v=20"></script>
 <script src="walk-photos.js?v=2"></script>
 <script src="end-fx.js?v=5"></script>
-<script src="walk-return.js?v=3"></script>
+<script src="walk-return.js?v=4"></script>
 <script src="sample-data.js?v=11"></script>
 <script src="spots-data.js"></script>
 <script src="reward-rules.js?v=32"></script>
@@ -394,20 +394,12 @@
     </footer>
   </section>
 
-  <!-- 끝내기를 너무 늦게 누른 경우 -->
-  <section class="view" id="view-fix" hidden>
-    <h1>끝내기를 깜빡하셨나 봐요</h1>
-    <p class="lead" id="fix-lead"></p>
-    <div class="chips" id="fix-chips"></div>
-    <button type="button" class="btn-text" id="fix-keep"></button>
-  </section>
 </div>
 
 <script>
 (function () {
   // 진행 중 산책(activeWalk — { startedAt: 밀리초 }, 시간만 재는 산책이 진행 중일 때만 있다)·산책 기록·주민증은 store.js(WalsonStore)로 읽고 쓴다
   var TOO_LONG_MIN = 180;                  // 이보다 길면 "깜빡했나요?"를 묻는다(기획표 V1-24의 3시간 기준)
-  var FIX_CHOICES = [10, 20, 30, 45, 60, 90];
 
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
   function dateKey(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
@@ -435,7 +427,7 @@
     var n = document.getElementById('precise-note');
     if (n && /Android/i.test(navigator.userAgent || '')) n.insertBefore(document.createTextNode('허용 창이 뜨면 ‘정확한 위치’가 골라진 채로 허용해 주세요. '), n.firstChild);
   })();
-  var views = { start: document.getElementById('view-start'), ask: document.getElementById('view-ask'), walking: document.getElementById('view-walking'), fix: document.getElementById('view-fix') };
+  var views = { start: document.getElementById('view-start'), ask: document.getElementById('view-ask'), walking: document.getElementById('view-walking') };
   function show(name) { Object.keys(views).forEach(function (k) { views[k].hidden = (k !== name); }); }
   // 선 세계(12/19, walk-lines.js) — 산책 중 화면에서만 그림. ?lines=0이면 예전 화면
   // 12/20 산책 시작 연출 박자(시안 walk-start-sian.html): 이웃은 2초쯤 · 전봇대는 15초에 처음(그 뒤 7분마다) · 응가·소변 땐 이웃이 바로 사라지고 발자국 멈춤.
@@ -669,24 +661,16 @@
     if (lines && !pausedNow()) lines.flop(false);
     var min = elapsedMin();
     if (min <= TOO_LONG_MIN) { finish(min); return; }
-    // 3시간이 넘으면 끝내기를 잊은 것으로 보고 실제 시간을 고르게 한다
-    clearInterval(timer);
-    var h = Math.floor(min / 60), m = min % 60;
-    document.getElementById('fix-lead').textContent =
-      '출발한 지 ' + h + '시간 ' + m + '분이 지났어요. 실제로 걸은 시간을 골라 주세요.';
-    var chips = document.getElementById('fix-chips');
-    chips.innerHTML = '';
-    FIX_CHOICES.forEach(function (c) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = c + '분';
-      b.addEventListener('click', function () { finish(c); });
-      chips.appendChild(b);
+    // 3시간이 넘으면 끝내기를 잊은 것으로 보고 실제 시간을 고르게 한다 — 12/28 산책 비평 5번: 따로 있던 화면 대신
+    // 앱을 닫았다 온 때와 같은 판(walk-return.js) — 직접 적기 · 아직 걷는 중 · 기록 안 하기까지
+    if (returnAsking) return;
+    returnAsking = true;
+    WalsonWalkReturn.ask({
+      startedAt: active.startedAt, awayAt: active.startedAt, total: min, title: '끝내기를 깜빡하셨나 봐요', canKeep: true,
+      onKeep: function () { returnAsking = false; markSeen(true); tick(); },
+      onEnd: function (m) { returnAsking = false; finish(m); },
+      onDrop: function () { returnAsking = false; WalsonStore.clearActiveWalk(); location.replace('index.html'); }
     });
-    var keep = document.getElementById('fix-keep');
-    keep.textContent = '정말 ' + h + '시간 ' + m + '분 걸었어요';
-    keep.onclick = function () { finish(min); };
-    show('fix');
   }, { arm: function (on) { if (lines && !pausedNow()) lines.flop(on); } });   // 일시정지 중엔 이미 드러누워 있음   // 처음 누르면 강아지가 드러누움(walk-lines.js)
 
   // 가게 QR 찍기(메뉴) — 결과는 알림 띠로. 위치는 쓰지 않는다
