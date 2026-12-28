@@ -28,19 +28,19 @@
     '.e3 h2{margin:0 0 4px;font-size:19px;font-weight:900}' +
     '.e3-meta{font-size:14px;color:#7a6450;font-weight:700;margin-bottom:10px}' +
     '.e3-got{display:flex;flex-wrap:wrap;gap:5px;margin:-2px 0 10px}.e3-got span{padding:3px 9px;border-radius:99px;background:rgba(255,250,241,.85);border:1px solid #e8dcc6;font-size:13px;font-weight:800;color:#6a5440}' +
-    '.e3-row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:9px}' +
-    '.e3-row b{width:100%;font-size:14px;color:#8a735c;font-weight:800}' +
-    '.e3-chip{padding:8px 13px;border-radius:99px;border:1.5px solid #e1d3ba;background:#fffaf1;font:inherit;font-size:15px;font-weight:800;color:#4a3a2a;cursor:pointer}' +
+    '.e3-row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px}' +
+    '.e3-row b{width:100%;font-size:14px;color:#5f4a36;font-weight:800}' +
+    '.e3-chip{min-height:44px;padding:8px 14px;border-radius:99px;border:1.5px solid #e1d3ba;background:#fffaf1;font:inherit;font-size:15px;font-weight:800;color:#4a3a2a;cursor:pointer}' +
     '.e3-chip[aria-pressed=true]{background:#ffe39a;border-color:#d9ad4f;color:#2c2018}' +
     '.e3-save{width:100%;margin-top:8px;min-height:52px;border:0;border-radius:16px;background:#f2b52f;color:#2c2018;font:inherit;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 #c98f12}' +
     '.e3-save:active{transform:translateY(2px);box-shadow:0 1px 0 #c98f12}' +
-    '.e3-more{display:block;margin:10px auto 0;border:0;background:none;font:inherit;font-size:14px;font-weight:800;color:#8a735c;text-decoration:underline;text-underline-offset:3px;cursor:pointer}' +
+    '.e3-more{display:block;min-height:44px;margin:4px auto 0;padding:0 12px;border:0;background:none;font:inherit;font-size:14px;font-weight:800;color:#5f4a36;text-decoration:underline;text-underline-offset:3px;cursor:pointer}' +
     // 12/22 가르시아 "좁은 공간에서는 윗 그림이 거의 안 보여 → 입력칸 줄이기": 낮은 화면에서만 머리 한 줄 · 짧은 제목을 칩 왼쪽에 · 자세히 적기는 맨 위 오른쪽
-    '.e3-row .s{display:none}.e3 .e3-fold{display:block;margin:-3px 0 0;padding:7px 8px 7px 0;min-height:34px;border:0!important;background:none!important;box-shadow:none!important;font:inherit;font-size:14px;font-weight:800;color:#8a735c;text-decoration:underline;text-underline-offset:3px;cursor:pointer}' +
+    '.e3-row .s{display:none}.e3 .e3-links{display:flex;justify-content:space-between;gap:12px}.e3 .e3-links .e3-del{margin-left:auto}.e3 .e3-fold,.e3 .e3-del{margin:0;padding:0;min-height:44px;text-align:left;border:0!important;background:none!important;box-shadow:none!important;font:inherit;font-size:14px;font-weight:800;color:#5f4a36;text-decoration:underline;text-underline-offset:3px;cursor:pointer}' +
     '@media (max-height:740px){.e3-sheet{padding-top:48px}.e3-input{position:relative}.e3-head{display:flex;flex-wrap:wrap;align-items:center;gap:2px 5px;padding-right:66px;min-height:28px;margin-bottom:8px}' +
       '.e3 .e3-head h2{margin:0;font-size:17px}.e3-head .e3-meta{margin:0;font-size:13px}.e3-head .e3-got{display:none}' +
-      '.e3-row{align-items:center;gap:6px;margin-bottom:7px}.e3-row b{width:auto;min-width:30px}.e3-row .l{display:none}.e3-row .s{display:inline}.e3-chip{padding:8px 11px}' +
-      '.e3-input .e3-more{position:absolute;right:0;top:0;margin:0;padding:4px 0 10px 8px}' +
+      '.e3-row{align-items:center;gap:6px;margin-bottom:6px}.e3-row b{width:auto;min-width:30px}.e3-row .l{display:none}.e3-row .s{display:inline}.e3-chip{padding:8px 11px}' +
+      '.e3-input .e3-more{position:absolute;right:0;top:-8px;margin:0;padding:0 0 0 12px}' +
       '.e3:not(.wide) .e3-sheet{background:linear-gradient(rgba(246,239,226,0) 0,rgba(246,239,226,.82) 40px,rgba(246,239,226,.95) 64px,#f6efe2 96px)}.e3.night-on:not(.wide) .e3-sheet{background:linear-gradient(rgba(236,226,208,0) 0,rgba(236,226,208,.82) 40px,rgba(236,226,208,.95) 64px,#ece2d0 96px)}' +
       '.e3:not(.wide) .e3-head .e3-meta,.e3:not(.wide) .e3-input .e3-more,.e3:not(.wide) .e3-fold{color:#5f4a36}}' +
     '.e3-input{transition:opacity .35s}.e3-input.gone{opacity:0;pointer-events:none}' +
@@ -123,7 +123,11 @@
     '.e3 .e3-save{border-radius:16px!important;border:0!important;background:#f2b52f!important;color:#2c2018!important}' +
     '.e3 .e3-btns button{border-radius:15px!important;border:0!important;box-shadow:none!important}.e3 .e3-btns .sub{background:#ece2cf!important;color:#5a4632!important}.e3 .e3-btns .main{background:#f2b52f!important;color:#2c2018!important}' +
     '.e3.wide .e3-btns .sub{background:rgba(255,255,255,.12)!important;color:#eef0ff!important}.e3.wide .e3-btns .main{background:#f6d77a!important;color:#2c2018!important}' +
-    '.e3 .e3-more{background:none!important;border:0!important;box-shadow:none!important;min-height:0!important}' +
+    '.e3 .e3-more{background:none!important;border:0!important;box-shadow:none!important}' +
+    // 12/28 [이 산책 지우기] 묻는 판
+    '.e3-ask{position:absolute;inset:0;z-index:9;display:flex;align-items:flex-end;background:rgba(44,32,24,.4)}.e3-ask>div{flex:1;padding:22px 18px calc(18px + env(safe-area-inset-bottom));background:#f7efe2;color:#2c2018;border-radius:22px 22px 0 0}' +
+    '.e3-ask b{display:block;font-size:18px}.e3-ask p{margin:4px 0 16px;font-size:15px;line-height:1.5;color:#5f4a36}.e3-ask .r{display:flex;gap:8px}.e3 .e3-ask button{flex:1;min-height:52px;border-radius:16px!important;border:1.5px solid #dccbaf!important;background:#fffaf0!important;box-shadow:none!important;color:#2c2018!important;font:inherit;font-size:16px;font-weight:800;cursor:pointer}.e3 .e3-ask .go{background:#a5341f!important;border-color:#a5341f!important;color:#fff!important}' +
+    '.e3-input button:focus-visible,.e3-ask button:focus-visible{outline:2px solid #2c2018;outline-offset:2px}' +
     '@media (prefers-reduced-motion:reduce){.e3-art .dusk,.e3-art .night,.e3-pill,.e3-after,.e3-art{transition:none!important}}';
 
   var MOOD = [['short', '짧게'], ['ok', '적당히'], ['full', '실컷 킁킁']];
@@ -235,17 +239,36 @@
         rowHtml('mood', '오늘 산책 어땠어요?', '산책', MOOD, function (v) { return ans.mood === v; }) +
         rowHtml('poo', '응가', '응가', POO, function (v) { return ans.poo === v; }) +
         (outOpen || ans.out ? rowHtml('out', '걷지 않고 다녀왔다면', '걷지 않고', OUT, function (v) { return ans.out === v; })
-          : '<button type="button" class="e3-fold" aria-expanded="false">걷지 않았어요</button>');
+          : '') +
+        // 12/28 산책 비평 6번 — '걷지 않았어요'가 취소처럼 읽혀 이름을 내용대로, 잘못 켠 산책은 바로 지울 수 있게
+        '<div class="e3-links">' + (outOpen || ans.out ? '' : '<button type="button" class="e3-fold" aria-expanded="false">안거나 개모차로 다녀왔다면</button>') + '<button type="button" class="e3-del">이 산책 지우기</button></div>';
     }
     paintRows();
     $('.e3-rows', root).addEventListener('click', function (e) {
       if (e.target.closest('.e3-fold')) { outOpen = true; paintRows(); fit(); var fc = $('[data-k=out] .e3-chip', root); if (fc) fc.focus({ preventScroll: true }); return; }
+      if (e.target.closest('.e3-del')) { askDel(); return; }
       var b = e.target.closest('.e3-chip'); if (!b) return;
       var k = b.parentNode.getAttribute('data-k'), v = b.getAttribute('data-v');
       if (k === 'dogs') { var i = ans.dogs.indexOf(v); if (i >= 0) { if (ans.dogs.length > 1) ans.dogs.splice(i, 1); } else ans.dogs.push(v); }
       else ans[k] = ans[k] === v ? '' : v;
       paintRows();
+      var again = $('[data-k=' + k + '] [data-v="' + v + '"]', root); if (again) again.focus({ preventScroll: true });
+      save();   // 12/28 산책 비평 7번 — [기록 남기기]를 안 누르고 나가도 고른 답은 남게
     });
+    function askDel() {
+      var q = el('div', 'e3-ask', '<div role="alertdialog" aria-modal="true" aria-label="이 산책 지우기"><b>이 산책을 지울까요?</b><p>별과 적은 것이 같이 사라져요.</p><div class="r"><button type="button" class="no">그대로 두기</button><button type="button" class="go">지우기</button></div></div>');
+      function shut() { q.remove(); var d = $('.e3-del', root); if (d) d.focus({ preventScroll: true }); }
+      q.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (e.target.closest('.go')) {
+          if (window.WalsonWalkEdit && WalsonWalkEdit.remove && WalsonWalkEdit.remove(fresh())) { leave('index.html'); return; }
+          toast('지우지 못했어요. 다시 눌러 주세요.'); shut(); return;
+        }
+        if (e.target === q || e.target.closest('.no')) shut();
+      });
+      q.addEventListener('keydown', function (e) { if (e.key === 'Escape') shut(); });
+      root.appendChild(q); $('.no', q).focus({ preventScroll: true });
+    }
 
     // 답 저장 — 저장 값은 기록 판(walk-edit.js)과 같은 칸: feel·sniff(실컷 enough·5 · 적당히 enough·3 · 아쉬워요 short) · poop(0 안 함 · 1 함) · poopLeft(못 치움) · dogs
     function save() {
@@ -257,7 +280,7 @@
       else if (ans.mood) { t.feel = 'enough'; t.sniff = ans.mood === 'full' ? 5 : 3; }
       else { delete t.feel; delete t.sniff; }
       if (ans.poo === '0') { t.poop = 0; delete t.poopLeft; }
-      else if (ans.poo) { t.poop = Math.max(1, Number(t.poop) || 1); if (ans.poo === 'left') t.poopLeft = 1; else delete t.poopLeft; }
+      else if (ans.poo) { t.poop = Math.max(1, Number(t.poop) || Number(walk0.poop) || 1); if (ans.poo === 'left') t.poopLeft = 1; else delete t.poopLeft; }
       else { delete t.poop; delete t.poopLeft; }
       var did = (Array.isArray(t.did) ? t.did : []).filter(function (k) { return k !== 'carry' && k !== 'stroller'; });
       if (ans.out) did.unshift(ans.out);

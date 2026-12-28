@@ -338,15 +338,26 @@
     $('we-no').addEventListener('click', function () { $('we-confirm').innerHTML = ''; });
     $('we-yes').addEventListener('click', del);
   }
+  function wipe(raw, j) {   // 기록 하나 지우기 — 이 판과 산책 끝 화면(walk-end-3.js)이 같이 씀. 지운 기록을 돌려주고, 저장하지 못하면 null
+    var gone = raw.splice(j, 1)[0];
+    // 12/22 지운 산책 표시 — 같은 카카오 계정을 쓰는 다른 곳과 합칠 때 되살아나지 않게(열쇠는 backup.js ARRAY_MERGE petwalk_walks와 같은 글자)
+    try { var gl = JSON.parse(localStorage.getItem('walson_walk_gone') || '[]') || []; gl.push([gone.date, gone.origMin || gone.durationMin, gone.distanceKm || 0, gone.loggedAt || gone.endedAt || gone.startedAt || gone.photoKey || ''].join('|')); localStorage.setItem('walson_walk_gone', JSON.stringify(gl.slice(-300))); } catch (e) { /* 표시만 못 남김 */ }
+    if (!WalsonStore.saveWalks(raw)) return null;
+    if (window.WalkPhotos) WalkPhotos.keysOf(gone).forEach(function (k) { WalkPhotos.remove(k).catch(function () {}); });
+    return gone;
+  }
+  function removeWalk(w) {   // 12/28 산책 끝 화면의 [이 산책 지우기]
+    var raw = WalsonStore.walks(), k = keyOf(w), j = -1;
+    raw.forEach(function (x, i) { if (x && keyOf(x) === k) j = i; });
+    return j >= 0 && !!wipe(raw, j);
+  }
   function del() {
     if (!ed) return;
     var raw = WalsonStore.walks(), j = rawIndex(raw);
     if (j < 0) { toast('이 산책을 찾지 못했어요. 화면을 새로 열어 주세요.'); return; }
-    var gone = raw.splice(j, 1)[0], ks = window.WalkPhotos ? WalkPhotos.keysOf(gone).concat(ed.added) : [];
-    // 12/22 지운 산책 표시 — 같은 카카오 계정을 쓰는 다른 곳과 합칠 때 되살아나지 않게(열쇠는 backup.js ARRAY_MERGE petwalk_walks와 같은 글자)
-    try { var gl = JSON.parse(localStorage.getItem('walson_walk_gone') || '[]') || []; gl.push([gone.date, gone.origMin || gone.durationMin, gone.distanceKm || 0, gone.loggedAt || gone.endedAt || gone.startedAt || gone.photoKey || ''].join('|')); localStorage.setItem('walson_walk_gone', JSON.stringify(gl.slice(-300))); } catch (e) { /* 표시만 못 남김 */ }
-    if (!WalsonStore.saveWalks(raw)) { toast('지우지 못했어요. 저장 공간을 확인해 주세요.'); return; }
-    if (window.WalkPhotos) ks.forEach(function (k) { WalkPhotos.remove(k).catch(function () {}); });
+    var added = ed.added, gone = wipe(raw, j);
+    if (!gone) { toast('지우지 못했어요. 저장 공간을 확인해 주세요.'); return; }
+    if (window.WalkPhotos) added.forEach(function (k) { WalkPhotos.remove(k).catch(function () {}); });
     ed.added = []; draftDrop(); var cb = opts.onDone, date = gone.date; close(true);
     if (cb) cb('deleted', date, null);
   }
@@ -387,5 +398,5 @@
     if (!reduce) { box.classList.add('in'); requestAnimationFrame(function () { requestAnimationFrame(function () { box.classList.remove('in'); }); }); }
     setTimeout(function () { var x = $('we-x'); if (x) x.focus(); }, 50);
   }
-  window.WalsonWalkEdit = { open: open, isOpen: function () { return !!ed; } };
+  window.WalsonWalkEdit = { open: open, remove: removeWalk, isOpen: function () { return !!ed; } };
 })();
