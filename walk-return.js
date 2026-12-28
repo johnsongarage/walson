@@ -11,7 +11,7 @@
   'use strict';
   var AWAY_MS = 60 * 60 * 1000, LONG_MS = 3 * 60 * 60 * 1000;
   var AWAY_SHOW = 5;   // 이보다 짧으면(켜자마자 닫음) 닫은 때를 앞세우지 않음 — 앱을 끄고 걸은 사람
-  var CHOICES = [10, 20, 30, 45, 60, 90, 120];
+  var CHOICES = [10, 20, 30, 45, 60, 90, 120], LONG_CHOICES = [10, 20, 30, 45, 60];
   var CSS = '.wr-back{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px}' +
     '.wr-card{width:100%;max-width:420px;background:var(--panel,#fff);color:var(--ink,#222);border-radius:20px;padding:22px 20px 18px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-family:WalsonSans,system-ui,sans-serif;margin-bottom:env(safe-area-inset-bottom);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);box-sizing:border-box;overflow-y:auto}' +
     '.wr-card h2{margin:0 0 6px;font-size:20px;font-weight:900}' +
@@ -20,8 +20,8 @@
     '.wr-card .wr-main{border:0;background:var(--accent,#3a2a1c);color:#fff}' +
     '.wr-card .wr-chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 12px}' +
     '.wr-card .wr-chips button{flex:1 0 28%;padding:12px 4px;border-radius:12px;border:1.5px solid var(--line,rgba(0,0,0,.15));background:transparent;color:inherit;font:800 16px WalsonSans,system-ui,sans-serif;cursor:pointer}' +
+    '.wr-foot{display:flex;justify-content:center;gap:12px}.wr-card .wr-foot .wr-drop{margin:0}' +
     '.wr-card .wr-own{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:16px}.wr-card .wr-own input{flex:1;min-width:0;height:48px;box-sizing:border-box;padding:0 12px;border-radius:12px;border:1.5px solid var(--line,rgba(0,0,0,.15));background:transparent;color:inherit;font:700 16px WalsonSans,system-ui,sans-serif}.wr-card .wr-own button{height:48px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line,rgba(0,0,0,.15));background:transparent;color:inherit;font:800 15px WalsonSans,system-ui,sans-serif;cursor:pointer}' +
-    '.wr-card .wr-note{margin:0 0 4px;font-size:14px;line-height:1.5;color:var(--ink-soft,#666);word-break:keep-all}' +
     '.wr-card .wr-drop{display:block;margin:8px auto 0;border:0;background:none;color:var(--ink-soft,#666);font:600 14px WalsonSans,system-ui,sans-serif;text-decoration:underline;cursor:pointer;padding:6px 12px;min-height:44px}';
 
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
@@ -53,7 +53,7 @@
     var byAway = long && awayMin >= AWAY_SHOW && awayMin < total;
     function fillChips() {
       chips.innerHTML = '';
-      var list = CHOICES.filter(function (c) { return c < total; });
+      var list = (long ? LONG_CHOICES : CHOICES).filter(function (c) { return c < total; });
       // 앱을 닫은 때까지(그 뒤로 정말 안 걸었으면) — 5분은 넘을 때만, 고르는 칸과 겹치지 않으면
       if (!byAway && awayMin >= AWAY_SHOW && awayMin < total && list.indexOf(awayMin) < 0) list.push(awayMin);
       list.sort(function (a, b) { return a - b; }).forEach(function (c) {
@@ -78,26 +78,27 @@
         shut.addEventListener('click', function () { done(o.onEnd, awayMin); });
         card.appendChild(shut);
       }
+      // 12/28 가르시아 "이거 좀 더 줄여볼 수 있어?" — 고르는 칸 여섯(마지막은 직접 적기: 누르면 그 자리에 적는 칸)과 맨 아래 한 줄만.
+      //   안내 글과 '정말 ○시간 걸었어요'는 뺌(직접 적기에 지난 시간까지 적을 수 있음)
       fillChips(); card.appendChild(chips);
-      // 12/28 산책 비평 5번 — 고르는 칸에 맞는 게 없으면 직접 적기
-      var form = el('form', 'wr-own'), inp = el('input'), ok = el('button', null, '이만큼 걸었어요');
-      inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = 1; inp.max = total; inp.required = true; inp.placeholder = '직접 적기'; inp.setAttribute('aria-label', '걸은 시간(분)');
-      form.appendChild(inp); form.appendChild(el('span', null, '분')); form.appendChild(ok);
-      form.addEventListener('submit', function (e) { e.preventDefault(); var v = Math.round(Number(inp.value)); if (v >= 1 && v <= total) done(o.onEnd, v); });
-      card.appendChild(form);
-      card.appendChild(el('p', 'wr-note', '잘 모르겠으면 비슷한 걸 골라 주세요. 나중에 산책 기록에서 줄일 수 있어요.'));
-      var all = el('button', 'wr-drop', '정말 ' + hm(total) + ' 걸었어요'); all.type = 'button';
-      all.addEventListener('click', function () { done(o.onEnd, total); });
-      card.appendChild(all);
-      if (o.canKeep) {
-        var more = el('button', 'wr-btn', '아직 걷는 중이에요'); more.type = 'button';
-        more.addEventListener('click', function () { done(o.onKeep); });
-        card.appendChild(more);
-      }
+      var ownBtn = el('button', null, '직접 적기'); ownBtn.type = 'button'; chips.appendChild(ownBtn);
+      ownBtn.addEventListener('click', function () {
+        var form = el('form', 'wr-own'), inp = el('input'), ok = el('button', null, '끝내기');
+        inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = 1; inp.max = total; inp.required = true; inp.placeholder = '걸은 시간'; inp.setAttribute('aria-label', '걸은 시간(분), ' + total + '분까지');
+        form.appendChild(inp); form.appendChild(el('span', null, '분')); form.appendChild(ok);
+        form.addEventListener('submit', function (e) { e.preventDefault(); var v = Math.round(Number(inp.value)); if (v >= 1 && v <= total) done(o.onEnd, v); });
+        chips.replaceWith(form); inp.focus();
+      });
     }
     var drop = el('button', 'wr-drop', '기록 안 할래요'); drop.type = 'button';
     drop.addEventListener('click', function () { if (confirm('이 산책을 기록하지 않고 지울까요?')) done(o.onDrop); });
-    card.appendChild(drop);
+    var foot = el('div', 'wr-foot');
+    if (long && o.canKeep) {
+      var more = el('button', 'wr-drop', '아직 걷는 중이에요'); more.type = 'button';
+      more.addEventListener('click', function () { done(o.onKeep); });
+      foot.appendChild(more);
+    }
+    foot.appendChild(drop); card.appendChild(foot);
     back.appendChild(card);
     document.body.appendChild(back);
     open = back;
