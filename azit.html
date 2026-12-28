@@ -1509,7 +1509,7 @@
 <script src="dogs.js?v=1"></script>
 <script src="ear-greet.js?v=2"></script>
 <script src="azit-role.js?v=13"></script>
-<script src="azit-yard.js?v=4"></script>
+<script src="azit-yard.js?v=5"></script>
 <script>/* 멍카페 파일은 가게(?shop=cafe)·가게 꾸미기일 때만 받는다(12/13 — 아지트완 따로, cafe-shop.js) */if (/[?&]shop=cafe\b/.test(location.search)) document.write(['cafe-talk.js?v=5', 'cafe-intro.js?v=13', 'cafe-sound.js?v=9', 'cafe-clear.js?v=4', 'cafe-review.js?v=10', 'cafe-regular.js?v=7', 'cafe-shop.js?v=32'].map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));</script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
@@ -2588,20 +2588,28 @@
   var hdDeadline = Infinity, hdLate = false;
   // 12/28 가르시아 "방 전체 누를 때 끊기는 거 줄여줘" — 배율이 바뀌면 미끄러지는 0.45초 동안 방 바탕·소품을 새 배율로 다시 만드느라 바탕 판을 4~7번 통째로 그렸다.
   //   → 미끄러지는 동안은 앞 배율 그림을 늘려 한 번만 그려 두고(softOn), 다 미끄러진 뒤 소품 → 방 바탕을 틈틈이 만들어(softStep) 끝에 한 번에 또렷한 것으로 바꿈
+  //   같은 날 "멈춘 뒤 짧은 멈춤도 줄여줘" — [방 전체]·[우리 개] 두 크기를 오갈 때 앞 크기 것(소품·강아지 컷·방 바탕·마당)을 버리지 않고 기억(zKeep·kitHi) → 다시 누르면 만들 것이 없음(softUsed 거짓이면 끝에 다시 그리지도 않음)
+  var softUsed = false, zOld = 0;
+  function zKeep(m, from, to) {   // 배율이 바뀔 때 — 바로 앞 배율과 지금 배율 것만 남김(열쇠에 배율이 들어 있음)
+    var o = {}, a = String(from), b = String(to);
+    for (var k in m) { var z = /(?:@|\|)(\d+(?:\.\d+)?)(?:x2)?(?:\*[\d.]+)?(?:\|0)?$/.exec(k); if (z && (z[1] === a || z[1] === b)) o[k] = m[k]; }
+    return o;
+  }
   var softOn = false, softQ = {}, softKit = null, softT = 0, softT0 = 0, softYard = 0;
   function softNow() { return softOn && canvas === LIVE_CANVAS; }   // 방 사진·짤(다른 판)은 늘 또렷하게
-  function softGo(ms) { softOn = true; softQ = {}; softKit = null; softYard = 0; softT0 = performance.now(); clearTimeout(softT); softT = setTimeout(softStep, ms); }
-  function softEnd() { if (!softOn) return; softOn = false; softQ = {}; softKit = null; clearTimeout(softT); staticDirty = true; }
+  function softGo(ms) { softOn = true; softQ = {}; softKit = null; softYard = 0; softUsed = false; softT0 = performance.now(); clearTimeout(softT); softT = setTimeout(softStep, ms); }
+  function softEnd() { if (!softOn) return; softOn = false; softQ = {}; softKit = null; clearTimeout(softT); if (softUsed) staticDirty = true; }
   function softStep() {
     if (!softOn) return;
     var t = performance.now(), more = false;
     if (canvas !== LIVE_CANVAS) { softT = setTimeout(softStep, 60); return; }
+    if (!softUsed) { softEnd(); return; }   // 다 기억해 둔 것으로 그렸음 — 할 일 없음
     if (t - softT0 < 3000) {   // 못 끝내도 3초면 예전 길로
       for (var k in softQ) {
         if (performance.now() - t > 8) { more = true; break; }
         var q = softQ[k]; if (q) { softQ[k] = null; hdBitmap(q[0], q[1], q[2], q[3]); }
       }
-      if (!more && softKit) { kitSliceOK = true; more = !kitBitmap(softKit.sky, softKit.L, true); kitSliceOK = false; }
+      if (!more && softKit) { kitSliceOK = true; if (kitBitmap(softKit.sky, softKit.L, true)) softKit = null; kitSliceOK = false; more = true; }   // 다 됐어도 마당은 다음 틀에
       if (more) { softT = setTimeout(softStep, 20); return; }
       if (YARD && YARD.on && cur && cur.me && softYard !== Z) {   // 마당도 따로 한 번(바탕 판과 같은 넓이로)
         softYard = Z; var pd = performance.now() - panAt < 4000 ? 0.25 : 0;
@@ -2620,8 +2628,8 @@
     var named = (nb === 'desk_boss' || nb === 'nameplate') && plateName;
     var jars = nb === 'jar_shelf' ? jarList() : null;
     var lk = n + '|' + w + 'x' + h + '|' + (flip ? 1 : 0) + (named ? '|' + plateName : '') + (jars ? '|' + jars.join(',') : ''), key = lk + '|' + Z;
-    if (canWait && !jars && bmpLast[lk] && softNow()) { if (!(key in softQ)) softQ[key] = bmpCache[key] ? null : [n, w, h, flip]; return null; }   // 미끄러지는 동안 — 지난 배율 그림을 늘려 씀(putItem0)
-    if (bmpCache[key]) return bmpCache[key];
+    if (bmpCache[key]) return (bmpLast[lk] = bmpCache[key]);
+    if (canWait && !jars && bmpLast[lk] && softNow()) { if (!(key in softQ)) softQ[key] = [n, w, h, flip]; softUsed = true; return null; }   // 미끄러지는 동안 — 지난 배율 그림을 늘려 씀(putItem0)
     var im = hd(n); if (!im) return null;
     if (canWait && (performance.now() > hdDeadline || (hdDeadline !== Infinity && bmpLast[lk] && !softNow() && performance.now() - zAt < 220))) { hdLate = true; return null; }   // 확대·줄이는 중엔 줄이지 않고 지난 그림을 늘려 씀(bmpLast)
     if (named && n === 'desk_boss') { im = namedDesk(im, plateName, flip); flip = false; }
@@ -3396,7 +3404,7 @@
   //   ② 그 밖(내 방 등)은 벽·바닥을 몇 조각으로 나눠 쉬는 틈에 만듦(kitGen yield · kitPump) — 그 사이엔 지난 바탕을 늘려 쓰거나(배율만 바뀐 때) 가림판이 기다림(kitBusy)
   //   창·문·커튼(④⑤)은 가벼워서 그대로 한 번에. 벽·바닥은 창밖(sky)과 상관없어 따로 기억(roomCache.base) — 시간대가 바뀌어도 다시 안 만듦
   var BAKE = window.WALSON_KIT_BAKE || {}, BAKE_V = 1, BAKE_ON = !/[?&]bake=0/.test(location.search), bakeImg = {}, bakeP = {}, bakeSkip = false;
-  var kitBusy = 0, kitJob = null, kitSliceOK = false, kitLast = null, kitReq = null;
+  var kitBusy = 0, kitJob = null, kitSliceOK = false, kitLast = null, kitReq = null, kitHi = null;
   function kitLayKey() { return JSON.stringify([KIT.slot, KIT.ext, KIT.zones || [], KIT.garden | 0]) + (styleTry && view === -1 ? styleTry.id : ''); }
   function kitBaseKey(L) { return kitLayKey() + '|' + kitLookKey(L) + (wallMasks.paw ? 'p' : '') + '|' + KIT_BASE_V + '|' + BAKE_V; }
   function kitHash(t) { var h = 5381; for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) >>> 0; return h.toString(36); }
@@ -3446,14 +3454,24 @@
     var W2 = Math.round(RW * Z), H2 = Math.round(RH * Z), lay = view + '|' + kitLayKey();
     var key = 'kit|' + Z + '|' + sky + '|' + kitLayKey() + '|' + kitLookKey(L) + (wallMasks.paw ? 'p' : '');
     if (roomCache.key === key) return roomCache.c;
-    if (!ready && kitSliceOK && softNow() && kitLast && kitLast.lay === lay) { softKit = { sky: sky, L: L }; return kitLast.c; }   // 미끄러지는 동안 — 앞 배율 바탕 그대로(그릴 때 늘림)
+    var hk = sky + '|' + lay + '|' + kitLookKey(L) + (wallMasks.paw ? 'p' : '');
+    if (kitSliceOK) {   // 두 크기 기억 — 큰 크기 바탕 한 장(kitHi)에서: 같은 배율이면 그대로, 작은 배율이면 곱게 줄임
+      if (!roomCache.keep && !roomCache.key && !roomCache.bk) kitHi = null;   // 그림이 새로 왔거나 방이 바뀌어 비운 것(fit이 배율 때문에 비운 게 아님)
+      if (kitHi && kitHi.k === hk && kitHi.z >= Z && kitHi.z < Z * 2.2 && (kitHi.z === Z || !softNow() || ready)) {
+        var hc = kitHi.c;
+        if (kitHi.z !== Z) { hc = document.createElement('canvas'); hc.width = W2; hc.height = H2; var hg = hc.getContext('2d'); hg.imageSmoothingEnabled = true; hg.imageSmoothingQuality = 'high'; hg.drawImage(kitHi.c, 0, 0, W2, H2); }
+        roomCache = { key: key, c: hc, at: performance.now() }; kitLast = { lay: lay, c: hc, z: Z };
+        return hc;
+      }
+    }
+    if (!ready && kitSliceOK && softNow() && kitLast && kitLast.lay === lay) { softKit = { sky: sky, L: L }; softUsed = true; return kitLast.c; }   // 미끄러지는 동안 — 앞 배율 바탕 그대로(그릴 때 늘림)
     kitReq = { sky: sky, L: L };
     var base = kitBase(L, W2, H2);
     if (!base) return ready ? null : kitOld(lay, W2, H2);   // 벽·바닥을 만드는 중
     var c = document.createElement('canvas'); c.width = W2; c.height = H2;
     var cg = c.getContext('2d'); cg.imageSmoothingEnabled = true; cg.imageSmoothingQuality = 'high'; cg.drawImage(base, 0, 0, W2, H2);
     var z0 = Z;
-    function fin(j) { roomCache = { key: key, c: j.c, at: performance.now(), base: roomCache.base, bk: roomCache.bk }; kitLast = { lay: lay, c: j.c, z: z0 }; }
+    function fin(j) { roomCache = { key: key, c: j.c, at: performance.now(), base: roomCache.base, bk: roomCache.bk }; kitLast = { lay: lay, c: j.c, z: z0 }; if (canvas === LIVE_CANVAS && j.c.width * j.c.height < 6e6 && (!kitHi || kitHi.k !== hk || z0 >= kitHi.z)) kitHi = { k: hk, z: z0, c: j.c }; }
     if (!kitSliceOK) { kitRun(kitGen(c, sky, L, 'top')); fin({ c: c }); return c; }
     kitStart(key, c, kitGen(c, sky, L, 'top'), fin);   // 창·문·커튼·창밖(처음 한 번이 무거움 — 정원 집 큰 창)도 나눠서
     return ready ? null : kitOld(lay, W2, H2);
@@ -5122,7 +5140,7 @@
     // 보는 범위만 넓히고, 캔버스는 기기 픽셀 그대로(CSS로 줄이지 않음 — 줄이면 소품이 한 번 더 뭉개진다). 소품은 이 배율(Z)로 원본에서 곱게 다시 줄여 그린다
     fitMin = Math.min(1, vw / RW, vh / (RY1 - RY0));   // 1배에서 방이 다 들어가는 배율(넓힌 방이면 1보다 작다)
     if (zoom < 1) { var Kz = (kCss || z / dpr) * zoom; z = Kz * dpr; kCss = 0; vw = vw / zoom; vh = vh / zoom; }
-    if (z !== Z) { softEnd(); zAt = performance.now(); dogCache = {}; bmpCache = {}; roomCache = {}; fillCache = {}; rideCache = {}; rideMasks = {}; ballSmall = {}; }
+    if (z !== Z) { softEnd(); zAt = performance.now(); dogCache = zKeep(dogCache, Z, z); bmpCache = zKeep(bmpCache, Z, z); roomCache = roomCache.key || roomCache.keep ? { keep: 1 } : {}; fillCache = {}; rideCache = {}; rideMasks = {}; ballSmall = {}; }
     VW = vw; VH = vh; Z = z; K = kCss || z / dpr;
     OX = VW <= RW ? Math.round(Math.max(0, Math.min(RW - VW, XC - VW / 2))) : Math.round((RW - VW) / 2);   // 칸이 방보다 넓으면 가운데(양옆은 바탕색)
     var vy0 = tall ? TALL_Y0 : RY0;   // 12/09 내 방은 벽 꼭대기부터
@@ -5346,14 +5364,14 @@
     return dx <= 0 && dy <= 0 && dx + c.width >= canvas.width && dy + c.height >= canvas.height;
   }
   function yardOpt(x, y, w, h, sky, prep) {   // 마당에 넘기는 값 — prep이면 그림만 만들어 둠
-    return { x0: x - 1, y0: y - 1, x1: x + w + 1, y1: y + h + 1, cx: CX, cy: CY, fi: KIT.FI, fj: KIT.FJ, cell: KIT.C, z: Z, sky: sky, night: isNight(), live: canvas === LIVE_CANVAS, soft: !prep && softNow(), prep: prep };
+    return { x0: x - 1, y0: y - 1, x1: x + w + 1, y1: y + h + 1, cx: CX, cy: CY, fi: KIT.FI, fj: KIT.FJ, cell: KIT.C, z: Z, pad: VW >= RW ? 0 : 0.25, sky: sky, night: isNight(), live: canvas === LIVE_CANVAS, soft: !prep && softNow(), prep: prep };
   }
   function buildStaticIn(o, c) {
     var g = c.getContext('2d');
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#d3c4b0'; g.fillRect(0, 0, c.width, c.height);   // 방 그림 바깥 바탕(받은 그림과 같은 색)
     if (YARD && YARD.on && o.me) {
       toDots(g); var yx = OX - dotsDX / Z, yy = OY - dotsDY / Z;
-      YARD.draw(g, yardOpt(yx, yy, c.width / Z, c.height / Z, skyNow(o)));
+      if (YARD.draw(g, yardOpt(yx, yy, c.width / Z, c.height / Z, skyNow(o))) === 'soft') softUsed = true;
       g.setTransform(1, 0, 0, 1, 0, 0);
     }
     staticNight = skyNow(o);
@@ -12480,7 +12498,7 @@
     });
     // 12/25 가르시아 "아직도 아지트에서 간헐적으로 화면 깜박임" — 아래 보관본이 빠져 있어 회수된 빈 그림을 그대로 썼고, 벽·바닥을 다시 만드는 동안(kitPump)
     //   소품만 뜬 빈 방이 비쳤다 → 보관본을 다 버리고, 다 만들 때까지 화면은 돌아왔을 때 그림 그대로 둔다(step hold)
-    kitWx = {}; wxRects = null; bmpLast = {}; kitLast = null; KSKY = {}; KCUR = {}; KCF = {}; funMemo = {}; slotMemo = {}; if (shearMemo) shearMemo = new WeakMap(); if (dotMemo) dotMemo = new WeakMap();
+    kitWx = {}; wxRects = null; bmpLast = {}; kitLast = null; kitHi = null; KSKY = {}; KCUR = {}; KCF = {}; funMemo = {}; slotMemo = {}; if (shearMemo) shearMemo = new WeakMap(); if (dotMemo) dotMemo = new WeakMap();
     staticLayer = null; staticNight = null; staticDirty = true; staticBase = false;
     if (canvas === LIVE_CANVAS) {
       reviveT = Date.now(); dirtyBoxes = [];
@@ -14448,6 +14466,7 @@
   if (YARD) {
     var yq = /[?&]yard=(day|dusk|night)\b/.exec(location.search); if (yq) YARD.mode = yq[1];
     YARD.load(loadImg, function () { staticDirty = true; kick(); });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) { YARD.trim(); if (kitHi && kitHi.c !== roomCache.c) kitHi = null; } });   // 안 보는 동안은 다른 크기 것을 놓아 줌(휴대폰 그림판 아끼기)
     YARD.redraw = function () { staticDirty = true; kick(); };
   }
   window.__azit = { bake: function () {   // 굽기(_dev/kit-bake.js) — 지금 보는 방의 벽·바닥을 원본 배율(HS)로 그려 돌려줌
