@@ -683,7 +683,7 @@
   .stage .minebtn.lentgo:not(.home) { background: var(--hl); color: var(--hl-ink); font-weight: 700; }
   .lowbtns { position: absolute; left: 12px; bottom: 12px; z-index: 3; display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 8px; pointer-events: none; }
   .stage .lowbtns > * { position: static; pointer-events: auto; }
-  body:has(.mi-back, .tr-endbg, .tr-skip:not([hidden]), .wg-back, #giftcard:not([hidden]), #skcard:not([hidden])) .lowbtns { visibility: hidden; }   /* 창·첫 소개가 떠 있는 동안엔 뒤 버튼을 치움 — 반쯤 가려져 겹쳐 보이던 것 */
+  body:has(.mi-back, .tr-endbg, .tr-skip:not([hidden]), .wg-back, #giftcard:not([hidden]), #skcard:not([hidden]), #namecard:not([hidden])) .lowbtns { visibility: hidden; }   /* 창·첫 소개가 떠 있는 동안엔 뒤 버튼을 치움 — 반쯤 가려져 겹쳐 보이던 것 */
   .rooms { display: flex; gap: 6px; flex-wrap: wrap; }
   .room-chip { flex: 1 1 28%; min-width: 0;   /* 여섯 채(11/24) — 한 줄에 셋 */ font: inherit; font-size: 14px; color: var(--ink); background: var(--panel); border: 2px solid var(--line);
     padding: 6px 4px; cursor: pointer; line-height: 1.25; word-break: keep-all;
@@ -1002,6 +1002,12 @@
   .giftcard .gc-s { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink-soft); word-break: keep-all; text-wrap: pretty; }
   .giftcard .ic-btns .pbtn { min-height: 48px; font-size: 16px; }
   .giftcard .ic-btns .main { flex: 3 1 60%; }
+  #namecard { top: calc(env(safe-area-inset-top, 0px) + 72px); bottom: auto; }
+  #namecard .gc-t { display: block; padding-right: 36px; }
+  #nc-in { box-sizing: border-box; width: 100%; min-height: 52px; margin: 8px 0 0; padding: 8px 14px; font: inherit; font-size: 18px; font-weight: 700; border: 2px solid var(--ink-soft); border-radius: 12px; background: var(--bg); color: var(--ink); }
+  #nc-in::placeholder { color: var(--ink-soft); opacity: 1; font-weight: 500; }
+  #nc-in:focus { outline: none; border-color: var(--ink); } #nc-in[aria-invalid] { border-color: #b3261e; }
+  .nc-err { margin: 8px 0 0; font-size: 15px; font-weight: 700; } .nc-err:empty { display: none; }
   /* 스케치 강아지(12/24) — 방 왼쪽 아래 [사진으로 완성하기]와 카드. 다 그리면 우리 개 스케치에 아래부터 색이 칠해짐 */
   .skbtn { position: absolute; z-index: 3; left: 12px; bottom: 12px; height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--hl); color: var(--hl-ink); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; box-shadow: 0 3px 12px rgba(var(--shadow-rgb), .18); }
   .skbtn[hidden], .stage.full .skbtn, .stage.edit .skbtn { display: none; }
@@ -1299,6 +1305,16 @@
       <p class="sk-note" id="sk-note">그림은 구글 Gemini가 그려요 · <a href="privacy.html#art">자세히</a></p>
       <input type="file" id="sk-file" accept="image/*" hidden>
     </div>
+    <!-- 이름 한 번 권하기(12/28) — 방 아래 한 줄 [적기] → nameCard -->
+    <div class="itemcard giftcard" id="namecard" role="dialog" aria-labelledby="nc-t" hidden>
+      <button type="button" class="ic-close" id="nc-x" aria-label="닫기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+      <form id="nc-form" autocomplete="off">
+        <label class="gc-t" id="nc-t" for="nc-in">우리 개 이름이 뭐예요?</label>
+        <input id="nc-in" maxlength="12" placeholder="예: 콩이" autocomplete="off" enterkeyhint="done" aria-describedby="nc-err">
+        <p class="nc-err" id="nc-err" role="alert"></p>
+        <div class="ic-btns"><button type="submit" class="pbtn main">이 이름으로</button></div>
+      </form>
+    </div>
     <!-- 첫 산책 선물(12/22) — 아래 giftCard -->
     <div class="itemcard giftcard" id="giftcard" role="dialog" aria-labelledby="gc-t" hidden>
       <button type="button" class="ic-close" id="gc-x" aria-label="닫기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
@@ -1551,7 +1567,7 @@
     else document.body.appendChild(t);
     setTimeout(function () { t.parentNode && t.parentNode.removeChild(t); }, undo ? 6000 : 3200);
   }
-  function cardUp() { return !!document.querySelector('#giftcard:not([hidden]), #skcard:not([hidden]), .mi-back, .tr-endbg, .wi-back, .wg-back, .wg-rv, .ro'); }   // 저절로 뜨는 창이 떠 있나
+  function cardUp() { return !!document.querySelector('#giftcard:not([hidden]), #skcard:not([hidden]), #namecard:not([hidden]), .mi-back, .tr-endbg, .wi-back, .wg-back, .wg-rv, .ro'); }   // 저절로 뜨는 창이 떠 있나
   function msgText(m) { return DC.MSGS[m] ? DC.MSGS[m].t : ''; }
   function stampEl(m) { var s = el('span', 'stamp'); s.innerHTML = DC.stampSvg(DC.MSGS[m] ? DC.MSGS[m].s : 'paw'); return s; }   // 우리 코드가 만든 그림만
 
@@ -6664,12 +6680,34 @@
   function lineSet(o) { try { localStorage.setItem(WISH_KEY, JSON.stringify(o)); } catch (e) { /* 이 화면에서만 */ } }
   function lineWalks() { try { return (WalsonStore.walks() || []).length; } catch (e) { return 0; } }
   var LINE = [
+    // 12/28 가르시아 "이름 한 번 권하기" — 첫 만남에서 이름을 건너뛰면 '우리 개'로 저장되고 다시 묻지 않았다: 첫 산책을 마친 뒤 이 줄에서 한 번만(누르든 ×든 다시 안 물음)
+    { id: 'name', b: '적기', want: function () { return noName(); }, t: function () { return '<b>우리 개 이름</b>이 뭐예요?'; }, s: '적으면 방에서 이름을 불러요',
+      go: function () { nameCard(); }, no: function () { return NAME_LATER; } },
     { id: 'photo', b: '그리기', want: function () { return photoAsk(); }, t: function () { return '<b>우리 개 그리기</b>'; }, s: '사진 한 장이면 돼요',
       go: function () { giftCard('photo'); }, no: function () { try { localStorage.setItem('walson_photo_ask', '1'); } catch (e) { /* 다음에 또 */ } return '꾸미기 [강아지]에서 언제든 그릴 수 있어요'; } },
     { id: 'install', b: '방법', want: function () { return !!window.WalsonInstall && !!WalsonInstall.fresh && WalsonInstall.fresh(); }, t: function () { return '<b>홈 화면에 두기</b>'; }, s: '앱처럼 바로 열려요',
       go: function () { WalsonInstall.offer(); }, no: function () { return '톱니 [더 보기]에서 언제든 둘 수 있어요'; } }
   ];
   window.addEventListener('beforeinstallprompt', function () { setTimeout(giftBtn, 0); });   // 늦게 정해지는 것들 — 줄만 다시
+  var NAME_LATER = '톱니 [우리 개 정보]에서 언제든 적을 수 있어요';
+  function noName() { var n = String((WalsonStore.profile() || {}).name || '').trim(); return !n || n === '우리 개'; }
+  function nameCard() {   // 이름만 적는 작은 창 — 자판이 올라와도 안 가리게 화면 위쪽에
+    hideCard(); $('nc-err').textContent = ''; $('nc-in').value = ''; $('nc-in').removeAttribute('aria-invalid');
+    $('namecard').hidden = false; $('nc-in').focus({ preventScroll: true });
+  }
+  function nameClose(m) { $('nc-in').blur(); $('namecard').hidden = true; giftBtn(); if (m) toast(m); }
+  $('nc-x').addEventListener('click', function () { nameClose(NAME_LATER); });
+  $('namecard').addEventListener('keydown', function (e) { if (e.key === 'Escape') nameClose(NAME_LATER); });
+  $('nc-in').addEventListener('input', function () { $('nc-err').textContent = ''; this.removeAttribute('aria-invalid'); });
+  $('nc-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var nm = $('nc-in').value.replace(/\s+/g, ' ').trim().slice(0, 12), p = WalsonStore.profile() || {};
+    if (!nm) { $('nc-err').textContent = '이름을 적어 주세요'; $('nc-in').setAttribute('aria-invalid', 'true'); $('nc-in').focus(); return; }
+    p.name = nm;
+    if (!WalsonStore.saveProfile(p)) { $('nc-err').textContent = '저장하지 못했어요. 저장 공간을 확인해 주세요.'; return; }
+    profile = p; myName = nm; refreshModel(); ui(); nameClose(); kick();
+    setTimeout(function () { try { sayFor(host, '내 이름은 ' + nm + '!', 5); } catch (x) { /* 그림을 아직 못 읽었으면 건너뜀 */ } }, 400);
+  });
   function lineIs(id) { var o = lineNow(window.WalsonGift && !HE ? WalsonGift.pending() : 0); return !!o && o.id === id; }   // 같은 말을 하는 방 안 버튼은 잠깐 비킴
   function lineQuiet() { var q = lineGet().q; return q != null && lineWalks() <= q; }   // ×를 눌렀고 아직 새 산책이 없음
   function lineAsk() {   // 지금 권할 것 하나(없으면 null)
@@ -7724,7 +7762,7 @@
       $('minebtn').textContent = lent() ? '‹ 내 방으로' : '‹ 내 방 보러 가기';
       setSign([o.sr.name]);   // 12/12 가르시아 "깨알 같은 이름의 방으로 · 등급은 이제 의미없어" — 이름표는 방 이름만
     } else {
-      $('title').textContent = o.me && !myName ? '우리 개 산책 아지트' : o.name + '네 산책 아지트';
+      $('title').textContent = o.me && (!myName || myName === '우리 개') ? '우리 개 산책 아지트' : o.name + '네 산책 아지트';
       if (HE && o.me) { var hr = HE.rooms[HE.k()]; $('title').textContent = HE.shop ? '멍카페 꾸미기' : '모델하우스 편집 · ' + hr.name; }
       $('sub').textContent = o.me ? (myName ? '내 아지트' : '우리 개를 등록하면 이름이 붙어요') : '마실 중 · ' + walker + ' 손님으로 놀러 왔어요';
       $('count').textContent = o.me ? '산책 ' + prog.rankWalks + '번' : (o.entry.days || 1) + '번 만남';
