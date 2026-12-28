@@ -54,9 +54,11 @@
       fail(function (info) {
         if (inAppBrowser() && info.code !== 1) info.message += ' 카톡 등 앱 안에서 열었다면 오른쪽 위 메뉴의 "다른 브라우저로 열기"(크롬·사파리)로 열면 잘 돼요.';
         else { var h = permissionHelp(); if (h) info.message += '\n\n' + h; }
-        // 원인 확인용 짧은 표시(운영자에게 알려 줄 때) — 예: [코드 3 · 홈화면앱 · 권한 prompt]
+        // 원인 확인용 짧은 표시 — 12/28부터 운영자 기기(편집 토큰)에서만 글 끝에, 다른 휴대폰은 콘솔에만 — 예: [코드 3 · 홈화면앱 · 권한 prompt]
         var tag = function (perm) {
-          info.message += '\n\n[코드 ' + info.code + ' · ' + (standalone() ? '홈화면앱' : inAppBrowser() ? '앱안브라우저' : '브라우저') + ' · 권한 ' + (perm || '알수없음') + ']';
+          var op = false, code = '[코드 ' + info.code + ' · ' + (standalone() ? '홈화면앱' : inAppBrowser() ? '앱안브라우저' : '브라우저') + ' · 권한 ' + (perm || '알수없음') + ']';
+          try { op = !!localStorage.getItem('petwalk_admin_token'); } catch (e) { op = false; }
+          if (op) info.message += '\n\n' + code; else if (window.console) console.info(code);
           onFail(info);
         };
         try {
