@@ -21,6 +21,7 @@
       e.preventDefault(); e.stopPropagation(); disarm();
     }, true);
     btn.addEventListener('click', function () {
+      if (armedAt && Date.now() - armedAt < 500) return;   // 12/28 산책 화면 비평 2번 — 주머니·빗방울처럼 잇달아 닿은 것은 두 번째로 치지 않음
       if (armedAt && Date.now() - armedAt < 4000) { disarm(); onEnd(); return; }
       armedAt = Date.now(); if (opts && opts.arm) opts.arm(true);
       btn.classList.add('is-armed'); if (row) row.classList.add('ws-solo');

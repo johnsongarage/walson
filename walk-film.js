@@ -40,7 +40,7 @@
     return {
       walk: w, date: one.date, d: Number(one.date.slice(8, 10)), h: one.h == null ? 18 : one.h, min: one.min || 0, km: Number(one.km) || 0,
       poop: Array.isArray(w.poopMarks) ? w.poopMarks.length : Math.round(Number(w.poop) || 0),
-      pee: Array.isArray(w.peeMarks) ? w.peeMarks.length : 0,
+      pee: (Array.isArray(w.peeMarks) ? w.peeMarks.length : 0) + (Number(w.peeNoSpot) || 0),   // peeNoSpot: 자리를 못 받은 소변(go.html)
       sniff: Math.round(Number(w.sniff) || 0),   // 끝 답 1~5(안 골랐으면 0)
       friend: f, weather: w.weather || '', did: did, line: lineOf(w), photos: photoKeys(w)
     };

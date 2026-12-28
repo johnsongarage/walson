@@ -115,6 +115,9 @@
     '.wsh-bal i{font-style:normal;font-size:18px;color:#ffd66e;text-shadow:0 0 8px rgba(255,214,110,.8);}' +
     '.wsh-bal b{font-size:30px;font-weight:800;line-height:1;letter-spacing:-.02em;}' +
     '.wsh-bal span{font-size:16px;font-weight:600;opacity:.7;}' +
+    // 12/28 산책 화면 비평 4번 — 노을·새벽 하늘에서 머리 글씨가 묻히던 것: 노을은 위쪽 하늘과 유리 판을 조금 어둡게, 새벽은 조금 밝게
+    (ph === 'dusk' ? '.wsh .who::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(300px + env(safe-area-inset-top, 0px));z-index:-1;pointer-events:none;background:linear-gradient(rgba(52,30,82,.68),rgba(52,30,82,.62) 26%,rgba(52,30,82,.42) 48%,rgba(52,30,82,.16) 74%,rgba(52,30,82,0));}.wsh-bal span{opacity:1;}.wsh{--glass:rgba(44,24,50,.68) !important;}html.tb-night.wsh-lock #wtb{--tb-glass:rgba(44,24,50,.68);--tb-soft:rgba(243,236,217,.92);}'
+      : ph === 'dawn' ? '.wsh .who::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(260px + env(safe-area-inset-top, 0px));z-index:-1;pointer-events:none;background:linear-gradient(rgba(255,250,244,.42),rgba(255,250,244,.36) 32%,rgba(255,250,244,.2) 58%,rgba(255,250,244,.06) 82%,rgba(255,250,244,0));}.wsh-bal span{opacity:1;}' : '') +
     '.wsh-paw{position:absolute;left:12px;top:calc(102px + env(safe-area-inset-top, 0px));z-index:2;padding:4px 6px;display:flex;align-items:center;gap:5px;color:inherit;text-decoration:none;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;}' +
     '.wsh-paw svg{width:16px;height:16px;fill:#ffd66e;filter:drop-shadow(0 0 4px rgba(255,214,110,.7));}.wsh-paw span{opacity:.75;}.wsh-paw b{font-size:15px;font-weight:800;}' +
     '.wsh-tip{position:absolute;left:16px;top:calc(108px + env(safe-area-inset-top, 0px));z-index:3;max-width:260px;padding:9px 13px;border-radius:14px;background:var(--glass);border:1px solid var(--glassB);' +
