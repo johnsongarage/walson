@@ -11,12 +11,12 @@
   var STRONG = { g: ['#b2d385', '#a7cb78'], tuft: '#86b058' };   // [잔디 또렷하게] — 낮만
   // 장식 [그림, 방 앞 모서리에서 x, y, 폭(방 점), 뒤집기] — 방 앞쪽 가장자리에만. 덤불·꽃은 방 안 소품보다 작고 흐리게
   var DECO = [['stones', 4, 32, 40], ['stones', -8, 62, 44, 1], ['bush', -128, -26, 32], ['bush', -103, -12, 25, 1], ['flowers', 116, -22, 24], ['bush', 143, -38, 30], ['flowers', -60, 30, 20, 1], ['bush', 74, 44, 28]];
-  var IM = {}, tintC = {}, Y = { mode: 'auto', strong: false, deco: true, on: true, ready: null };
+  var IM = {}, tintC = {}, ground = null, rough = null, lastZ = 0, zAt = 0, zRun = -1e9, late = 0, Y = { mode: 'auto', strong: false, deco: true, on: true, ready: null };
 
   Y.load = function (loadImg, done) {
     ['stones', 'bush', 'flowers'].forEach(function (n) { loadImg('icons/soft/new/house_' + n + '.webp?v=yard1').then(function (im) { if (im) { IM[n] = im; done(); } }, function () { /* 장식 없이 */ }); });
   };
-  Y.reset = function () { tintC = {}; };
+  Y.reset = function () { tintC = {}; ground = rough = null; };
   Y.sky = function () { return Y.mode === 'dusk' ? 'sunset' : Y.mode; };   // 창밖도 같은 시간으로
 
   function tinted(n, tint) {
@@ -30,8 +30,43 @@
   function rnd(n) { var v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); }
 
   // g — 방 점 단위로 맞춘 바탕 판 · o { x0, y0, x1, y1 보이는 방 점, cx 뒤 모서리 x, cy 바닥 뒤 모서리 y, fi, fj 방 넓이, cell, sky 'day|sunset|night|rain|snow', night }
+  //   12/28 가르시아 "속도에 영향을 얼마나 미치는지도 체크해줘" — 끌기·확대는 바탕 판을 틀마다 새로 만들어서, 하늘·잔디를 매번 처음부터 그리면 초당 장수가 반으로 줄었다
+  //   → 지금 배율에 딱 맞춘 한 장(보이는 곳 + 사방 25%)을 두고 픽셀 그대로 붙이기만. 확대·축소가 움직이는 동안은 앞 장을 거칠게 늘려 붙이고, 멈추면 한 번 새로
   Y.draw = function (g, o) {
-    var m = Y.mode !== 'auto' ? Y.mode : o.sky === 'sunset' ? 'dusk' : o.night || o.sky === 'night' ? 'night' : 'day', c = C[m];
+    var m = Y.mode !== 'auto' ? Y.mode : o.sky === 'sunset' ? 'dusk' : o.night || o.sky === 'night' ? 'night' : 'day', t = g.getTransform(), z = t.a;
+    var key = [m, Y.strong, Y.deco, Object.keys(IM).length, o.cx, o.cy, o.fi, o.fj].join('|'), a = ground, now = performance.now();
+    if (z !== lastZ) { if (lastZ && now - zAt < 200) zRun = now; zAt = now; lastZ = z; }   // 200ms 안에 배율이 또 바뀌면 움직이는 중
+    var moving = now - zRun < 160, has = function (b) { return !!b && b.key === key && b.x0 <= o.x0 && b.y0 <= o.y0 && b.x1 >= o.x1 && b.y1 >= o.y1; };
+    if (moving) { clearTimeout(late); late = setTimeout(function () { zRun = -1e9; if (Y.redraw) Y.redraw(); }, 200); }
+    if (moving && !(has(a) && a.z === z)) {   // 움직이는 동안 쓰는 작은 밑그림(방 점 1 = 1.5픽셀) — 방 둘레 전체를 한 번만
+      if (!has(rough)) rough = plate(o, m, key, 1.5, Math.min(o.x0 - 60, o.cx - 260), Math.min(o.y0 - 60, o.cy - 260), Math.max(o.x1 + 60, o.cx + 260), Math.max(o.y1 + 60, o.cy + 340));
+      a = rough;
+    } else if (!has(a) || a.z !== z) {
+      var px = (o.x1 - o.x0) * 0.25, py = (o.y1 - o.y0) * 0.25;
+      a = ground = plate(o, m, key, z, o.x0 - px, o.y0 - py, o.x1 + px, o.y1 + py);
+    }
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
+    var x = Math.round(a.x0 * z + t.e), y = Math.round(a.y0 * z + t.f);
+    if (a.z === z) g.drawImage(a.c, x, y); else g.drawImage(a.c, x, y, Math.round(a.c.width * z / a.z), Math.round(a.c.height * z / a.z));
+    g.restore();
+  };
+  function plate(o, m, key, k, x0, y0, x1, y1) {   // k — 방 점 하나의 픽셀 수. 왼쪽 위를 픽셀 칸에 맞춰야 붙일 때 번지지도 느리지도 않음
+    var a = { key: key, z: k, x0: Math.floor(x0 * k) / k, y0: Math.floor(y0 * k) / k }, c = a.c = document.createElement('canvas');
+    c.width = Math.ceil((x1 - a.x0) * k); c.height = Math.ceil((y1 - a.y0) * k); a.x1 = a.x0 + c.width / k; a.y1 = a.y0 + c.height / k;
+    var g = c.getContext('2d', { alpha: false }), q = { x0: a.x0, y0: a.y0, x1: a.x1, y1: a.y1, cx: o.cx, cy: o.cy, fi: o.fi, fj: o.fj, cell: o.cell };
+    g.setTransform(k, 0, 0, k, -a.x0 * k, -a.y0 * k); paint(g, q, m); if (Y.deco) deco(g, q, C[m]);
+    return a;
+  }
+  function deco(g, o, c) {
+    var fx = o.cx + 2 * (o.fi - o.fj), fy = o.cy + o.fi + o.fj; g.imageSmoothingQuality = 'medium'; g.globalAlpha = 0.9;
+    DECO.forEach(function (d) {
+      var im = tinted(d[0], c.tint); if (!im) return; var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, dh = d[3] * ih / iw;
+      if (fx + d[1] + d[3] < o.x0 || fx + d[1] - d[3] > o.x1 || fy + d[2] < o.y0 || fy + d[2] - dh > o.y1) return;   // 안 보이는 것은 건너뜀
+      g.save(); g.translate(fx + d[1], fy + d[2]); if (d[4]) g.scale(-1, 1); g.drawImage(im, -d[3] / 2, -dh, d[3], dh); g.restore();
+    });
+  }
+  function paint(g, o, m) {
+    var c = C[m];
     var G = Y.strong && m === 'day' ? STRONG : c, w = o.x1 - o.x0, hz = o.cy + 34;   // hz — 잔디가 시작하는 높이(방 뒤에 반쯤 가려짐)
     g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     var s = g.createLinearGradient(0, o.cy - 200, 0, hz); s.addColorStop(0, c.sky[0]); s.addColorStop(1, c.sky[1]);
@@ -65,14 +100,7 @@
     // 방이 잔디 위에 앉은 그늘 — 바닥 마름모를 조금 키워 두 겹
     [[9, 8], [5, 5]].forEach(function (z) { var i = o.fi + z[0], j = o.fj + z[0], d = z[1]; g.fillStyle = c.shade; g.beginPath(); g.moveTo(o.cx, o.cy - 4); g.lineTo(o.cx + 2 * i, o.cy + i + d); g.lineTo(o.cx + 2 * (i - j), o.cy + i + j + d); g.lineTo(o.cx - 2 * j, o.cy + j + d); g.closePath(); g.fill(); });
     g.restore();
-    if (Y.deco) {
-      var fx = o.cx + 2 * (o.fi - o.fj), fy = o.cy + o.fi + o.fj; g.globalAlpha = 0.9;
-      DECO.forEach(function (d) {
-        var im = tinted(d[0], c.tint); if (!im) return; var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, dh = d[3] * ih / iw;
-        g.save(); g.translate(fx + d[1], fy + d[2]); if (d[4]) g.scale(-1, 1); g.drawImage(im, -d[3] / 2, -dh, d[3], dh); g.restore();
-      });
-    }
     g.restore();
-  };
+  }
   window.WalsonAzitYard = Y;
 })();
