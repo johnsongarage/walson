@@ -1508,7 +1508,7 @@
 <script src="dogs.js?v=1"></script>
 <script src="ear-greet.js?v=2"></script>
 <script src="azit-role.js?v=13"></script>
-<script src="azit-yard.js?v=3"></script>
+<script src="azit-yard.js?v=4"></script>
 <script>/* 멍카페 파일은 가게(?shop=cafe)·가게 꾸미기일 때만 받는다(12/13 — 아지트완 따로, cafe-shop.js) */if (/[?&]shop=cafe\b/.test(location.search)) document.write(['cafe-talk.js?v=5', 'cafe-intro.js?v=13', 'cafe-sound.js?v=9', 'cafe-clear.js?v=4', 'cafe-review.js?v=10', 'cafe-regular.js?v=7', 'cafe-shop.js?v=32'].map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));</script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
@@ -2585,6 +2585,31 @@
   // 12/11 가르시아 "폰에서 렉" — 소품 원본을 화면 크기로 곱게 줄이는 일(휴대폰에서 소품 하나 수십 ms)을 한 틀에 몰아 하면 방을 열 때 몇 초 멈췄다.
   //   방 그리기(step) 한 틀에 24ms까지만 새로 줄이고 넘치면 그 소품은 이번엔 점 그림으로, 다음 틀에 이어서. 방 사진·짤(step 밖)은 늘 다 그림
   var hdDeadline = Infinity, hdLate = false;
+  // 12/28 가르시아 "방 전체 누를 때 끊기는 거 줄여줘" — 배율이 바뀌면 미끄러지는 0.45초 동안 방 바탕·소품을 새 배율로 다시 만드느라 바탕 판을 4~7번 통째로 그렸다.
+  //   → 미끄러지는 동안은 앞 배율 그림을 늘려 한 번만 그려 두고(softOn), 다 미끄러진 뒤 소품 → 방 바탕을 틈틈이 만들어(softStep) 끝에 한 번에 또렷한 것으로 바꿈
+  var softOn = false, softQ = {}, softKit = null, softT = 0, softT0 = 0, softYard = 0;
+  function softNow() { return softOn && canvas === LIVE_CANVAS; }   // 방 사진·짤(다른 판)은 늘 또렷하게
+  function softGo(ms) { softOn = true; softQ = {}; softKit = null; softYard = 0; softT0 = performance.now(); clearTimeout(softT); softT = setTimeout(softStep, ms); }
+  function softEnd() { if (!softOn) return; softOn = false; softQ = {}; softKit = null; clearTimeout(softT); staticDirty = true; }
+  function softStep() {
+    if (!softOn) return;
+    var t = performance.now(), more = false;
+    if (canvas !== LIVE_CANVAS) { softT = setTimeout(softStep, 60); return; }
+    if (t - softT0 < 3000) {   // 못 끝내도 3초면 예전 길로
+      for (var k in softQ) {
+        if (performance.now() - t > 8) { more = true; break; }
+        var q = softQ[k]; if (q) { softQ[k] = null; hdBitmap(q[0], q[1], q[2], q[3]); }
+      }
+      if (!more && softKit) { kitSliceOK = true; more = !kitBitmap(softKit.sky, softKit.L, true); kitSliceOK = false; }
+      if (more) { softT = setTimeout(softStep, 20); return; }
+      if (YARD && YARD.on && cur && cur.me && softYard !== Z) {   // 마당도 따로 한 번(바탕 판과 같은 넓이로)
+        softYard = Z; var pd = performance.now() - panAt < 4000 ? 0.25 : 0;
+        YARD.draw(null, yardOpt(OX - VW * pd, OY - VH * pd, VW * (1 + pd * 2), VH * (1 + pd * 2), skyNow(cur), true));
+        softT = setTimeout(softStep, 20); return;
+      }
+    }
+    softEnd(); kick();
+  }
   // 12/11 가르시아 "확대하면서 깨지는 것처럼 보이다가 시간 지나면 돌아와": 배율(Z)이 바뀌면 줄여 둔 그림을 다 버려서, 다시 줄이는 동안(틀마다 24ms까지)
   //   소품이 작은 그림(picFromHd)을 키운 흐린 모습·글씨 없는 판으로 보였다 → 소품마다 마지막으로 줄인 그림(bmpLast — 배율 상관없이)을 늘려 대신 그리고,
   //   배율이 바뀌는 동안(장면 줌·[방 전체]·두 손가락 — 마지막 변화 뒤 0.22초)은 새로 줄이지 않는다(틀마다 버려지는 일)
@@ -2594,9 +2619,10 @@
     var named = (nb === 'desk_boss' || nb === 'nameplate') && plateName;
     var jars = nb === 'jar_shelf' ? jarList() : null;
     var lk = n + '|' + w + 'x' + h + '|' + (flip ? 1 : 0) + (named ? '|' + plateName : '') + (jars ? '|' + jars.join(',') : ''), key = lk + '|' + Z;
+    if (canWait && !jars && bmpLast[lk] && softNow()) { if (!(key in softQ)) softQ[key] = bmpCache[key] ? null : [n, w, h, flip]; return null; }   // 미끄러지는 동안 — 지난 배율 그림을 늘려 씀(putItem0)
     if (bmpCache[key]) return bmpCache[key];
     var im = hd(n); if (!im) return null;
-    if (canWait && (performance.now() > hdDeadline || (hdDeadline !== Infinity && bmpLast[lk] && performance.now() - zAt < 220))) { hdLate = true; return null; }   // 확대·줄이는 중엔 줄이지 않고 지난 그림을 늘려 씀(bmpLast)
+    if (canWait && (performance.now() > hdDeadline || (hdDeadline !== Infinity && bmpLast[lk] && !softNow() && performance.now() - zAt < 220))) { hdLate = true; return null; }   // 확대·줄이는 중엔 줄이지 않고 지난 그림을 늘려 씀(bmpLast)
     if (named && n === 'desk_boss') { im = namedDesk(im, plateName, flip); flip = false; }
     else if (flip && MIRROR_ART.indexOf(n) >= 0 && hd(n + '_M')) { im = hd(n + '_M'); flip = false; hdNeed(n + '_M', im, Math.round(w * Z), Math.round(h * Z)); }   // 글씨 판은 바로 읽히는 뒤집은 원본   // 뒤집기는 namedDesk가 함(글씨는 바로)
     var W2 = Math.max(1, Math.round(w * Z)), H2 = Math.max(1, Math.round(h * Z));
@@ -2917,7 +2943,7 @@
     door_panel: { nm: '판 문', p: 'door_panel', gw: 1.0, vb: 0, n: 1, door: 1 },
     door_pane: { nm: '유리 문', p: 'door_pane', gw: 1.0, vb: 0, n: 1, door: 1 }
   };
-  function kitDirty() { roomCache = {}; staticDirty = true; if (typeof kick === 'function') kick(); }
+  function kitDirty() { softEnd(); roomCache = {}; staticDirty = true; if (typeof kick === 'function') kick(); }
   if (KIT) {
     ['wall_l', 'wall_r', 'floor', 'grass'].forEach(function (n) { kitPend++; loadImg('icons/soft/kit/' + n + '.png' + KIT_V).then(function (im) { kitPend--; if (im) KIM[n] = im; assetDirty(); }); });
     kitPend++; fetch('icons/soft/kit/kit.json' + KIT_V).then(function (r) { return r.json(); }).then(function (j) { kitPend--; KITJ = j; assetDirty(); }, function () { kitPend--; assetDirty(); });
@@ -3382,7 +3408,7 @@
         if (j.it.next().done) {
           kitJob = null; kitBusy--;
           if (roomCache === j.rc) j.done(j);
-          staticDirty = true; if (typeof kick === 'function') kick();
+          if (!softOn) { staticDirty = true; if (typeof kick === 'function') kick(); }
           return;
         }
       }
@@ -3415,20 +3441,21 @@
     if (kitLast.sz !== Z) { var sc = document.createElement('canvas'); sc.width = W2; sc.height = H2; var sg = sc.getContext('2d'); sg.imageSmoothingEnabled = true; sg.drawImage(kitLast.c, 0, 0, W2, H2); kitLast.s = sc; kitLast.sz = Z; }
     return kitLast.s;
   }
-  function kitBitmap(sky, L) {
+  function kitBitmap(sky, L, ready) {   // ready — 이 배율로 다 만든 것만(아직이면 null, 만들기는 시작)
     var W2 = Math.round(RW * Z), H2 = Math.round(RH * Z), lay = view + '|' + kitLayKey();
     var key = 'kit|' + Z + '|' + sky + '|' + kitLayKey() + '|' + kitLookKey(L) + (wallMasks.paw ? 'p' : '');
     if (roomCache.key === key) return roomCache.c;
+    if (!ready && kitSliceOK && softNow() && kitLast && kitLast.lay === lay) { softKit = { sky: sky, L: L }; return kitLast.c; }   // 미끄러지는 동안 — 앞 배율 바탕 그대로(그릴 때 늘림)
     kitReq = { sky: sky, L: L };
     var base = kitBase(L, W2, H2);
-    if (!base) return kitOld(lay, W2, H2);   // 벽·바닥을 만드는 중
+    if (!base) return ready ? null : kitOld(lay, W2, H2);   // 벽·바닥을 만드는 중
     var c = document.createElement('canvas'); c.width = W2; c.height = H2;
     var cg = c.getContext('2d'); cg.imageSmoothingEnabled = true; cg.imageSmoothingQuality = 'high'; cg.drawImage(base, 0, 0, W2, H2);
     var z0 = Z;
     function fin(j) { roomCache = { key: key, c: j.c, at: performance.now(), base: roomCache.base, bk: roomCache.bk }; kitLast = { lay: lay, c: j.c, z: z0 }; }
     if (!kitSliceOK) { kitRun(kitGen(c, sky, L, 'top')); fin({ c: c }); return c; }
     kitStart(key, c, kitGen(c, sky, L, 'top'), fin);   // 창·문·커튼·창밖(처음 한 번이 무거움 — 정원 집 큰 창)도 나눠서
-    return kitOld(lay, W2, H2);
+    return ready ? null : kitOld(lay, W2, H2);
   }
 
   // 창·문 자리를 다른 그리기에 알려 줌 — 창 칸(WIN_BOX: 누르면 하늘, 가랜드 자리)·문(DOOR_U: 벽 소품은 문틀 위로, 발자국·드나드는 자리)
@@ -4015,6 +4042,7 @@
     if (warmBusy || !warmQ.length) return; warmBusy = true;
     var go = function (dl) {
       warmBusy = false;
+      if (softOn) { setTimeout(warmRun, 200); return; }   // 미끄러지는 동안은 쉼
       var t0 = performance.now();
       while (warmQ.length) {
         var w = warmQ.shift(); if (w[2] !== Z) continue;   // 그새 배율이 바뀜
@@ -5093,7 +5121,7 @@
     // 보는 범위만 넓히고, 캔버스는 기기 픽셀 그대로(CSS로 줄이지 않음 — 줄이면 소품이 한 번 더 뭉개진다). 소품은 이 배율(Z)로 원본에서 곱게 다시 줄여 그린다
     fitMin = Math.min(1, vw / RW, vh / (RY1 - RY0));   // 1배에서 방이 다 들어가는 배율(넓힌 방이면 1보다 작다)
     if (zoom < 1) { var Kz = (kCss || z / dpr) * zoom; z = Kz * dpr; kCss = 0; vw = vw / zoom; vh = vh / zoom; }
-    if (z !== Z) { zAt = performance.now(); dogCache = {}; bmpCache = {}; roomCache = {}; fillCache = {}; rideCache = {}; rideMasks = {}; ballSmall = {}; }
+    if (z !== Z) { softEnd(); zAt = performance.now(); dogCache = {}; bmpCache = {}; roomCache = {}; fillCache = {}; rideCache = {}; rideMasks = {}; ballSmall = {}; }
     VW = vw; VH = vh; Z = z; K = kCss || z / dpr;
     OX = VW <= RW ? Math.round(Math.max(0, Math.min(RW - VW, XC - VW / 2))) : Math.round((RW - VW) / 2);   // 칸이 방보다 넓으면 가운데(양옆은 바탕색)
     var vy0 = tall ? TALL_Y0 : RY0;   // 12/09 내 방은 벽 꼭대기부터
@@ -5316,12 +5344,15 @@
     var dx = Math.round(-OX * Z) - c.__tx, dy = Math.round(-OY * Z) - c.__ty;
     return dx <= 0 && dy <= 0 && dx + c.width >= canvas.width && dy + c.height >= canvas.height;
   }
+  function yardOpt(x, y, w, h, sky, prep) {   // 마당에 넘기는 값 — prep이면 그림만 만들어 둠
+    return { x0: x - 1, y0: y - 1, x1: x + w + 1, y1: y + h + 1, cx: CX, cy: CY, fi: KIT.FI, fj: KIT.FJ, cell: KIT.C, z: Z, sky: sky, night: isNight(), live: canvas === LIVE_CANVAS, soft: !prep && softNow(), prep: prep };
+  }
   function buildStaticIn(o, c) {
     var g = c.getContext('2d');
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#d3c4b0'; g.fillRect(0, 0, c.width, c.height);   // 방 그림 바깥 바탕(받은 그림과 같은 색)
     if (YARD && YARD.on && o.me) {
       toDots(g); var yx = OX - dotsDX / Z, yy = OY - dotsDY / Z;
-      YARD.draw(g, { x0: yx - 1, y0: yy - 1, x1: yx + c.width / Z + 1, y1: yy + c.height / Z + 1, cx: CX, cy: CY, fi: KIT.FI, fj: KIT.FJ, cell: KIT.C, sky: skyNow(o), night: isNight(), live: canvas === LIVE_CANVAS });
+      YARD.draw(g, yardOpt(yx, yy, c.width / Z, c.height / Z, skyNow(o)));
       g.setTransform(1, 0, 0, 1, 0, 0);
     }
     staticNight = skyNow(o);
@@ -5329,7 +5360,7 @@
     kitSliceOK = canvas === LIVE_CANVAS;
     var rb = roomBitmap(myWall ? ROOM.jelly.img : (ROOM[o.theme] || ROOM.jelly).img, staticNight, myWall, lk.curtain, myFloor, o.me ? state.curtainPat : '');
     kitSliceOK = false; staticBase = !!rb;
-    if (rb) g.drawImage(rb, Math.round(-OX * Z) + dotsDX, Math.round(-OY * Z) + dotsDY);
+    if (rb) { g.imageSmoothingEnabled = true; g.drawImage(rb, Math.round(-OX * Z) + dotsDX, Math.round(-OY * Z) + dotsDY, Math.round(RW * Z), Math.round(RH * Z)); }
     toDots(g);
     if (o.me && staticNight === 'night') winStars(g);   // 창가 별자리(11/27) — 밤 창유리에 만난 날 별 + 이번 달 별
     shelfAt = {}; shelfAt = shelfPlan(o);   // 선반 위 소품은 바닥 그림자·앞뒤 순서에서 빠진다
@@ -9914,7 +9945,7 @@
   var CAM = null, CAM_PLAY = 6;
   function camPt() { var d = copter ? copDog() : host, p = P(d.i, d.j); return { x: p.x, y: p.y - (copter ? 40 : 18) }; }
   function camZoom(zm, c) {   // 배율·가운데를 바꾸고 예전 화면에서 새 화면으로 0.45초 미끄러지게(캔버스는 한 번만 새로 그림)
-    var K0 = K, OX0 = OX, OY0 = OY, L0 = canvas.offsetLeft, T0 = canvas.offsetTop;
+    var Z0 = Z, K0 = K, OX0 = OX, OY0 = OY, L0 = canvas.offsetLeft, T0 = canvas.offsetTop;
     zoom = zm; zc = c ? { x: c.x, y: c.y } : null;
     $('tools').hidden = true; tipFor = null;
     fit(); staticDirty = true; zoomSync();
@@ -9923,6 +9954,7 @@
         var sc = K0 / K, tx = L0 - canvas.offsetLeft + (OX - OX0) * K0, ty = T0 - canvas.offsetTop + (OY - OY0) * K0;
         canvas.animate([{ transform: 'translate(' + tx + 'px,' + ty + 'px) scale(' + sc + ')', transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }],
           { duration: 450, easing: 'cubic-bezier(.3,.7,.3,1)' });
+        if (Z !== Z0) softGo(480);
       }
     } catch (e) { /* 미끄러짐 없이 바로 */ }
     kick();
@@ -12434,6 +12466,7 @@
   var hidAt = 0;
   function canvasRevive() {
     if (YARD) YARD.reset();
+    softEnd();
     dogCache = {}; bmpCache = {}; roomCache = {}; roomBaseCache = {}; fillCache = {}; rideCache = {}; rideMasks = {}; ballSmall = {};
     patCache = {}; floorPatCache = {}; flipCache = {}; plateCache = {}; pawCache = {};
     Object.keys(picRaw).forEach(function (n) {   // 원본을 줄여 만든 소품 칸 그림(picFromHd)도 다시
@@ -12486,7 +12519,7 @@
     if (signParts.length > 1 && el.getBoundingClientRect().height > lh * 1.5 + 10) el.classList.add('wrap');
   }
   window.addEventListener('resize', function () { if (signParts && signParts.length) setSign(signParts); });
-  function goTo(v, stay) {   // stay = 크리스마스 방에서 지내기(xrGo) — 그 밖의 이동은 빌린 방에서 나온 것
+  function goTo(v, stay) { softEnd();   // stay = 크리스마스 방에서 지내기(xrGo) — 그 밖의 이동은 빌린 방에서 나온 것
     if (!stay) LENT = false;
     if (v >= friends.length || v < -1 - AZ.SHOWROOMS.length) v = -1;
     // 모델하우스 편집 중(11/29 가르시아 "모델하우스에서는 편집이 안 되네") — 위 방 고르기 칸·아래 방 칩으로 모델하우스를 고르면

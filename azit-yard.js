@@ -34,14 +34,14 @@
 
   // g — 방 점 단위로 맞춘 바탕 판 · o { x0, y0, x1, y1 보이는 방 점, cx 뒤 모서리 x, cy 바닥 뒤 모서리 y, fi, fj 방 넓이, cell, sky 'day|sunset|night|rain|snow', night }
   //   12/28 가르시아 "속도에 영향을 얼마나 미치는지도 체크해줘" — 끌기·확대는 바탕 판을 틀마다 새로 만들어서, 하늘·잔디를 매번 처음부터 그리면 초당 장수가 반으로 줄었다
-  //   → 지금 배율에 딱 맞춘 한 장(보이는 곳 + 사방 25%)을 두고 픽셀 그대로 붙이기만. 확대·축소가 움직이는 동안은 앞 장을 거칠게 늘려 붙이고, 멈추면 한 번 새로
+  //   → 지금 배율에 딱 맞춘 한 장(보이는 곳 + 사방 25%)을 두고 픽셀 그대로 붙이기만. 확대·축소가 움직이는 동안은 앞 장을 거칠게 늘려 붙이고, 멈추면 한 번 새로(o.soft — 방이 미끄러지는 중, 끝나면 azit.html softStep이 다시 부름)
   Y.draw = function (g, o) {
-    var wet = o.sky === 'rain' || o.sky === 'snow', m = Y.mode !== 'auto' ? Y.mode : o.sky === 'sunset' ? 'dusk' : o.sky === 'night' || (wet && o.night) ? 'night' : wet ? 'cloudy' : 'day', t = g.getTransform(), z = t.a;
+    var wet = o.sky === 'rain' || o.sky === 'snow', m = Y.mode !== 'auto' ? Y.mode : o.sky === 'sunset' ? 'dusk' : o.sky === 'night' || (wet && o.night) ? 'night' : wet ? 'cloudy' : 'day', t = g && g.getTransform(), z = o.z || t.a;   // o.z — 판 배율(getTransform 값은 끝자리가 조금 달라 미리 구운 장을 못 알아봤다)
     var key = [m, Y.strong, Y.deco, Object.keys(IM).length, o.cx, o.cy, o.fi, o.fj].join('|'), a = ground, now = performance.now();
     if (!o.live) { paint(g, o, m); if (Y.deco) deco(g, o, C[m]); return; }   // 방 사진·짤 — 그 배율로 또렷하게 바로(화면용 판은 그대로 둠)
     if (z !== lastZ) { if (lastZ && now - zAt < 200) zRun = now; zAt = now; lastZ = z; }   // 200ms 안에 배율이 또 바뀌면 움직이는 중
-    var moving = now - zRun < 160, has = function (b) { return !!b && b.key === key && b.x0 <= o.x0 && b.y0 <= o.y0 && b.x1 >= o.x1 && b.y1 >= o.y1; };
-    if (moving) { clearTimeout(late); late = setTimeout(function () { zRun = -1e9; if (Y.redraw) Y.redraw(); }, 200); }
+    var moving = o.soft || now - zRun < 160, has = function (b) { return !!b && b.key === key && b.x0 <= o.x0 && b.y0 <= o.y0 && b.x1 >= o.x1 && b.y1 >= o.y1; };
+    if (moving && !o.soft) { clearTimeout(late); late = setTimeout(function () { zRun = -1e9; if (Y.redraw) Y.redraw(); }, 200); }
     if (moving && !(has(a) && a.z === z)) {   // 움직이는 동안 쓰는 작은 밑그림(방 점 1 = 1.5픽셀) — 방 둘레 전체를 한 번만
       if (!has(rough)) rough = small(o, m, key);
       a = rough;
@@ -50,6 +50,7 @@
       a = ground = plate(o, m, key, z, o.x0 - px, o.y0 - py, o.x1 + px, o.y1 + py);
       clearTimeout(pre); pre = setTimeout(function () { if (!has(rough)) rough = small(o, m, key); }, 400);   // 밑그림은 한가할 때 미리 — 확대·축소가 시작되는 순간 멈칫하지 않게
     }
+    if (o.prep) return;
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
     var x = Math.round(a.x0 * z + t.e), y = Math.round(a.y0 * z + t.f);
     if (a.z === z) g.drawImage(a.c, x, y); else g.drawImage(a.c, x, y, Math.round(a.c.width * z / a.z), Math.round(a.c.height * z / a.z));
