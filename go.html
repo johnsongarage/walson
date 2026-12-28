@@ -279,7 +279,7 @@
 <script src="infra-pins.js?v=32"></script>
 <script src="shop-visits.js?v=4"></script>
 <script src="qr-scan.js?v=7"></script>
-<script src="walk-screen.js?v=8"></script>
+<script src="walk-screen.js?v=9"></script>
 <script src="walk-lines.js?v=21"></script>
 <script src="walk-go-say.js?v=1"></script>
 <style>
@@ -642,11 +642,13 @@
   // 기록 저장 → 끝 화면으로. 시간만 잰 산책은 거리·길이 없고, 보상 횟수(주민증 성장·발도장)에는 넣지 않는다
   // — 버튼만 눌러 횟수를 채우는 걸 막기 위함(기획표 V1-22와 같은 기준). 오늘·주간 시간에는 들어간다.
   function finish(minutes) {
+    // 12/28 가르시아 "1분이 안 되면 별을 안 줄래" — 예전엔 1분으로 올려 적어 별이 떴다. 위치 쓰는 산책(walk-engine.js)과 같게 저장하지 않음
+    if (minutes < 1) { WalsonStore.clearActiveWalk(); alert('1분이 안 된 산책이라 저장하지 않았어요.'); location.replace('index.html'); return; }
     var walks = WalsonStore.walks();
     // 12/22 다른 창에서 이미 끝낸 산책이면 두 번 적지 않고 끝 화면으로
     if (walks.some(function (w) { return w && w.mode === 'time' && w.startedAt === active.startedAt; })) { WalsonStore.clearActiveWalk(); location.replace('walk-end.html'); return; }
     walks.push({
-      date: dateKey(new Date(active.startedAt)), distanceKm: 0, durationMin: Math.max(1, minutes),
+      date: dateKey(new Date(active.startedAt)), distanceKm: 0, durationMin: minutes,
       route: [], stampRoute: [], rewardEligible: false, gapMin: 0, mode: 'time',
       pauseMin: Math.round(((active.pausedMs || 0) + (active.pausedAt ? Date.now() - active.pausedAt : 0)) / 60000) || undefined,   // 12/21 일시정지한 분(걸은 시간엔 안 들어감)
       startedAt: active.startedAt   // 끝 화면의 "○시 ○분 출발"(2026-11-16 2단계). 이 폰 안에만 있다
@@ -725,6 +727,11 @@
     if (active.friend && active.friend.length) w.friendMarks = active.friend.slice();
     if (active.notes && active.notes.length) w.notes = active.notes.slice();
     if (active.poop && active.poop.length) { w.poopMarks = active.poop.slice(); w.poop = Math.min(2, active.poop.length); }   // 끝 화면 "응가 치웠나요?" 미리 고름(엔진 addPoop과 같게)
+    // 12/28 자리를 못 받은 것 — 한 일은 남긴다(응가는 끝 화면 칩, 친구는 '친구를 만났어요', 소변은 수만 — walk-film.js가 읽음)
+    var lost = (active.noSpot || []).filter(function (x) { return x && x.t <= endT; }), of = function (k) { return lost.filter(function (x) { return x.k === k; }); };
+    if (of('poop').length) w.poop = Math.min(2, (w.poop || 0) + of('poop').length);
+    if (of('friend').length) w.did = ['friend'];
+    if (of('pee').length) w.peeNoSpot = of('pee').length;
   }
   function saveActive() { if (active && WalsonStore.activeWalk()) WalsonStore.saveActiveWalk(active); }
   // 한 번 읽기 — 30초 안에 읽은 자리는 다시 쓴다(연달아 꽂을 때 빠르게). 돌려주는 값: { ok, weak, at:[lat,lng], t }
@@ -748,13 +755,13 @@
   // 흐린 자리(오차 MAX_ACC m 넘음)·위치가 막혔을 때 작은 판 하나 — [켜는 법 보기](location-guide.html, 돌아오면 산책 그대로) · [괜찮아요].
   // 이 휴대폰에서 두 번까지(walson_loc_tip_n) — 재촉하지 않게
   var LOC_TIP = 'walson_loc_tip_n';
-  function locTip(denied) {
+  function locTip(denied, done) {
     var n = 0; try { n = +localStorage.getItem(LOC_TIP) || 0; } catch (e) { n = 2; }
     if (n >= 2 || document.getElementById('loc-tip')) return false;
     try { localStorage.setItem(LOC_TIP, String(n + 1)); } catch (e) { /* 이번만 */ }
     var box = document.createElement('div'); box.className = 'loc-tip'; box.id = 'loc-tip'; box.setAttribute('role', 'dialog');
-    box.innerHTML = '<p class="lt-t">' + (denied ? '위치가 막혀 있어요' : '위치가 흐려요') + '</p>' +
-      '<p class="lt-s">' + (denied ? '자리를 남기려면 위치를 허용하고 ‘정확한 위치’를 켜 주세요.' : '휴대폰의 ‘정확한 위치’가 꺼져 있으면 자리가 엉뚱한 곳에 찍혀요.') + '</p>' +
+    box.innerHTML = '<p class="lt-t">' + (denied ? '위치가 막혀 있어요' : done ? '자리를 못 받았어요' : '위치가 흐려요') + '</p>' +
+      '<p class="lt-s">' + (done ? done + '. ' : '') + (denied ? '자리를 남기려면 위치를 허용하고 ‘정확한 위치’를 켜 주세요.' : done ? '하늘이 트인 곳에서 잘 잡혀요. 계속 안 되면 ‘정확한 위치’를 켜 주세요.' : '휴대폰의 ‘정확한 위치’가 꺼져 있으면 자리가 엉뚱한 곳에 찍혀요.') + '</p>' +
       '<div class="lt-b"><a class="lt-go" href="location-guide.html?back=go">켜는 법 보기</a><button type="button" class="lt-x">괜찮아요</button></div>';
     document.body.appendChild(box);
     box.querySelector('.lt-x').addEventListener('click', function () { box.remove(); });
@@ -852,8 +859,16 @@
       if (k === 'poop' && !lines) poopPop();   // 선 세계면 연출 없음(카툰 응가 컷이 겹쳐 개가 둘로 보여서) — 12/20 가르시아 "똥 눌 땐 전봇대 보여주지 마"로 전봇대 응가 장면도 뺌
       if (k === 'pee' && lines) lines.pole('mark');   // 12/20 소변 핀 — 그 자리에 전봇대 · 킁킁 · "내 이름 남겼어"(그림만)
       if (k === 'friend' && WalkScreen.scanShop) WalkScreen.scanShop(showPinNotice);   // 자리를 남기면서 바로 QR 찍기
+      // 12/28 산책 화면 비평 1번 — 위치를 못 받으면 '응가 했다'까지 버려지던 것: 한 일을 먼저 적어 두고, 자리를 받으면 그 자리로 바꿈
+      var DONE = { poop: '응가는 적었어요', pee: '소변은 적었어요', friend: '친구는 적었어요' }, held = null, slow = null;
+      if (DONE[k] && walking()) {
+        held = { k: k, t: Date.now() }; (active.noSpot = active.noSpot || []).push(held); saveActive();
+        if (k !== 'friend') slow = setTimeout(function () { showPinNotice(DONE[k] + ' · 자리 찾는 중', 'info'); }, 400);   // 자리를 바로 받으면 이 말은 건너뜀
+      }
       wait.then(function (got) {
-        close();
+        clearTimeout(slow); close();
+        if (held && got.ok && got.at) { active.noSpot = active.noSpot.filter(function (x) { return x !== held; }); saveActive(); }
+        if (held && !(got.ok && got.at)) { locTip(got.denied, DONE[k]); if (k !== 'friend') showPinNotice(DONE[k] + ' · 자리는 못 받았어요', 'info'); return; }
         if (!got.ok || !got.at) { if (!locTip(got.denied)) showPinNotice('위치를 못 받았어요. 위치를 허용하고 하늘이 트인 곳에서 다시 밀어 주세요.', 'warn'); return; }
         if (!walking()) return;
         if (k === 'pin') {

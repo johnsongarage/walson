@@ -20,55 +20,56 @@
   // 12/16 가르시아 "9개로" — 톡톡 판은 칩 아홉: '느긋하게 걸었어요'·'쉬었다 왔어요'는 '짧게 다녀왔어요'와 겹쳐 뺌(이미 고른 기록이면 보임, 기록 고치기 판엔 그대로)
   var TOK_DID = ['new', 'friend', 'run'];
   var css = document.createElement('style');
-  css.textContent =
-    '.we{position:fixed;inset:0;z-index:4000;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,5,22,.18)}' +
+  css.textContent =   // 12/28 산책 화면 비평 3번 — 남색 유리 판(낮 풍경이 비쳐 글씨 명암 2.4~4.2)을 산책 톤 오트밀 수첩으로(12/19 '기록 편집은 어디서 열든 산책 톤 수첩 하나')
+    '.we{position:fixed;inset:0;z-index:4000;display:flex;align-items:flex-end;justify-content:center;background:rgba(44,32,24,.3)}' +
     '.we[hidden],.we [hidden]{display:none!important}' +
-    '.we-sheet{width:100%;max-width:520px;max-height:90vh;overflow-y:auto;background:rgba(12,14,40,.5);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);color:#f1eeff;border-radius:22px 22px 0 0;' +
-    'border-top:1px solid rgba(255,255,255,.14);padding:12px max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px));font-family:WalsonSans,system-ui,sans-serif;' +
+    '.we-sheet{width:100%;max-width:520px;max-height:90vh;overflow-y:auto;background:#f7efe2;color:#3a2a1c;border-radius:22px 22px 0 0;' +
+    'border-top:1px solid #e0d2ba;padding:12px max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px));font-family:WalsonSans,system-ui,sans-serif;' +
     'transform:translateY(0);transition:transform .28s cubic-bezier(.2,.8,.2,1)}' +
     '.we.in .we-sheet{transform:translateY(100%)}' +
-    '.we-grip{width:40px;height:4px;border-radius:2px;background:rgba(255,255,255,.25);margin:0 auto 8px}' +
+    '.we-grip{width:40px;height:4px;border-radius:2px;background:#d3c3a8;margin:0 auto 8px}' +
     '.we-head{display:flex;align-items:center;justify-content:space-between}' +
-    '.we-head h3{margin:0;font-family:Hahmlet,WalsonSans,serif;font-size:19px;font-weight:800;color:#fff3dc}' +
-    '.we-x{width:40px;height:40px;border:0;background:none;color:rgba(230,224,255,.8);cursor:pointer;display:grid;place-items:center}' +
+    '.we-head h3{margin:0;font-family:Hahmlet,WalsonSans,serif;font-size:19px;font-weight:800;color:#2c2018}' +
+    '.we-x{width:44px;height:44px;margin-right:-8px;border:0;background:none;color:#5f4a36;cursor:pointer;display:grid;place-items:center}' +
     '.we-x svg{width:20px;height:20px}' +
-    '.we-q{margin:16px 0 0}.we-q>b{display:block;font-size:15px;font-weight:800;margin-bottom:8px;color:#f1eeff}' +
-    '.we-q small{font-weight:600;color:rgba(230,224,255,.7);margin-left:6px;font-size:14px}' +
+    '.we-q{margin:16px 0 0}.we-q>b{display:block;font-size:15px;font-weight:800;margin-bottom:8px;color:#3a2a1c}' +
+    '.we-q small{font-weight:600;color:#6b5540;margin-left:6px;font-size:14px}' +
     '.we-ch{display:flex;flex-wrap:wrap;gap:6px}' +
-    '.we-ch button{min-height:42px;padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#f1eeff;font:inherit;font-size:15px;font-weight:700;cursor:pointer}' +
+    '.we-ch button{min-height:42px;padding:8px 13px;border-radius:999px;border:1px solid #dccbaf;background:#fffaf0;color:#3a2a1c;font:inherit;font-size:15px;font-weight:700;cursor:pointer}' +
     '.we-tok{gap:7px}.we-tok button{min-height:46px;padding:9px 15px;font-size:16px}.we-tok button.lead{font-weight:800}' +
-    '.we-tok button{display:inline-flex;align-items:center;gap:6px;padding-left:10px}.we-ti{width:24px;height:24px;object-fit:contain;flex:none;opacity:.78;transition:opacity .15s,transform .15s}.we-tok button[aria-pressed="true"] .we-ti{opacity:1;transform:scale(1.12)}' +
-    '.we-lead{font-size:14px;color:rgba(230,224,255,.72);margin:16px 0 8px;font-weight:600}' +
+    '.we-tok button{display:inline-flex;align-items:center;gap:6px;padding-left:10px}.we-ti{width:24px;height:24px;object-fit:contain;flex:none;opacity:1;transition:opacity .15s,transform .15s}.we-tok button[aria-pressed="true"] .we-ti{opacity:1;transform:scale(1.12)}' +
+    '.we-lead{font-size:14px;color:#6b5540;margin:16px 0 8px;font-weight:600}' +
     '.we-ch.sm{margin-top:8px}.we-ch.sm button{min-height:34px;padding:5px 11px;font-size:14px;font-weight:600}' +
-    '.we-ch button[aria-pressed="true"]{background:rgba(255,211,138,.2);border-color:rgba(255,211,138,.85);color:#fff3dc}' +
+    '.we-ch button[aria-pressed="true"]{background:#ffe09a;border-color:#c98f12;color:#2c2018}' +
     '.we-ph{display:flex;flex-wrap:wrap;gap:8px}' +
-    '.we-ph figure{position:relative;margin:0;width:72px;height:72px;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.06)}' +
+    '.we-ph figure{position:relative;margin:0;width:72px;height:72px;border-radius:12px;overflow:hidden;background:#fffaf0}' +
     '.we-ph img{width:100%;height:100%;object-fit:cover;display:block}' +
     '.we-ph figure button{position:absolute;right:3px;top:3px;width:26px;height:26px;border:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:1;cursor:pointer}' +
-    '.we-ph label{width:72px;height:72px;border-radius:12px;border:1.5px dashed rgba(255,211,138,.6);display:grid;place-items:center;font-size:28px;color:#ffd38a;cursor:pointer}' +
-    '.we input[type=text],.we input[type=number]{width:100%;padding:11px 13px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#f1eeff;font:inherit;font-size:16px;box-sizing:border-box}' +
-    '.we input::placeholder{color:rgba(230,224,255,.45)}' +
+    '.we-ph label{width:72px;height:72px;border-radius:12px;border:1.5px dashed #a5834f;display:grid;place-items:center;font-size:28px;color:#7a5a1c;cursor:pointer}' +
+    '.we input[type=text],.we input[type=number]{width:100%;min-height:46px;padding:11px 13px;border-radius:12px;border:1px solid #dccbaf;background:#fffaf0;color:#3a2a1c;font:inherit;font-size:16px;box-sizing:border-box}' +
+    '.we input::placeholder{color:#7a6450}' +
     '.we input[type=number]{width:110px}' +
-    '.we-more{display:block;margin:16px 0 0;padding:8px 0;border:0;background:none;color:rgba(255,211,138,.95);font:inherit;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}' +
+    '.we-more{display:block;min-height:44px;margin:12px 0 0;padding:12px 0;border:0;background:none;color:#7a5a1c;font:inherit;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}' +
     '.we #we-min+.lockq{margin-top:8px}' +
-    '.we .lockq.bad{color:#ffc9a3;font-weight:700}' +
-    '.we .lockq{font-size:14px;color:rgba(230,224,255,.7);margin:0;word-break:keep-all}' +
+    '.we .lockq.bad{color:#a5341f;font-weight:700}' +
+    '.we .lockq{font-size:14px;color:#6b5540;margin:0;word-break:keep-all}' +
     '.we-ph label.on{font-size:13px;font-weight:700;pointer-events:none}' +
-    '.we-save{display:block;width:100%;height:54px;margin-top:20px;border:0;border-radius:16px;background:#ffe7a8;color:#2b2140;font:inherit;font-size:17px;font-weight:800;cursor:pointer;' +
-      'position:sticky;bottom:0;z-index:2;box-shadow:0 -14px 22px rgba(12,14,40,.6)}' +   // 12/15 판이 길어도 [저장하기]는 늘 아래에 보이게(작은 폰에선 내려야 보였음)
-    '.we-rescue{display:block;width:100%;min-height:48px;margin-top:12px;border:1px solid rgba(255,211,138,.75);border-radius:14px;background:rgba(255,211,138,.12);color:#fff3dc;font:inherit;font-size:16px;font-weight:800;cursor:pointer}' +
+    '.we-save{display:block;width:100%;height:54px;margin-top:20px;border:0;border-radius:16px;background:#f2b52f;color:#2c2018;font:inherit;font-size:17px;font-weight:800;cursor:pointer;' +
+      'position:sticky;bottom:0;z-index:2;box-shadow:0 -10px 14px #f7efe2,0 18px 0 #f7efe2,0 50px 0 #f7efe2}' +   // 12/15 판이 길어도 [저장하기]는 늘 아래에 보이게(작은 폰에선 내려야 보였음)
+    '.we-rescue{display:block;width:100%;min-height:48px;margin-top:12px;border:1px solid #d2aa5c;border-radius:14px;background:#fbe9bd;color:#2c2018;font:inherit;font-size:16px;font-weight:800;cursor:pointer}' +
+    '.we-rescue,.we-links,.we-del,.we-confirm{position:relative;z-index:3}' +   // [저장하기] 아래를 가리는 바탕이 이 줄들은 안 덮게
     '.we-rescue:disabled{opacity:.55;cursor:default}' +
-    '.we-del{display:block;margin:16px auto 0;padding:10px 14px;border:0;background:none;color:rgba(230,224,255,.65);font:inherit;font-size:15px;text-decoration:underline;cursor:pointer}' +
-    '.we-confirm{margin-top:14px;padding:14px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);font-size:15px;line-height:1.5;word-break:keep-all}' +
-    '.we-confirm .row{display:flex;gap:8px;margin-top:10px}.we-confirm button{flex:1;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:none;color:#f1eeff;font:inherit;font-weight:800;cursor:pointer}' +
+    '.we-del{display:block;margin:16px auto 0;padding:10px 14px;border:0;background:none;color:#6b5540;font:inherit;font-size:15px;text-decoration:underline;cursor:pointer}' +
+    '.we-confirm{margin-top:14px;padding:14px;border-radius:14px;background:#fffaf0;border:1px solid #dccbaf;font-size:15px;line-height:1.5;word-break:keep-all}' +
+    '.we-confirm .row{display:flex;gap:8px;margin-top:10px}.we-confirm button{flex:1;height:44px;border-radius:12px;border:1px solid #dccbaf;background:none;color:#3a2a1c;font:inherit;font-weight:800;cursor:pointer}' +
     '.we-confirm button.go{background:#b4567a;border-color:transparent;color:#fff}' +
-    '.we-top{margin-top:2px}.we-top p{margin:2px 0 0;font-size:15px;color:rgba(230,224,255,.75)}' +
-    '.we-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.we-chips span{padding:6px 11px;border-radius:999px;background:rgba(255,211,138,.16);border:1px solid rgba(255,211,138,.5);color:#fff3dc;font-size:14px;font-weight:700}' +
+    '.we-top{margin-top:2px}.we-top p{margin:2px 0 0;font-size:15px;color:#6b5540}' +
+    '.we-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.we-chips span{padding:6px 11px;border-radius:999px;background:#fbe9bd;border:1px solid #d2aa5c;color:#2c2018;font-size:14px;font-weight:700}' +
     '.we-gift:not([hidden]){display:block;margin-top:10px}' +
-    '.we .wg-row{margin:0;background:rgba(255,255,255,.06);border:1px solid rgba(255,211,138,.6);box-shadow:none;color:#fff3dc;border-radius:14px}.we .wg-row .wg-ic{background:#ffd38a;color:#2b2140}' +
-    '.we-links{margin-top:12px;display:flex;flex-direction:column;gap:8px}.we-links button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;padding:10px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#f1eeff;font:inherit;font-size:15px;font-weight:700;text-align:left;cursor:pointer}' +
-    '.we-links button::after{content:"›";font-size:20px;color:rgba(255,211,138,.9)}' +
-    '.we button:focus-visible,.we input:focus-visible,.we label:focus-within{outline:2px solid #ffd38a;outline-offset:2px}' +
+    '.we .wg-row{margin:0;background:#fffaf0;border:1px solid #d2aa5c;box-shadow:none;color:#2c2018;border-radius:14px}.we .wg-row .wg-ic{background:#ffd38a;color:#2b2140}' +
+    '.we-links{margin-top:12px;display:flex;flex-direction:column;gap:8px}.we-links button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;padding:10px 14px;border-radius:14px;border:1px solid #dccbaf;background:#fffaf0;color:#3a2a1c;font:inherit;font-size:15px;font-weight:700;text-align:left;cursor:pointer}' +
+    '.we-links button::after{content:"›";font-size:20px;color:#7a5a1c}' +
+    '.we button:focus-visible,.we input:focus-visible,.we label:focus-within{outline:2px solid #3a2a1c;outline-offset:2px}' +
     '@media (prefers-reduced-motion:reduce){.we-sheet{transition:none}}';
   document.head.appendChild(css);
 
@@ -256,7 +257,7 @@
     if (window.WalsonGift && !wr.noGift) {   // 12/22 가르시아 "선물 줄 빼기" — 산책 끝(walk-end-3.js)에선 적는 도중 선물로 안 빠지게, 여는 곳은 아지트 한 곳
       var g = document.createElement('div'); g.className = 'we-gift'; el.appendChild(g); WalsonGift.mount(g);
       // 선물이 왔으면 기록 판을 먼저 띄우고 그 위에 고르기 창(12/02 가르시아 "같은 톤 · 고르게") — [아지트에 놓기]로 떠나면 적던 답부터 저장
-      WalsonGift.tone = 'night';
+      WalsonGift.tone = '';   // 12/28 기록 판이 오트밀이 되어 선물 창도 밝은 톤
       WalsonGift.beforeGo = function () { leave(); return true; };
       // 12/15 저절로 띄우지 않음(가르시아 "1~6번 고쳐줘" — 답하는 중에 카드가 덮었다): 저장하면 하늘로 가기 전에 산책 끝 화면이 띄움, 지금 보고 싶으면 [선물 도착 ›]
     }
