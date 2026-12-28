@@ -586,12 +586,23 @@
     p.then((sh) => { if (!sh) delete tMemo[key]; });
     return p;
   }
+  // 12/28 가르시아 "열자마자 누를 때 끊기는 것도 줄여줘" — 별 자리 재기는 한 번에 1~2초(느린 휴대폰) 화면을 붙든다. [아지트]처럼 급하지 않은 화면(WALSON_CONST_LATE)은
+  //   연 지 20초가 넘고 10초 동안 손을 안 댔을 때(또는 화면이 가려졌을 때)만 잼
+  let touched = 0;
+  if (window.WALSON_CONST_LATE) ['pointerdown', 'pointermove', 'wheel', 'keydown'].forEach((t) => window.addEventListener(t, () => { touched = performance.now(); }, { capture: true, passive: true }));
+  function quiet() {
+    if (!window.WALSON_CONST_LATE) return Promise.resolve();
+    return new Promise((ok) => (function w() {
+      const n = performance.now();
+      if (document.hidden || (n > 20000 && n - touched > 10000)) { if (window.requestIdleCallback) requestIdleCallback(ok, { timeout: 2000 }); else ok(); } else setTimeout(w, 1000);
+    })());
+  }
   // 재 둔 별 자리(없으면 null — 부르는 쪽은 산책 가자 모양으로 대신하고, 조금 뒤 재 둠)
   function themed(key) {
     const c = tCache()[key], s = themeSrc(key);
     if (c && c.v === TV && (c.bk || '') === (s && s.bk || '') && Array.isArray(c.pts) && c.pts.length === 15 && c.c && c.k) return c;
     if (s) {   // 12/20 렉 — [아지트]처럼 별자리가 작은 그림일 뿐인 화면(WALSON_CONST_LATE)은 방이 다 뜨고 휴대폰이 쉴 때 잼
-      if (window.WALSON_CONST_LATE && window.requestIdleCallback) setTimeout(() => requestIdleCallback(() => measureTheme(key), { timeout: 6000 }), 8000);
+      if (window.WALSON_CONST_LATE) quiet().then(() => measureTheme(key));
       else setTimeout(() => measureTheme(key), 2500);
     }
     return null;
@@ -599,7 +610,7 @@
   // 미리 재 두기(이번 달·다음 달) — 차례로 하나씩
   function warm(keys) {
     const c = tCache(), todo = keys.filter((k) => { const s = k && themeSrc(k); return s && !(c[k] && c[k].v === TV && (c[k].bk || '') === s.bk); });
-    todo.reduce((p, k) => p.then(() => measureTheme(k)), Promise.resolve());
+    todo.reduce((p, k) => p.then(quiet).then(() => measureTheme(k)), Promise.resolve());
   }
   const figUrl0 = figUrl;
   figUrl = function (id) {
@@ -609,5 +620,5 @@
 
   window.WalsonDogStars = { analyze, shapeOf, mine, ensure, figUrl, themeKey, themed, warm, measure: measureTheme, themeSrc, boxOf, faceOf, fitOf, POSE, CUT, FIG_S, NAMES, NAMES_F };
   // 우리 개 그림이 있는데 아직 안 쟀으면 화면이 뜨고 조금 뒤 한 번 재 둠(다음에 여는 별자리부터 우리 개 모양)
-  setTimeout(() => { const go = () => ensure(); if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else go(); }, 2500);
+  setTimeout(() => { const go = () => quiet().then(() => ensure()); if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else go(); }, 2500);
 })();

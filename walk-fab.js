@@ -110,7 +110,14 @@
   card.setAttribute('aria-modal', 'true');
   sheet.appendChild(card);
   sheet.addEventListener('click', function (e) { if (e.target === sheet) close(); });
-  function close() { sheet.hidden = true; }
+  var wb = null;   // 휴대폰 뒤로 가기·Esc로 이 창만 닫기(12/28, WalsonBack = quick-set.js)
+  function close() {
+    var home = !sheet.hidden && sheet.contains(document.activeElement);
+    sheet.hidden = true;
+    if (wb) { wb.done(); wb = null; }
+    if (home) fab.focus({ preventScroll: true });
+  }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !sheet.hidden) { e.preventDefault(); close(); } });
   function closeBtn() { var b = el('button', 'wf-close', '닫기'); b.type = 'button'; b.addEventListener('click', close); return b; }
 
   function showChoices() {
@@ -234,6 +241,7 @@
     if (a) { location.href = a.href; return; }
     showChoices();
     sheet.hidden = false;
+    if (!wb && window.WalsonBack) wb = WalsonBack(function () { wb = null; close(); });
   });
 
   // 휴대폰 뒤로 가기로 돌아온 화면(bfcache)은 떠날 때 모습 그대로라 창이 열려 있을 수 있다(12/07)
