@@ -649,10 +649,12 @@
     // 남은 날로는 못 채우는 달 끝에는 '며칠 더'라 하지 않고 다음 달에 새로 시작한다고 적는다. 완성될 모양은 미리 말하지 않는다(12/23)
     function howLine(got) {
       var box = $('.e3-how', root), m = rs && rs.month;
-      if (!got || !m || m.full || !S.DAYS || !m.days) { box.hidden = true; return; }
+      // 12/28 가르시아 "tip 횟수 줄여줘" — 그 달 걸은 날 첫날 · 절반(4일) · 하루 전(7일)에만, 같은 날 두 번째 산책엔 없음
+      if (!got || !m || m.full || !S.DAYS || !rs.newDay || [1, S.DAYS / 2, S.DAYS - 1].indexOf(m.days) < 0) { box.hidden = true; return; }
       var left = S.DAYS - m.days, nm = S.starName ? S.starName() : '우리 개 별자리', d = new Date(), y = d.getFullYear(), mo = d.getMonth();
       var now = y + '-' + (mo < 9 ? '0' : '') + (mo + 1), rest = m.ym === now ? new Date(y, mo + 1, 0).getDate() - d.getDate() : 0, ls = [];
       if (m.days === 1) ls.push('산책하면 빈 동그라미에 별이 켜져요');
+      if (left <= rest && left === m.days) ls.push('벌써 절반이에요');
       if (left <= rest) ls.push((left === 1 ? '하루만' : left + '일') + ' 더 걸으면 ' + nm + '가 완성돼요');
       else { ls.push('한 달에 ' + S.DAYS + '일 걸으면 ' + nm + '가 완성돼요'); if (m.days > 1) ls.push((Number(m.ym.slice(5, 7)) % 12 + 1) + '월에 새 별자리를 시작해요'); }
       box.innerHTML = '<b>tip.</b>' + ls.map(esc).join('<br>'); box.hidden = false;
