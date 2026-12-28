@@ -428,6 +428,7 @@
   .mine-row .me-btns .me-del { margin-right: auto; color: #b23a2a; }
   .mine-row .me-btns .me-ok { background: var(--hl); color: var(--hl-ink, var(--ink)); }
   .mine-row button { flex: none; height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--panel-border); background: var(--bg); font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; }
+  .mine-row.mine-more button { flex: 1; height: 44px; font-size: 15px; }
   .mine-none { padding: 18px 14px; font-size: 15px; color: var(--ink-soft); list-style: none; }
   .mine-day { display: flex; align-items: center; gap: 8px; height: 44px; margin-top: 6px; padding: 0 6px 0 14px; border-radius: 14px; background: var(--ink); color: var(--panel); font-size: 15px; font-weight: 700; box-shadow: 0 4px 12px rgba(var(--shadow-rgb), .2); pointer-events: auto; }
   .mine-day[hidden] { display: none; }
@@ -763,7 +764,8 @@
     });
     if (typeof paintMission === 'function' && missionCard) paintMission();
     paintAreaBtns();   // 근처 것만(동반 가게·지킴이 버튼·빈 동네 안내·이 지역 탐색 알약)
-    renderSheet();   // 목록 시트(걸어서 몇 분·가까운 순·Lv가 바뀜)
+    // 메모를 고치는 중이면 목록을 다시 안 그린다 — 위치를 받는 순간 쓰던 글자가 끊긴다(12/28)
+    if (!(memoEdit && sheetOpen() && lsList.querySelector('.memo-edit'))) renderSheet();   // 목록 시트(걸어서 몇 분·가까운 순·Lv가 바뀜)
   }
 
   // 마커와 팝업 모양은 infra-pins.js가 정한다: 동반 스팟(특히 사진 있는 가게 강아지)이 크고 앞에,
@@ -1565,8 +1567,8 @@
     shopLink.textContent = '동반 가게 ' + ns.length; shopLink.hidden = !ns.length;
     guardLink.textContent = '지킴이 ' + ng.length; guardLink.hidden = !ng.length;
     if ((sheetMode === 'shop' && !ns.length) || (sheetMode === 'guard' && !ng.length)) sheetMode = 'view';
-    // 기준점 근처에 등록된 곳이 하나도 없으면 빈 동네 안내 한 줄 — 알려 주면 지도에 올린다(카톡 채널 1:1)
-    var empty = !!bs && !ns.length && !ng.length && !nsos.length && !InfraPins.GUARDIAN_DEMO;
+    // (서랍 보기에서만, 12/28) 기준점 근처에 등록된 곳이 하나도 없으면 빈 동네 안내 한 줄 — 알려 주면 지도에 올린다(카톡 채널 1:1)
+    var empty = DRAWER && !!bs && !ns.length && !ng.length && !nsos.length && !InfraPins.GUARDIAN_DEMO;
     areaNote.innerHTML = '';
     if (empty) {
       areaNote.appendChild(document.createTextNode((bs.kind === 'explore' ? '이 지역' : '우리 동네') + ' 가게·병원은 아직 모으는 중이에요. '));
@@ -1879,18 +1881,29 @@
   var MT = 'mark';
   function paintMineSummary(sum) {
     sum.className = 'sum two';
-    var nowD = new Date(), mon = new Date(nowD.getFullYear(), nowD.getMonth(), 1).getTime();
-    var parks = Object.keys(MINE.parks).map(function (k) { return MINE.parks[k]; });
+    var parks = Object.keys(MINE.parks);
     if (!MINE.marks.length && !parks.length && !memoList().length) {
       sum.appendChild(mk('b', '', '아직 남긴 자리가 없어요'));
       sum.appendChild(mk('small', '', '산책 중에 남긴 자리가 여기 모여요'));
       return;
     }
-    var mm = MINE.marks.filter(function (m) { return m.t >= mon; }), fr = mm.filter(function (m) { return m.k[0] === 'friendMarks'; }).length;
-    var pm = parks.filter(function (p) { return p.month > 0; }).length;
-    sum.appendChild(mk('b', '', (nowD.getMonth() + 1) + '월 남긴 자리 ' + mm.length + (pm ? ' · 들른 공원 ' + pm + '곳' : '')));   // 12/21 산책은 시간만 재서 공원은 예전 기록에만 — 0이면 안 적음
+    // 12/28 셈은 목록·지도와 같이 지난 30일(MARK_DAYS) — 달로 세면 매달 1일에 아래 목록이 있는데도 0이었음
+    var fr = MINE.marks.filter(function (m) { return m.k[0] === 'friendMarks'; }).length;
+    sum.appendChild(mk('b', '', '지난 ' + MARK_DAYS + '일 남긴 자리 ' + MINE.marks.length + (parks.length ? ' · 들른 공원 ' + parks.length + '곳' : '')));   // 공원은 예전 기록에만 — 0이면 안 적음
     // 12/21 가르시아 "지난 산책 탭 빼줘" — 그날 산책은 별자리에, 핀은 남긴 자리·메모에 있어서 [지난 산책] 탭과 'N번' 셈을 뺌(킁킁명소가 그 끝 자리로)
     if (fr) sum.appendChild(mk('small', '', '친구 ' + fr + '번 만났어요'));
+  }
+  var MORE_STEP = 60, markN = MORE_STEP;   // 목록은 60줄씩 — 남았으면 끝에 [N개 더 보기](12/28)
+  function moreRow(left, go) {
+    var li = mk('li', 'mine-row mine-more'), b = mk('button', '', left + '개 더 보기');
+    b.type = 'button';
+    b.addEventListener('click', function () {
+      var at = lsList.children.length - 1, y = lsBody.scrollTop;
+      go(); renderSheet(); lsBody.scrollTop = y;
+      var nx = lsList.children[at], nb = nx && nx.querySelector('button');
+      if (nb) nb.focus({ preventScroll: true });   // 이어서 볼 첫 줄로
+    });
+    li.appendChild(b); lsList.appendChild(li);
   }
   function mineRow(icon, title, sub, btn, onBtn) {
     var li = mk('li', 'mine-row'), ic = mk('span', 'mi'), tx = mk('span', 'tx', title);
@@ -1899,7 +1912,10 @@
     if (btn) { var b = mk('button', '', btn); b.type = 'button'; b.addEventListener('click', onBtn); li.appendChild(b); }
     lsList.appendChild(li);
   }
-  function flyTo(ll, marker) {
+  // 목록·찾기에서 고른 자리로 — 위 칩으로 꺼 두었으면 먼저 켠다(12/28 동네 비평: 끈 채로 누르면 빈 지도만 나왔음)
+  function flyTo(ll, marker, on) {
+    if (on === 'park') { parkOn = true; sync(); }
+    else if (on) { filter.set('marks', true); filter.set(on, true); sync(); }   // 내 핀(mine)은 남긴 자리(marks) 칩을 같이 따름
     setSheet('peek');
     map.setView(ll, Math.max(map.getZoom(), 17), { animate: false });
     if (marker) setTimeout(function () { if (marker._map) marker.openPopup(); }, 150);   // 확대에 따라 층이 붙은 뒤에 열기
@@ -1911,6 +1927,13 @@
       .sort(function (a, b) { return b.t - a.t; });
   }
   var memoEdit = null;   // 고치는 중인 핀 id
+  // 쓰다 만 메모(12/28 동네 비평) — [저장]·[취소] 전에 지도나 다른 탭을 눌러도 다시 [고치기]를 열면 그대로. 앱을 연 동안만, 이 휴대폰에만
+  var DRAFT_KEY = 'walson_memo_draft', memoDrafts = {};
+  try { memoDrafts = JSON.parse(sessionStorage.getItem(DRAFT_KEY)) || {}; } catch (e) { memoDrafts = {}; }
+  function setDraft(id, d) {
+    if (d) memoDrafts[id] = d; else delete memoDrafts[id];
+    try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(memoDrafts)); } catch (e) { /* 이 화면에서만 기억 */ }
+  }
   var MK = 'all';        // [메모] 종류 거르기 — 'all' 또는 pin-kinds.js 종류(그냥은 '')
   function pinSave(o, next, kind) {
     var id = o.p.id, ch = { memo: next, kind: kind || undefined };
@@ -1930,7 +1953,8 @@
   }
   function memoEditRow(o) {
     var li = mk('li', 'mine-row memo-edit');
-    var pick = o.p.kind || '';
+    var dr = memoDrafts[o.p.id], pick = dr ? dr.kind : o.p.kind || '';
+    function keep() { setDraft(o.p.id, ta.value === (o.p.memo || '') && pick === (o.p.kind || '') ? null : { text: ta.value, kind: pick }); }
     if (PK) {   // 종류 고르기(12/20) — 산책 중에 고른 것도 여기서 바꿈
       var kr = mk('div', 'me-kinds');
       PK.KINDS.forEach(function (kd) {
@@ -1940,22 +1964,24 @@
         b.addEventListener('click', function () {
           pick = kd.k;
           [].forEach.call(kr.children, function (c) { c.setAttribute('aria-pressed', c === b ? 'true' : 'false'); });
+          keep();
         });
         kr.appendChild(b);
       });
       li.appendChild(kr);
     }
     var ta = document.createElement('textarea');
-    ta.value = o.p.memo || ''; ta.maxLength = 200; ta.rows = 2; ta.placeholder = '메모를 적어 주세요';
+    ta.value = dr ? dr.text : o.p.memo || ''; ta.maxLength = 200; ta.rows = 2; ta.placeholder = '메모를 적어 주세요';
     ta.setAttribute('aria-label', '핀 메모');
+    ta.addEventListener('input', keep);
     var row = mk('div', 'me-btns');
     function btn(t, cls, fn) { var b = mk('button', cls, t); b.type = 'button'; b.addEventListener('click', fn); row.appendChild(b); }
     btn('핀 지우기', 'me-del', function () {
       if (!confirm('이 핀을 지울까요? 지도에서도 사라져요.')) return;
-      pinRemove(o); memoEdit = null; renderSheet();
+      setDraft(o.p.id, null); pinRemove(o); memoEdit = null; renderSheet();
     });
-    btn('취소', '', function () { memoEdit = null; renderSheet(); });
-    btn('저장', 'me-ok', function () { pinSave(o, ta.value.trim(), pick); memoEdit = null; renderSheet(); });
+    btn('취소', '', function () { setDraft(o.p.id, null); memoEdit = null; renderSheet(); });
+    btn('저장', 'me-ok', function () { pinSave(o, ta.value.trim(), pick); setDraft(o.p.id, null); memoEdit = null; renderSheet(); });
     li.appendChild(ta); li.appendChild(row);
     lsList.appendChild(li);
     setTimeout(function () { try { ta.focus(); } catch (e) {} }, 30);
@@ -1982,11 +2008,12 @@
     }
     if (MT === 'mark') {
       if (!MINE.marks.length) return none('지난 30일 동안 남긴 자리가 없어요');
-      MINE.marks.slice(0, 60).forEach(function (m) {
+      MINE.marks.slice(0, markN).forEach(function (m) {
         var icon = m.k[0] === 'friendMarks' ? '<span class="friend-pin" style="width:26px;height:26px">' + PAW_SVG + '</span>' : '<i style="background:' + m.k[2] + '"></i>';
         var st = Number(m.w.startedAt), mins = st && Number(m.p[2]) >= st ? ' · 산책 ' + Math.round((m.p[2] - st) / 60000) + '분째' : '';
-        mineRow(icon, m.k[0] === 'friendMarks' ? '친구를 만났어요' : m.k[1], whenText(m.t) + mins, '지도', function () { flyTo([m.p[0], m.p[1]], m.marker); });
+        mineRow(icon, m.k[0] === 'friendMarks' ? '친구를 만났어요' : m.k[1], whenText(m.t) + mins, '지도', function () { flyTo([m.p[0], m.p[1]], m.marker, 'marks'); });
       });
+      if (MINE.marks.length > markN) moreRow(MINE.marks.length - markN, function () { markN += MORE_STEP; });
     } else if (MT === 'memo') {
       var ms = memoList();
       if (!ms.length) return none('산책 중에 꽂은 핀이 여기 모여요');
@@ -2012,7 +2039,7 @@
         if (memoEdit === o.p.id) return memoEditRow(o);
         var when = m.t ? whenText(m.t) : '';
         mineRow(pinListIcon(o.p.kind), m.text || (o.p.kind && PK ? PK.of(o.p.kind).label : '메모 없는 핀'), (o.p.kind && PK && m.text ? PK.of(o.p.kind).label + ' · ' : '') + when,
-          '지도', function () { flyTo([o.p.lat, o.p.lng], o.marker); });
+          '지도', function () { flyTo([o.p.lat, o.p.lng], o.marker, 'mine'); });
         var li = lsList.lastChild, b = mk('button', '', '고치기');
         b.type = 'button';
         b.addEventListener('click', function () { memoEdit = o.p.id; renderSheet(); });
@@ -2024,7 +2051,7 @@
       parks.forEach(function (p) {
         var d = new Date(p.first);
         mineRow('<i style="background:#5aa36a;width:18px;height:18px"></i>', p.n, (p.month ? '이번 달 ' + p.month + '번 · ' : '') + '처음 ' + (d.getMonth() + 1) + '/' + d.getDate(),
-          '지도', function () { flyTo(p.at, p.marker && map.hasLayer(parkLayer) ? p.marker : null); });
+          '지도', function () { flyTo(p.at, p.marker, 'park'); });
       });
     }
   }
@@ -2264,12 +2291,12 @@
         if (n >= 20) return;
         var lab = o.pin.p.kind && PK ? PK.of(o.pin.p.kind).label : '핀';
         if (norm(o.text + ' ' + lab).indexOf(w) < 0) return;
-        n++; row('#b8563a', o.text || lab, '내 핀 · ' + lab + (o.t ? ' · ' + whenText(o.t) : ''), function () { flyTo([o.pin.p.lat, o.pin.p.lng], o.pin.marker); });
+        n++; row('#b8563a', o.text || lab, '내 핀 · ' + lab + (o.t ? ' · ' + whenText(o.t) : ''), function () { flyTo([o.pin.p.lat, o.pin.p.lng], o.pin.marker, 'mine'); });
       });
       MINE.marks.forEach(function (m) {
         if (n >= 20) return;
         if (norm(m.k[1]).indexOf(w) < 0) return;
-        n++; row(m.k[2] || '#999', m.k[1], '남긴 자리 · ' + whenText(m.t), function () { flyTo([m.p[0], m.p[1]], m.marker); });
+        n++; row(m.k[2] || '#999', m.k[1], '남긴 자리 · ' + whenText(m.t), function () { flyTo([m.p[0], m.p[1]], m.marker, 'marks'); });
       });
       if (!n) list.appendChild(mk('li', 'none', '\'' + raw + '\' — 왈슨 지도엔 없어요'));
       var a = mk('a', '', '네이버 지도에서 \'' + raw + '\' 찾기 ›');   // 12/21 가르시아 "카카오 대신 네이버로" — 넘기는 건 찾을 말만, 내 위치는 안 넘김
@@ -2350,7 +2377,9 @@
     try { explained = localStorage.getItem(LOCATION_EXPLAINED_KEY) === '1'; } catch (e) { /* 다시 설명 */ }
     if (!explained && !granted) {
       if (quiet) return Promise.reject();
-      if (!confirm('내 위치를 지도에 점으로 보여 주고 가게까지 걸어서 몇 분인지 계산하려면 위치 정보 접근 권한이 필요합니다. 위치는 이 화면에서만 쓰고 저장하거나 보내지 않아요.' + (/Android/i.test(navigator.userAgent || '') ? '\n\n다음 창에서 ‘정확한 위치’가 골라진 채로 허용해 주세요. 미션 발도장에 필요해요.' : '') + '\n\n허용할까요?')) return Promise.reject();
+      var why = !DRAWER ? '내 위치를 지도에 점으로 보여 줄게요. 저장하거나 보내지 않아요.' + (/Android/i.test(navigator.userAgent || '') ? '\n\n다음 창에서 ‘정확한 위치’를 골라 주세요.' : '')   // 12/28 가게·미션 얘기는 서랍 보기에서만
+        : '내 위치를 지도에 점으로 보여 주고 가게까지 걸어서 몇 분인지 계산하려면 위치 정보 접근 권한이 필요합니다. 위치는 이 화면에서만 쓰고 저장하거나 보내지 않아요.' + (/Android/i.test(navigator.userAgent || '') ? '\n\n다음 창에서 ‘정확한 위치’가 골라진 채로 허용해 주세요. 미션 발도장에 필요해요.' : '');
+      if (!confirm(why + '\n\n허용할까요?')) return Promise.reject();
       try { localStorage.setItem(LOCATION_EXPLAINED_KEY, '1'); } catch (e) { /* 다음에 다시 설명 */ }
     }
     locateBtn.classList.add('is-busy');
@@ -2370,7 +2399,7 @@
           var a = accText(myPos.accuracy);
           accNote.innerHTML = '';
           // 휴대폰이면 정확한 위치 켜는 법으로(2026-11-18 가르시아 "정교한 위치 기능을 켜도록 가이드") — PC는 GPS가 없으니 예전 안내 그대로
-          if (!PHONE) accNote.textContent = '위치가 대략적이에요(오차 약 ' + a + ') · PC·실내는 GPS가 없어요' + (missionAll.length ? '. 미션은 휴대폰으로 밖에서' : '');
+          if (!PHONE) accNote.textContent = '위치가 대략적이에요(오차 약 ' + a + ') · PC·실내는 GPS가 없어요' + (DRAWER && missionAll.length ? '. 미션은 휴대폰으로 밖에서' : '');
           else if (myPos.accuracy >= 1000) { accNote.appendChild(document.createTextNode('‘대략적인 위치’로 잡혀요(오차 약 ' + a + ') · ')); accNote.appendChild(guideLink('정확한 위치 켜는 법')); }
           else { accNote.appendChild(document.createTextNode('위치가 흐릿해요(오차 약 ' + a + ') · 밖에서 [내 위치]를 다시 · ')); accNote.appendChild(guideLink('도움말')); }
           accNote.hidden = false;
