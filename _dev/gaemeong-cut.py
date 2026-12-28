@@ -61,6 +61,8 @@ def body_h(im):
 out = {'unit': UNIT, 'breeds': {}}
 for path in sorted(glob.glob(os.path.join(ROOT, 'sian-ref/gaemeong/*_sheet.webp'))):
     breed = os.path.basename(path)[:-len('_sheet.webp')]
+    if breed in ('hand', 'props', 'passers'):   # 자홍 바탕 판은 아래에서 따로
+        continue
     sheet = Image.open(path)
     W, H = sheet.size
     rgba = key(sheet)
@@ -91,3 +93,61 @@ for path in sorted(glob.glob(os.path.join(ROOT, 'sian-ref/gaemeong/*_sheet.webp'
 with open(os.path.join(ROOT, 'gaemeong-data.js'), 'w', encoding='utf-8') as f:
     f.write('// 개멍 자세 컷 자리 — _dev/gaemeong-cut.py가 만든다(손으로 고치지 않음). 크기는 plaza-data.js와 같은 축척.\n')
     f.write('window.GAEMEONG_DATA = ' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n')
+
+
+# ── 자홍 바탕 판(지나가는 것들 · 길가 물건 · 내 손) → 한 장씩 icons/gaemeong/<이름>.webp, 동네 길 바탕 ──
+def key_magenta(im):
+    """자홍(#FF00FF) 바탕을 투명으로 — 가장자리는 섞인 만큼 반투명, 섞인 자홍은 덜어 낸다."""
+    a = np.asarray(im.convert('RGB')).astype(np.float32)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    d = np.minimum(r, b) - g
+    alpha = np.clip(1 - (d - 30) / 80, 0, 1)
+    al = np.maximum(alpha, 0.02)[..., None]
+    rgb = np.clip((a - (1 - al) * np.array([255, 0, 255], np.float32)) / al, 0, 255)
+    return np.dstack([rgb, alpha * 255]).astype(np.uint8)
+
+
+def group(rgba, gap=14):
+    """가까이 붙은 덩어리들을 한 물건으로 — 가장 큰 무리만(구석의 생성기 표시 버림)."""
+    m = rgba[..., 3] > 40
+    lab, n = ndi.label(ndi.binary_dilation(m, iterations=gap))
+    sizes = ndi.sum(m, lab, range(1, n + 1))
+    keep = lab == (int(np.argmax(sizes)) + 1)
+    rgba = rgba.copy()
+    rgba[~keep, 3] = 0
+    ys, xs = np.where(rgba[..., 3] > 8)
+    return Image.fromarray(rgba).crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+
+
+SHEETS = [
+    ('passers_sheet', 3, 2, ['bike', 'kid', 'jogger', 'delivery', 'pigeon', 'pigeon_fly']),
+    ('props_sheet', 3, 2, ['cart', 'hydrant', 'trash', 'tree', 'pots', 'sign']),
+    ('hand_sheet', 2, 1, ['hand_hold', 'hand_pull']),
+]
+sizes = {}
+for sheet, nx, ny, names in SHEETS:
+    path = os.path.join(ROOT, 'sian-ref/gaemeong', sheet + '.webp')
+    if not os.path.exists(path):
+        continue
+    im = Image.open(path)
+    W, H = im.size
+    rgba = key_magenta(im)
+    for i, name in enumerate(names):
+        cx, cy = i % nx, i // nx
+        c = group(rgba[cy * H // ny:(cy + 1) * H // ny, cx * W // nx:(cx + 1) * W // nx])
+        c.save(os.path.join(ROOT, 'icons/gaemeong', name + '.webp'), quality=90, method=6)
+        sizes[name] = list(c.size)
+print(sizes)
+
+# 동네 길 바탕 — 오른쪽 아래 생성기 표시만 옆 풀밭으로 덮는다(그림은 그대로)
+bgp = os.path.join(ROOT, 'sian-ref/gaemeong/street_bg.webp')
+if os.path.exists(bgp):
+    bg = Image.open(bgp).convert('RGB')
+    x0, y0, x1, y1 = 1860, 730, 1985, 857
+    patch = bg.crop((x0 - 420, y0, x1 - 420, y1))
+    mask = Image.new('L', patch.size, 0)
+    mask.paste(255, (10, 28, patch.width - 4, patch.height))
+    from PIL import ImageFilter
+    bg.paste(patch, (x0, y0), mask.filter(ImageFilter.GaussianBlur(5)))
+    bg.save(os.path.join(ROOT, 'icons/gaemeong/bg-street.webp'), quality=90, method=6)
+    print('bg', bg.size)
