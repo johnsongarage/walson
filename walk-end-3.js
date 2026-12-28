@@ -99,7 +99,7 @@
     '.e3-gift i{flex:none;width:34px;height:34px;background:url(icons/mungmaeul/box_0.webp) center/contain no-repeat}.e3-gift span{flex:1}.e3-gift b{color:#b0977c}' +
     '.e3-gift.film i{background-image:url(icons/soft/film/projector_on.webp?v=2)}' +
     '.e3-gift.friend i{background-image:url(icons/soft/dex/beagle.webp)}.e3-gift.walk i{background-size:contain}' +   // 12/21 산책 중에 찍어 둔 친구 카드   // 12/21 별자리 완성 — 별빛 프로젝터·이 달 영화
-    '.e3-keep{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:14px;font-weight:700;color:#8a735c}.e3-keep a{margin-left:auto;font-weight:900;color:#2f3a6e}' +
+    '.e3-keep{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:14px;font-weight:700;color:#8a735c}.e3-keep a{display:inline-flex;align-items:center;min-height:44px;margin:-12px 0 -12px auto;font-weight:900;color:#2f3a6e}' +
     '.e3 [hidden]{display:none!important}' +   // 12/20 밤 점검 — 위 display:flex·block이 hidden을 덮어 선물 없는 산책에도 '선물 상자는 아지트 문 앞에'가 떴다
     // 넓은 하늘 아래 판 — 남색 유리
     // 12/22 가르시아 사진(작은 아이폰 — 별자리가 안 보임): 낮은 화면에선 이 판이 별자리까지 덮었다 — 짙어지는 자리를 별자리 아래(--cut, plan())부터로
@@ -491,13 +491,17 @@
       ctx.font = '800 13px WalsonSans,sans-serif'; var w = ctx.measureText(t).width, dots = [];
       PL.forEach(function (pl) { for (var i = 1; i < pl.length; i++) { var a = scr(pl[i - 1]), b = scr(pl[i]), n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)); for (var k = 0; k <= n; k++) dots.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } });
       all.forEach(function (it, i) { var q = scr(pos(i)); if (i !== firstToday) for (var k = 0; k < 4; k++) dots.push(q); });
+      // 12/28 산책 비평 17번 — 이름표가 옆 별 것처럼 보이지 않게: 다른 별이 제 별만큼 가까운 자리는 피함
+      var others = P.map(scr).concat(all.map(function (it, i) { return scr(pos(i)); })).filter(function (q) { return Math.hypot(q[0] - tq[0], q[1] - tq[1]) > 3; });
+      function gap(q, x, y) { return Math.hypot(Math.max(x - q[0], 0, q[0] - x - w), Math.max(y - 7 - q[1], 0, q[1] - y - 7)); }
       var best = null;
-      [[out, 0], [out, -1], [out, 1], [0, -1], [0, 1], [-out, 0], [-out, -1], [-out, 1]].forEach(function (d, i) {
-        var x = d[0] > 0 ? tq[0] + (d[1] ? 8 : 14) : d[0] < 0 ? tq[0] - (d[1] ? 8 : 14) - w : tq[0] - w / 2, y = tq[1] + d[1] * (d[0] ? 17 : 22);
+      [[out, 0], [out, -1], [out, 1], [0, -1], [0, 1], [-out, 0], [-out, -1], [-out, 1], [0, -1, .75], [0, -1, .25], [0, 1, .75], [0, 1, .25]].forEach(function (d, i) {
+        var x = d[0] > 0 ? tq[0] + (d[1] ? 6 : 10) : d[0] < 0 ? tq[0] - (d[1] ? 6 : 10) - w : tq[0] - w * (d[2] || .5), y = tq[1] + d[1] * (d[0] ? 14 : 17);   // 12/28 제 별에 더 바짝(예전 8·14·17·22)
         x = Math.max(8, Math.min(W - 8 - w, x));
         var hit = dots.filter(function (q) { return q[0] > x - 4 && q[0] < x + w + 4 && Math.abs(q[1] - y) < 11; }).length;
         if (Math.abs(tq[1] - y) < 11 && tq[0] > x - 8 && tq[0] < x + w + 8) hit += 20;   // 가장자리에 밀려 제 별을 덮는 자리
         if (y + SCR < 48) hit += 20;                                                      // 맨 위 '저장됐어요' 줄
+        var own = gap(tq, x, y); others.forEach(function (q) { var g = gap(q, x, y); hit += g < 5 ? 16 : g < own + 4 ? 5 : 0; });
         var sc0 = hit + i * .1; if (!best || sc0 < best.s) best = { s: sc0, x: x, y: y, hit: hit };
       });
       return (labAt = { key: key, lx: best.x, t: t, y: best.y, hit: best.hit, x0: best.x, x1: best.x + w });
