@@ -1,10 +1,11 @@
 /* 왈슨 꼬리콥터 — 그 개의 꼬리가 통째로 돌고 몸은 꼬리에 매달린다(12/25 가르시아 "꼬리랑 프로펠러랑 그냥 억지로 붙인 거 아니냐" → "A안이 무척 맘에 들어" → "아지트에 넣기").
  * 쓰는 곳: azit.html(방) · copter-tail-sian.html(시안) — 움직임은 여기 한 곳만 고친다.
  * 그림·숫자: icons/soft/copter/tail/(몸 6컷 + 곧게 편 꼬리 한 장 · tails.js) ← _dev/copter-tail-cut.py. 그림을 다시 자르면 V를 올린다.
- * 꼬리 그림이 있는 견종만 난다(has) — 사진 강아지·풍선·스케치는 없음. 저장·전송 없음 */
+ * 꼬리 그림이 있는 견종만 난다(has) — 스케치 강아지는 같은 컷을 선만 남긴 그림(_dev/starter-sketch.py), 사진 강아지·풍선처럼 한 장뿐인 개는 one()으로 만든다(12/28 멍카페 피버). 저장·전송 없음 */
 window.WalsonCopterTail = (function () {
   var T = window.COPTER_TAILS || {}, DIR = 'icons/soft/copter/tail/', V = 4, IM = {}, GH = [13, 0.17];
   var CUTS = ['wag', 'crouch', 'fly1', 'fly2', 'flail', 'land'];
+  Object.keys(T).forEach(function (b) { var t = T[b].tail; T['sketch_' + b] = { cuts: T[b].cuts, tail: { w: t.w, h: t.h, pad: t.pad, col: [255, 253, 247], ink: [74, 64, 58] } }; });   // 스케치 강아지 — 자리 숫자는 견종 그대로
   // ── 꼬리 ── 곧게 편 꼬리 한 장을 휜 선을 따라 휘게 놓는다
   // q: lean 꼬리 전체 기울기 · a 휘는 각 · th 도는 자리 · z 앞뒤로 도는 정도(0 좌우로만, 1 원) · lag 끝이 뒤따라오는 정도
   var N = 20;
@@ -54,7 +55,7 @@ window.WalsonCopterTail = (function () {
   }
   // 잔상용 꼬리 — 어두운 둘레 선을 털색으로 덮은 것(선이 겹치면 빗살처럼 보인다)
   function softTail(im, col) {
-    var c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; var g = c.getContext('2d');
+    var c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height; var g = c.getContext('2d');
     g.drawImage(im, 0, 0); g.globalCompositeOperation = 'lighten'; g.fillStyle = 'rgb(' + col + ')'; g.fillRect(0, 0, c.width, c.height);
     g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0); return c;
   }
@@ -136,6 +137,10 @@ window.WalsonCopterTail = (function () {
   // o: floor 그림자·먼지도 그림 · ghosts [수, 간격] 잔상 · res 잔상 판 배율 · body(컷, 폭, 높이) 미리 줄여 둔 몸 그림
   Dog.prototype.draw = function (ctx, cx, ground, sc, lift, drift, o) {
     o = o || {}; var rot = this.rot + this.sa;
+    if (T[this.id].mir && !this.mir) {   // 왼쪽을 보는 한 장 그림 — 통째로 거울에 비춰 그려서 얼굴은 원래 방향 그대로
+      ctx.save(); ctx.translate(2 * cx, 0); ctx.scale(-1, 1); this.mir = true; this.draw(ctx, cx, ground, sc, lift, drift, o); this.mir = false; ctx.restore();
+      this.box.x = 2 * cx - this.box.x - this.box.w; return;
+    }
     var c = T[this.id].cuts[this.cut], st = T[this.id].cuts.wag, air = this.lift > 0.001;
     // 뿌리 높이를 부드럽게 이어 컷이 바뀌어도 꼬리가 튀지 않는다. 땅에서는 발이 땅에 붙게 몸을 그만큼 늘이고 줄인다
     var k = Math.min(1, this.lift), x = cx - (st.w / 2 - st.x) * sc + this.dx * drift + k * 26 * sc, y = ground - this.ry * sc - this.lift * lift;
@@ -172,5 +177,39 @@ window.WalsonCopterTail = (function () {
     return (m.ok = Promise.all(CUTS.concat('tail').map(function (c) { return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { m[c] = im; ok(); }; im.onerror = no; im.src = DIR + id + '_' + c + '.webp?v=' + V; }); })).then(function () { m.soft = softTail(m.tail, T[id].tail.col); }, function (e) { delete IM[id]; throw e; }));
   }
 
-  return { has: function (id) { return Object.prototype.hasOwnProperty.call(T, id); }, load: need, img: function (id, cut) { return IM[id] && IM[id][cut]; }, info: T, Dog: Dog, SEG: SEG, ease: ease };
+  // 한 장뿐인 개(사진으로 그린 우리 개·역할 옷·풍선 — 12/28 가르시아 "꼬리콥터 부활시켜줘 피버때") — 우리 개 그림은 한 점도 새로 안 그린다(눈·얼굴 그대로):
+  //   그 한 장이 엉덩이를 축으로 매달리고, 꼬리만 닮은 견종 것을 그 개 털색으로 칠해 엉덩이 뒤에 붙인다(예전엔 귀에 프로펠러가 붙어 뺐음 — 꼬리 자리는 아래쪽 엉덩이에서만 찾는다)
+  // o: tail 꼬리를 빌릴 견종 · face 부착 자리(dog-anchor.js, 없으면 null)
+  function one(id, src, o) {
+    var tb = T[o.tail] ? o.tail : 'golden', a = o.face, H = 420, sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height, W = Math.round(sw * H / sh);
+    var c = document.createElement('canvas'); c.width = W; c.height = H; var g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high';
+    g.drawImage(src, 0, 0, W, H); var d = g.getImageData(0, 0, W, H).data, x, y, i, mir = false;
+    if (a && a.dir !== 'f') mir = a.dir === 'l';
+    else {   // 정면 — 얼굴 가운데에서 아래쪽 몸이 더 멀리 나간 쪽이 엉덩이
+      var mid = (a ? a.fx : 0.5) * W, lo = W, hi = 0;
+      for (y = Math.round(H * 0.7); y < H * 0.92; y += 3) for (x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 128) { if (x < lo) lo = x; if (x > hi) hi = x; }
+      mir = hi - mid > (mid - lo) * 1.1;
+    }
+    if (mir) { g.clearRect(0, 0, W, H); g.translate(W, 0); g.scale(-1, 1); g.drawImage(src, 0, 0, W, H); d = g.getImageData(0, 0, W, H).data; }
+    function edge(y0) { for (var e = 0; e < W; e++) if (d[(Math.round(y0) * W + e) * 4 + 3] > 128) return e; return W * 0.2; }
+    y = H * 0.8; x = Math.min(edge(H * 0.76), edge(y), edge(H * 0.84)) + W * 0.1;
+    // 털색 — 얼굴 둘레(옷 색을 피함), 밝기 35~85%
+    var bx = a ? [a.fx - a.hw / 2, a.hy, a.fx + a.hw / 2, a.fy + (a.fy - a.hy) * 0.6] : [0, 0, 1, 1], px = [], col = [0, 0, 0];
+    if (mir) bx = [1 - bx[2], bx[1], 1 - bx[0], bx[3]];
+    for (var yy = Math.max(0, bx[1] * H | 0); yy < Math.min(H, bx[3] * H); yy += 3) for (var xx = Math.max(0, bx[0] * W | 0); xx < Math.min(W, bx[2] * W); xx += 3) { i = (yy * W + xx) * 4; if (d[i + 3] > 230) px.push([d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11, d[i], d[i + 1], d[i + 2]]); }
+    px.sort(function (p, q) { return p[0] - q[0]; }); px = px.slice(Math.floor(px.length * 0.35), Math.ceil(px.length * 0.85));
+    if (px.length) col = [1, 2, 3].map(function (n) { return Math.round(px.reduce(function (s, p) { return s + p[n]; }, 0) / px.length); }); else col = T[tb].tail.col;
+    if (0.3 * T[tb].tail.col[0] + 0.59 * T[tb].tail.col[1] + 0.11 * T[tb].tail.col[2] < 90) tb = 'golden';   // 검은 꼬리는 다른 색을 못 입힌다
+    return need(tb).then(function () {
+      var t = T[tb].tail, bl = 0.3 * t.col[0] + 0.59 * t.col[1] + 0.11 * t.col[2], tc = document.createElement('canvas'), im = IM[tb].tail; tc.width = im.naturalWidth; tc.height = im.naturalHeight;
+      var tg = tc.getContext('2d'); tg.drawImage(im, 0, 0); var td = tg.getImageData(0, 0, tc.width, tc.height), q = td.data;
+      for (var j = 0; j < q.length; j += 4) { var l = q[j] * 0.3 + q[j + 1] * 0.59 + q[j + 2] * 0.11, k = Math.max(0, Math.min(1, (l - 45) / (bl * 0.8 - 45))); for (var n = 0; n < 3; n++) q[j + n] = q[j + n] * (1 - k) + Math.min(255, col[n] * Math.max(0.75, Math.min(1.15, l / bl))) * k; }
+      tg.putImageData(td, 0, 0);
+      var info = { cuts: {}, tail: { w: t.w, h: t.h, pad: t.pad, col: col, ink: t.ink }, mir: mir }, m = {};
+      CUTS.forEach(function (n) { info.cuts[n] = { w: W, h: H, x: x, y: y }; m[n] = c; });
+      m.tail = tc; m.soft = softTail(tc, col); m.ok = Promise.resolve(); T[id] = info; IM[id] = m;
+    });
+  }
+
+  return { one: one, has: function (id) { return Object.prototype.hasOwnProperty.call(T, id); }, load: need, img: function (id, cut) { return IM[id] && IM[id][cut]; }, info: T, Dog: Dog, SEG: SEG, ease: ease };
 })();

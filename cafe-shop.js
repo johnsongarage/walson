@@ -150,8 +150,9 @@ window.WalsonCafeShop = function (E) {
 
   // ── 손님 ── st: q 줄(또는 줄로 가는 중) · go 자리로 가는 중 · slot 자리에서 주문 · out 나가는 중
   function shPool() {   // 손님 견종 — 카툰 그림이 있는 견종만(12/09 가르시아 "강아지들에 소프트 카툰 적용", 도트 견종은 안 옴)
+    // 12/28 가르시아 "그림체 견종들은 안 나오게, 내 강아지 제외하고" — SOFT_PH를 통째로 넣던 것을 뺌: 거기엔 처음 강아지용 스케치 25종·풍선도 있어 손님으로 섞여 왔다. 사장(우리 개)은 그대로
     if (!E.SOFT) return SH_BREEDS;
-    var all = SH_BREEDS.concat(Object.keys(E.SOFT_PH), E.SOFT_ONE, Object.keys(SH_EXTRA)), seen = {};
+    var all = SH_BREEDS.concat(E.SOFT_ONE, Object.keys(SH_EXTRA)), seen = {};
     var ok = all.filter(function (b) { if (seen[b]) return false; seen[b] = 1; return !!(E.SOFT_PH[b] || E.SOFT_ONE.indexOf(b) >= 0 || SH_EXTRA[b]); });
     return ok.length ? ok : SH_BREEDS;
   }

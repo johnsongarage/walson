@@ -25,5 +25,6 @@ if __name__ == '__main__':
         J.append(('icons/soft/dex/%s.webp' % b, 'icons/soft/dex/sketch_%s.webp' % b))
         for d in ('pose9', 'walk6'):
             J += [(f, 'icons/soft/sketch_%s/%s/%s' % (b, d, os.path.basename(f))) for f in sorted(glob.glob('icons/soft/%s/%s/*.webp' % (b, d)))]
+        J += [(f, 'icons/soft/copter/tail/sketch_' + os.path.basename(f)) for f in ['icons/soft/copter/tail/%s_%s.webp' % (b, n) for n in 'wag crouch fly1 fly2 flail land tail'.split()] if os.path.exists(f)]   # 꼬리콥터(12/28 — 멍카페 피버)
     with Pool(4) as p: p.map(job, J, 8)
     print(len(J), '장')

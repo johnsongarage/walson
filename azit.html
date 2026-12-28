@@ -1491,7 +1491,7 @@
 <script src="dogs.js?v=1"></script>
 <script src="ear-greet.js?v=2"></script>
 <script src="azit-role.js?v=13"></script>
-<script>/* 멍카페 파일은 가게(?shop=cafe)·가게 꾸미기일 때만 받는다(12/13 — 아지트완 따로, cafe-shop.js) */if (/[?&]shop=cafe\b/.test(location.search)) document.write(['cafe-talk.js?v=5', 'cafe-intro.js?v=12', 'cafe-sound.js?v=9', 'cafe-clear.js?v=3', 'cafe-review.js?v=9', 'cafe-regular.js?v=7', 'cafe-shop.js?v=30'].map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));</script>
+<script>/* 멍카페 파일은 가게(?shop=cafe)·가게 꾸미기일 때만 받는다(12/13 — 아지트완 따로, cafe-shop.js) */if (/[?&]shop=cafe\b/.test(location.search)) document.write(['cafe-talk.js?v=5', 'cafe-intro.js?v=12', 'cafe-sound.js?v=9', 'cafe-clear.js?v=3', 'cafe-review.js?v=9', 'cafe-regular.js?v=7', 'cafe-shop.js?v=31'].map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));</script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
 <script src="dog-show.js?v=19"></script>
@@ -1500,7 +1500,7 @@
 <script src="canvas-view.js?v=1"></script>
 <script src="gif-maker.js?v=3"></script>
 <script src="icons/soft/copter/tail/tails.js?v=4"></script>
-<script src="copter-tail.js?v=4"></script>
+<script src="copter-tail.js?v=5"></script>
 <script src="dog-constellation-data.js?v=2"></script>
 <script src="constellation-edit-data.js?v=2"></script>
 <script src="constellation-box-data.js?v=8"></script>
@@ -11147,12 +11147,17 @@
   }
   // 꼬리 그림이 있는 견종 25종만 난다. 12/22 가르시아 "이미지로 생성한 강아지 꼬리콥터 — 귀에서 프로펠러가 생성돼 감성 무너져" — 한 장 그림은 꼬리 자리를 알 수 없어
   //   날지 않고, 세 번 톡톡톡은 폴짝 + 하트(joyTap). 짤 버튼도 숨음(memeDogOk)
-  function copterOk(id) { return !!CTAIL && CTAIL.has(id); }
+  // 12/28 가르시아 "꼬리콥터 부활시켜줘 피버때" — 멍카페(SHOP)에서는 스케치·사진 강아지·역할 옷·풍선도 난다. 한 장뿐인 그림은 엉덩이 뒤에 꼬리만 붙여 그대로 매단다(copter-tail.js one). 내 방은 예전 그대로
+  function copterOk(id) { return !!CTAIL && (SHOP ? CTAIL.has(id) || !!dogSrc[id] : CTAIL.has(id) && !/^sketch_/.test(id)); }
+  function copterOne(id) {   // 한 장 그림 → 몸·꼬리 — 꼬리는 프로필 견종 것
+    var im = dogSrc[id].im, a = null; try { a = window.WalsonAnchor && WalsonAnchor.measure(im); } catch (e) { a = null; }
+    return CTAIL.one(id, im, { tail: /^balloon/.test(id) ? 'minpin' : AZ.dogFromBreed((WalsonStore.profile() || {}).breed), face: a });
+  }
   function copterSeatOk(k) { if (k) return !k.seat && !k.mode; return !host.seat && !host.mode || deskSeated(); }   // 사장님 책상은 저절로 가서 앉아 있으니 — 내려와서 난다(방석·개모차는 그대로 안 남)
   function copterSheet(id) {   // 몸 6컷 + 꼬리 한 장 — 날 때 처음 받는다
     if (!copterOk(id)) return Promise.reject();
     if (copterSheets[id]) return Promise.resolve(copterSheets[id]);
-    return CTAIL.load(id).then(function () {
+    return (CTAIL.has(id) ? CTAIL.load(id) : copterOne(id)).then(function () {
       var cuts = CTAIL.info[id].cuts, sh = { poses: {}, soft: true };
       Object.keys(cuts).forEach(function (n) { sh.poses[n] = { c: CTAIL.img(id, n), w: cuts[n].w, h: cuts[n].h }; });
       return (copterSheets[id] = sh);
