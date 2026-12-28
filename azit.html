@@ -1508,7 +1508,7 @@
 <script src="dogs.js?v=1"></script>
 <script src="ear-greet.js?v=2"></script>
 <script src="azit-role.js?v=13"></script>
-<script>/* 바깥 마당 시안(12/28) — ?yard=1일 때만, 평소엔 안 받음 */if (/[?&]yard=/.test(location.search)) document.write('<script src="azit-yard.js?v=2"><\/script>');</script>
+<script src="azit-yard.js?v=3"></script>
 <script>/* 멍카페 파일은 가게(?shop=cafe)·가게 꾸미기일 때만 받는다(12/13 — 아지트완 따로, cafe-shop.js) */if (/[?&]shop=cafe\b/.test(location.search)) document.write(['cafe-talk.js?v=5', 'cafe-intro.js?v=13', 'cafe-sound.js?v=9', 'cafe-clear.js?v=4', 'cafe-review.js?v=10', 'cafe-regular.js?v=7', 'cafe-shop.js?v=32'].map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));</script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
@@ -1630,7 +1630,7 @@
     XC = CX + (KIT.FI - KIT.FJ);
   }
   if (KIT) { SR = SL = 0.5; kitGeom(); }
-  var YARD = KIT && !KIT.shop && window.WalsonAzitYard || null;   // 바깥 마당 시안(12/28, ?yard=) — 내 방에서만, 파일은 azit-yard.js
+  var YARD = KIT && !KIT.shop && !/[?&](shop=|house=edit|yard=0)/.test(location.search) && window.WalsonAzitYard || null;   // 바깥 마당(12/28) — 내 방에서만, 파일은 azit-yard.js
   function P(i, j) { return { x: CX + 2 * (i - j), y: CY + 2 * (SR * i + SL * j) + (KIT && KIT.GS && j > KIT.FJ + 0.01 ? KIT.GS : 0) }; }   // 정원 칸은 한 단 낮게
   function unP(x, y) { var a = (x - CX) / 2, b = (y - CY) / 2, j = (b - SR * a) / (SR + SL); return { i: a + j, j: j }; }
   function W(side, u, h) { return side === 'R' ? { x: CX + 2 * u, y: CY + 2 * SR * u - h } : { x: CX - 2 * u, y: CY + 2 * SL * u - h }; }
@@ -2232,7 +2232,7 @@
     wxNowC = { at: now, k: k }; return k;
   }
   function skyNow(o) {
-    if (YARD && YARD.mode !== 'auto' && o && o.me) return YARD.sky();   // 바깥 마당 시안 — 고른 시간대로 창밖도
+    if (YARD && YARD.mode !== 'auto' && o && o.me) return YARD.sky();   // ?yard=day|dusk|night(시안) — 고른 시간대로 창밖도
     if (o && o.me && state.sky) return state.sky;
     if (o && o.show && !o.shop && o.sr && o.sr.sky) return o.sr.sky;   // 12/13 모델하우스에 정해 둔 창밖은 그대로(받아 둔 날씨보다 먼저)
     var wk = wxNow(); if (wk) return wk;
@@ -5321,7 +5321,7 @@
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#d3c4b0'; g.fillRect(0, 0, c.width, c.height);   // 방 그림 바깥 바탕(받은 그림과 같은 색)
     if (YARD && YARD.on && o.me) {
       toDots(g); var yx = OX - dotsDX / Z, yy = OY - dotsDY / Z;
-      YARD.draw(g, { x0: yx - 1, y0: yy - 1, x1: yx + c.width / Z + 1, y1: yy + c.height / Z + 1, cx: CX, cy: CY, fi: KIT.FI, fj: KIT.FJ, cell: KIT.C, sky: skyNow(o), night: isNight() });
+      YARD.draw(g, { x0: yx - 1, y0: yy - 1, x1: yx + c.width / Z + 1, y1: yy + c.height / Z + 1, cx: CX, cy: CY, fi: KIT.FI, fj: KIT.FJ, cell: KIT.C, sky: skyNow(o), night: isNight(), live: canvas === LIVE_CANVAS });
       g.setTransform(1, 0, 0, 1, 0, 0);
     }
     staticNight = skyNow(o);
@@ -13700,7 +13700,7 @@
     // 찍기 — 내 방을 평소 모습으로 보고 있을 때만. 아니면 지난 그림을 그대로 둠
     function take() {
       try {
-        if (YARD || (d && !done) || window.top !== window.self || window.__walsonWarm || !playOnly() || SHOP || HE || PLAY || full || LENT || !rvOn() || RV !== 'dog' || canvas !== LIVE_CANVAS || !staticLayer || veilUp() || blBusy() || !picsDone || reviveT || canvasBlank()) return;
+        if ((YARD && YARD.mode !== 'auto') || (d && !done) || window.top !== window.self || window.__walsonWarm || !playOnly() || SHOP || HE || PLAY || full || LENT || !rvOn() || RV !== 'dog' || canvas !== LIVE_CANVAS || !staticLayer || veilUp() || blBusy() || !picsDone || reviveT || canvasBlank()) return;
         var r = canvas.getBoundingClientRect(), ti = $('title'), q = document.createRange(); q.selectNodeContents(ti); var b = q.getBoundingClientRect(), cs = getComputedStyle(ti);
         if (!r.width || !r.height) return;
         sessionStorage.setItem('walson_room_snap', JSON.stringify({ sh: $('stage').offsetHeight, p: { z: zc && { x: zc.x, y: zc.y }, d: host.seat || host.mode || host.act ? null : [host.i, host.j, !!host.flip] }, k: window.__snapKey(), at: Date.now(), u: canvas.toDataURL('image/jpeg', 0.82), f: canvas.style.filter || '', x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height,
