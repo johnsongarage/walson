@@ -158,6 +158,7 @@
   .say.c .name-in { margin: 0; text-align: left; }
   .name-in::placeholder { color: hsla(225, 60%, 90%, .4); text-shadow: none; }
   .name-in:focus { background-image: linear-gradient(90deg, hsla(0, 0%, 100%, 0), hsla(0, 0%, 100%, .95), hsla(0, 0%, 100%, 0)); }
+  .name-err { margin: 8px 0 0; font-size: 15px; font-weight: 700; } .name-err:empty { display: none; }
   .name-in.ask { animation: askPulse .8s ease 2; }
   @keyframes askPulse { 40% { background-size: 100% 2px; filter: drop-shadow(0 0 6px hsla(0, 0%, 100%, .9)); } }
   .go { display: block; min-height: 44px; margin: 12px auto 0; padding: 10px 18px; border: 0; background: none; cursor: pointer;
@@ -228,7 +229,7 @@
   .az-skip { flex: none; min-height: 50px; padding: 0 16px; border-radius: 999px; border: 1.5px solid hsla(0, 0%, 100%, .45); background: hsla(240, 30%, 12%, .5);
     color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .az-later { display: block; min-height: 44px; margin: 6px auto 0; padding: 10px 16px; border: 0; background: none; cursor: pointer;
-    color: var(--soft); font: inherit; font-size: 14px; }
+    color: var(--soft); font: inherit; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
   .az-note { min-height: 18px; margin: 2px 0 0; font-size: 12px; color: var(--soft); word-break: keep-all; }
   @media (prefers-reduced-motion: reduce) { .az-in { animation: softIn .8s ease var(--d, 0s) forwards !important; } }
 
@@ -248,14 +249,14 @@
   }
 
   /* 건너뛰기 · 넘기기 안내 — 하늘을 가리지 않게 흐린 글자만 */
-  .skip { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: 8px; padding: 10px 12px; border: 0; background: none;
-    font: inherit; font-size: 13px; font-weight: 500; color: var(--soft); opacity: .72; cursor: pointer; letter-spacing: .02em; }
+  .skip { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: 8px; min-height: 44px; padding: 10px 12px; border: 0; background: none;
+    font: inherit; font-size: 15px; font-weight: 500; color: var(--soft); opacity: .72; cursor: pointer; letter-spacing: .02em; }
   .skip.imp { right: auto; left: 8px; }
   .skip.had { right: auto; left: 8px; }
   .skip.imp:not([hidden]) + .had { top: calc(44px + env(safe-area-inset-top)); }
   .skip[hidden] { display: none; }
   .hint { position: absolute; left: 0; right: 0; bottom: calc(30px + env(safe-area-inset-bottom)); margin: 0; text-align: center;
-    font-size: 12.5px; letter-spacing: .04em; color: hsla(250, 60%, 92%, .5); opacity: 0; transition: opacity 1.4s ease; pointer-events: none; }
+    font-size: 15px; letter-spacing: 0; color: hsla(250, 60%, 92%, .5); opacity: 0; transition: opacity 1.4s ease; pointer-events: none; }
   .hint.on { opacity: 1; }
 
   /* 홈 화면에 두기 창(install.js — 12/02): 이 화면은 밤하늘이라 글자 색 변수가 밝다 — 창 안만 밝은 판 색으로 */
@@ -295,7 +296,7 @@
 <script src="dog-constellation.js?v=17"></script>
 <script src="walk-stars.js?v=52"></script>
 <script src="hint-hand.js?v=3"></script>
-<script src="first-day.js?v=12"></script><!-- 12/23 첫 화면 = 낮 산책길(?night=1이면 예전 밤하늘) -->
+<script src="first-day.js?v=13"></script><!-- 12/23 첫 화면 = 낮 산책길(?night=1이면 예전 밤하늘) -->
 <script>
 // 장면·글자(3D보다 먼저) — 3D는 window.FIRST의 값(초점·새 별·별똥별 차례)만 읽어 따라가고, 별이 박히면 FIRST.landedId를 적는다
 (function () {
@@ -387,20 +388,21 @@
   function nameForm(at, my) {
     var f = document.createElement('div'), inp = document.createElement('input'), go = document.createElement('button');
     f.className = 'form'; f.style.setProperty('--d', at.toFixed(2) + 's');
-    inp.type = 'text'; inp.className = 'name-in'; inp.maxLength = 12; inp.placeholder = '우리 개 이름'; inp.spellcheck = false;
+    inp.type = 'text'; inp.className = 'name-in'; inp.maxLength = 12; inp.placeholder = DAY ? '예: 콩이' : '우리 개 이름'; inp.spellcheck = false;
     inp.setAttribute('aria-label', '우리 개 이름'); inp.setAttribute('autocomplete', 'off'); inp.setAttribute('enterkeyhint', 'next');
     inp.value = st.typed ? st.name : '';
     go.type = 'button'; go.className = 'go'; go.textContent = '이 이름으로 ›';
-    function sync() { go.classList.toggle('on', !!cleanName(inp.value)); }
+    var err = document.createElement('p'); err.className = 'name-err'; err.setAttribute('role', 'alert'); err.id = 'name-err';   // 12/28 비평 — 빈 칸 알림이 흐린 안내 글씨뿐이라 안 보였다
+    function sync() { var ok = !!cleanName(inp.value); go.classList.toggle('on', ok); if (ok && err.textContent) { err.textContent = ''; inp.removeAttribute('aria-invalid'); inp.removeAttribute('aria-describedby'); } }
     function submit() {
       var v = cleanName(inp.value);
       if (!v) {
-        inp.placeholder = '이름을 적어 주세요';
+        err.textContent = '이름을 적어 주세요'; inp.setAttribute('aria-invalid', 'true'); inp.setAttribute('aria-describedby', 'name-err');
         inp.classList.remove('ask'); void inp.offsetWidth; inp.classList.add('ask');
         try { inp.focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
         return;
       }
-      st.name = v; st.typed = true;
+      st.name = v; st.typed = true; saved = false;   // 고쳐 적으면 다시 저장
       inp.blur();
       F.pop = performance.now();   // 작은 별이 반짝(3D 새 별 번쩍 — 별자리 끝 번쩍과 같은 길)
       if (my === seq) setTimeout(function () { if (my === seq) show(st.cur + 1); }, REDUCE ? 0 : 450);
@@ -409,7 +411,7 @@
     // 한글 입력 중 Enter(글자 맞춤)는 넘기지 않는다 — 한 번 더 누르면 넘어감
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); submit(); } });
     go.addEventListener('click', function (e) { e.stopPropagation(); submit(); });
-    f.appendChild(inp); f.appendChild(go); sync();
+    f.appendChild(inp); f.appendChild(err); f.appendChild(go); sync();
     return f;
   }
   // 견종 — 고르면 그 고리만 흰빛으로 빛나고 0.65초 뒤 다음 장면(그 사이 다른 걸 누르면 다시 셈)
@@ -716,9 +718,11 @@
   // 자리는 원본(1930×1536, 방 한 점 = 4.5픽셀) 픽셀: 창유리 가운데·안쪽 네모(스크립트 출력), 강아지 발 자리(바닥 가운데 조금 왼쪽 앞).
   // 3D 쪽은 FIRST.aim을 받아 새 별이 창 가운데로 오게 화면을 옮기고 조금 넓게 본다(같은 시각 at·같은 늦춤 — 별은 물러나기의 65% 때 도착).
   var ROOM = { w: 1930, h: 1536, win: { x: 1584, y: 543, x0: 1490, y0: 465, x1: 1679, y1: 623 }, feet: { x: 930, y: 1160 } };
+  // 12/28 비평 "앞 방과 들어간 방이 다름" — 낮은 [아지트]에 처음 들어가면 보이는 진짜 방 그림(_dev/first-star-room-real.js). 밤하늘(?night=1)은 창이 뚫린 예전 방 그대로
+  if (DAY) ROOM = { w: 1772, h: 1504, win: { x: 1396, y: 540, x0: 1290, y0: 440, x1: 1500, y1: 640 }, feet: { x: 720, y: 1020 }, real: true };
   var DOG_DOTS = 44, DOT = 4.5;   // 아지트 강아지 키(점, azit.html DOG_VIS) · 방 한 점 = 원본 4.5픽셀(HS)
   var PULL = 2300, SPARK = 700;   // 물러나기 · 창에서 바닥까지 별빛
-  var roomImg = new Image(); roomImg.src = 'icons/first-star/room_open.webp?v=2';   // 12/24 선반 하나(_dev/first-star-one-shelf.py)
+  var roomImg = new Image(); roomImg.src = DAY ? 'icons/first-star/room_real.webp?v=1' : 'icons/first-star/room_open.webp?v=2';   // 12/24 선반 하나(_dev/first-star-one-shelf.py)
   var dogImgs = {}, az = null;
   function dogImg(id) {
     id = id || (quiet() ? SKETCH : 'balloon');   // 그 밖·잘 몰라요·믹스 → 풍선 강아지(12/15 — 예전 포메)
@@ -734,7 +738,7 @@
     var left = (vw - rw) / 2, top = Math.round(topBand + (avail - rh) / 2);
     return { vw: vw, vh: vh, k: k, left: left, top: top, rw: rw, rh: rh,
       win: { x: left + ROOM.win.x * k, y: top + ROOM.win.y * k, hw: (ROOM.win.x1 - ROOM.win.x0) / 2 * k, hh: (ROOM.win.y1 - ROOM.win.y0) / 2 * k },
-      hole: { x0: left + 1482 * k, y0: top + 384 * k, x1: left + 1687 * k, y1: top + 702 * k },   // 창유리 구멍 둘레 네모(불빛이 창에 안 비치게)
+      hole: ROOM.real ? { x0: 0, y0: 0, x1: 0, y1: 0 } : { x0: left + 1482 * k, y0: top + 384 * k, x1: left + 1687 * k, y1: top + 702 * k },   // 창유리 구멍 둘레 네모(불빛이 창에 안 비치게)
       feet: { x: left + ROOM.feet.x * k, y: top + ROOM.feet.y * k }, dogH: DOG_DOTS * DOT * k };
   }
   function nmSpan(t) { var s = document.createElement('span'); s.className = 'nm'; s.textContent = t; return s; }
@@ -744,7 +748,7 @@
     var al = document.createElement('div'); al.className = 'az-alert'; al.style.setProperty('--d', '.35s'); al.setAttribute('role', 'status');
     var ic = document.createElement('div'); ic.className = 'ic'; ic.setAttribute('aria-hidden', 'true');
     var tx = document.createElement('div'), b1 = document.createElement('b'), s1 = document.createElement('span');
-    b1.textContent = nm + '네 아지트가 생겼어요'; s1.textContent = '그런데… 아직 아무것도 없네요?';   // 12/04 밤 개선안 — 잠깐 뒤에
+    b1.textContent = nm + '네 아지트가 생겼어요'; s1.textContent = DAY ? '그런데… 아직 좀 허전하네요?' : '그런데… 아직 아무것도 없네요?';   // 12/04 밤 개선안 — 잠깐 뒤에
     s1.className = 'az-in'; s1.style.setProperty('--d', '1.9s');
     tx.appendChild(b1); tx.appendChild(s1); al.appendChild(ic); al.appendChild(tx);
     var bp = document.createElement('div'); bp.className = 'az-bubble-pos';
@@ -755,7 +759,8 @@
     // 별자리 이야기는 ⑥이, 모델하우스 → 입주식 → 산책 나가기·홈 화면 권하기는 아지트 소개(azit.html?tour=1)가 이어서 한다
     // 12/04 가르시아 "골방으로 와서 뭐지 싶어 — 솔직히 얘기해 버려 · 방을 꾸미면 어떻게 바뀔지 보러 가기를 선택지로 · 건너뛰기도 옆에"
     // 12/04 밤 개선안 — 빈 방을 1~2초 보여 준 뒤 버튼(자기 공간을 알아볼 틈). 첫째 선택에 호기심
-    var row = document.createElement('div'); row.className = 'az-row az-in col'; row.style.setProperty('--d', '3.4s');
+    var row = document.createElement('div'); row.className = 'az-row az-in col'; row.style.setProperty('--d', DAY ? '1.1s' : '3.4s');   // 12/28 첫 만남 비평 — 방이 다 지어진 뒤에 뜨는 글이라 1초면 넉넉(3.4초 동안 안 보이는 단추가 눌리기도 했음)
+    { row.style.pointerEvents = 'none'; row.addEventListener('animationstart', function (e) { if (e.target === row) row.style.pointerEvents = ''; }); }   // 보이기 시작해야 눌림
     var enter = document.createElement('button'); enter.type = 'button'; enter.className = 'az-walk'; enter.textContent = '다른 집은 어떻게 꾸몄을까?';
     var skip = document.createElement('button'); skip.type = 'button'; skip.className = 'az-skip'; skip.textContent = '일단 우리 집부터 들어가 볼래요';
     var note = document.createElement('p'); note.className = 'az-note'; note.setAttribute('role', 'status');
@@ -763,16 +768,23 @@
     function leave(url) {
       if (document.querySelector('.fs-fade')) return;
       var f = document.createElement('div'); f.className = 'fs-fade';
-      f.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#06071a;opacity:0;transition:opacity .9s ease;pointer-events:auto';
+      f.style.cssText = 'position:fixed;inset:0;z-index:99999;background:' + (DAY ? '#fbf3e3' : '#06071a') + ';opacity:0;transition:opacity ' + (DAY ? '.45s' : '.9s') + ' ease;pointer-events:auto;display:flex;align-items:center;justify-content:center;padding:0 24px;text-align:center;font:700 18px/1.5 Pretendard,system-ui,sans-serif;color:#4a3828;word-break:keep-all';
+      // 12/28 첫 만남 비평 — 밝은 낮 화면 사이에 까만 화면이 2초쯤 나와 꺼진 것 같았다: 크림색 + 어디로 가는지 한 줄(azit.html tr-pre가 같은 색·같은 글로 이어받음). 밤하늘(?night=1)은 예전 검정
+      var ft = DAY ? nm + '네 집으로 가는 중' : ''; f.textContent = ft; try { sessionStorage.setItem('walson_tr_say', ft); } catch (e) { /* 글 없이 */ }
       document.body.appendChild(f);
       requestAnimationFrame(function () { requestAnimationFrame(function () { f.style.opacity = '1'; }); });
-      setTimeout(function () { location.href = url + '&fade=1'; }, REDUCE ? 0 : 950);
+      setTimeout(function () { location.href = url + '&fade=1'; }, REDUCE ? 0 : DAY ? 500 : 950);
     }
     enter.addEventListener('click', function (e) { e.stopPropagation(); if (!saveDog(note)) return; track('room'); leave(REPLAY ? 'azit.html?tour=1&again=1' : 'azit.html?tour=1'); });
     skip.addEventListener('click', function (e) { e.stopPropagation(); if (!saveDog(note)) return; track('room_skip'); leave(REPLAY ? 'azit.html?tour=1&again=1&skip=1' : 'azit.html?tour=1&skip=1'); });   // 모델하우스만 건너뛰고 입주식은
     // 12/09 가르시아 "첫 아지트 소개 줄이기 — A로": 모델하우스·역할 개 입주식은 서랍으로 — 버튼 하나로 바로 우리 집(짧은 환영은 azit.html azitTour)
     if (!(window.WalsonDrawer && WalsonDrawer.on())) { enter.textContent = FF ? '다 채우면 어떻게 될까?' : '우리 집 들어가기'; skip = null; }   // 12/21 — 풀옵션 집 한 채 → 내 방(azit.html fullHouse)
     row.appendChild(enter); if (skip) row.appendChild(skip);
+    if (DAY && !REPLAY) {   // 12/28 비평 — 이름을 잘못 적으면 고칠 길이 없었다(휴대폰 뒤로는 앱 밖으로 나감). 건너뛴 사람에겐 [이름 적기]
+      var fix = document.createElement('button'); fix.type = 'button'; fix.className = 'az-later'; fix.textContent = st.typed ? '이름 고치기' : '이름 적기';
+      fix.addEventListener('click', function (e) { e.stopPropagation(); track('rename'); for (var i = 0; i < SCENES.length; i++) if (SCENES[i].input === 'name') { show(i); break; } });
+      row.appendChild(fix);
+    }
     bot.appendChild(row); bot.appendChild(note);
     w.appendChild(al); w.appendChild(bp); w.appendChild(bot);
     words.appendChild(w);
@@ -787,7 +799,13 @@
     floor: [[46, 554], [490, 366], [937, 544], [937, 566], [484, 767], [46, 576]],
     left: [[0, 0], [490.5, 0], [490.5, 367.5], [47, 555.5], [47, 577], [0, 577]],
     right: [[489.5, 0], [965, 0], [965, 577], [936, 567], [936, 545.5], [489.5, 367.5]],
-    sun: [[640, 509], [742, 550], [590, 615], [488, 574]]
+    sun: [[640, 509], [742, 550], [590, 615], [488, 574]], cx: 490, cy: 400, sl: 0.42
+  };
+  if (ROOM.real) HP = {   // 진짜 방(886×752) — 햇살은 그림에 이미 있어 따로 안 그림
+    floor: [[15, 522], [443, 307], [871, 520], [871, 538], [443, 752], [15, 538]],
+    left: [[0, 0], [443.5, 0], [443.5, 308.5], [16, 523.5], [16, 538], [0, 538]],
+    right: [[442.5, 0], [886, 0], [886, 538], [870, 538], [870, 521.5], [442.5, 308.5]],
+    sun: null, cx: 443, cy: 330, sl: 0.5
   };
   function hbParts() {
     // 가까이 있을 때(처음)는 도트 계단이 보여서 살짝 뭉갠 그림으로 — 물러나며 또렷해진다
@@ -799,8 +817,8 @@
       x.beginPath(); pts.forEach(function (p, i) { x[i ? 'lineTo' : 'moveTo'](p[0], p[1]); }); x.closePath(); x.clip(); x.drawImage(src || roomImg, 0, 0); return c;
     }
     var sun = document.createElement('canvas'), sx = sun.getContext('2d'); sun.width = roomImg.naturalWidth; sun.height = roomImg.naturalHeight;
-    var mx = 0, my = 0; HP.sun.forEach(function (p) { mx += p[0] / 4; my += p[1] / 4; });
-    for (var k = 0; k < 10; k++) {   // 가장자리가 부드러운 햇살(사파리는 캔버스 흐림이 없어 겹쳐 그림)
+    var mx = 0, my = 0; if (HP.sun) HP.sun.forEach(function (p) { mx += p[0] / 4; my += p[1] / 4; });
+    for (var k = 0; HP.sun && k < 10; k++) {   // 가장자리가 부드러운 햇살(사파리는 캔버스 흐림이 없어 겹쳐 그림)
       var z = 1.1 - k * 0.025; sx.fillStyle = { dusk: 'rgba(255, 190, 120, .055)', night: 'rgba(190, 205, 255, .035)' }[FirstDay.tod] || 'rgba(255, 240, 190, .055)'; sx.beginPath();
       HP.sun.forEach(function (p, i) { sx[i ? 'lineTo' : 'moveTo'](mx + (p[0] - mx) * z, my + (p[1] - my) * z); }); sx.closePath(); sx.fill();
     }
@@ -826,9 +844,9 @@
     function wall(c, dir, p) {   // 벽 — 바닥 선과 나란한 줄이 아래에서 위로 올라오며 드러남
       if (p <= 0) return;
       if (p >= 1) { g.drawImage(c, 0, 0); return; }
-      var n = Math.hypot(0.42, 1), nx = -dir * 0.42 / n, ny = -1 / n, H = 400, soft = 90, d = -soft + (H + soft) * out(p);
+      var n = Math.hypot(HP.sl, 1), nx = -dir * HP.sl / n, ny = -1 / n, H = 400, soft = 90, d = -soft + (H + soft) * out(p);
       part(c, function (x) {
-        var a = [490 + nx * d, 400 + ny * d], b = [490 + nx * (d + soft), 400 + ny * (d + soft)], gr = x.createLinearGradient(a[0], a[1], b[0], b[1]);
+        var a = [HP.cx + nx * d, HP.cy + ny * d], b = [HP.cx + nx * (d + soft), HP.cy + ny * (d + soft)], gr = x.createLinearGradient(a[0], a[1], b[0], b[1]);
         gr.addColorStop(0, '#000'); gr.addColorStop(1, 'rgba(0,0,0,0)'); return gr;
       });
     }
@@ -841,6 +859,7 @@
         var im = el && el.querySelector('img'), b = im && im.getBoundingClientRect(), o = stage.getBoundingClientRect();
         from = b && b.height > 20 ? { x: b.left - o.left + b.width / 2, y: b.bottom - o.top, h: b.height } : { x: L.feet.x, y: L.feet.y, h: L.dogH };
       }
+      if (az.hurry && az.at) t0 -= (now - az.at) * 3; az.at = now;   // 12/28 톡 — 남은 장면을 빨리(아래 next)
       var t = now - t0, c = io(clamp(t, HB.cam));
       // 강아지 키는 비율로(물러나는 빠르기가 고르게), 발 자리는 그 크기에 맞춰 — 한 점을 잡고 물러나는 모양
       var h = from.h * Math.pow(L.dogH / from.h, c), m = from.h - L.dogH > 1 ? (from.h - h) / (from.h - L.dogH) : c;
@@ -853,7 +872,7 @@
         wall(q.left, -1, pl); wall(q.right, 1, pr);
         if (pf >= 1) g.drawImage(q.floor, 0, 0);
         else if (pf > 0) part(q.floor, function (x) {   // 바닥 — 발밑에서 둥글게 퍼짐
-          var R = 40 + 640 * io(pf), gr = x.createRadialGradient(465, 580, R * 0.45, 465, 580, R);
+          var R = 40 + 640 * io(pf), gr = x.createRadialGradient(ROOM.feet.x / 2, ROOM.feet.y / 2, R * 0.45, ROOM.feet.x / 2, ROOM.feet.y / 2, R);
           gr.addColorStop(0, 'rgba(0,0,0,' + Math.min(1, pf * 5).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)'); return gr;
         });
       }
@@ -995,7 +1014,7 @@
     return breedBack() ? '산책하면 우리 집이 하나씩 채워져요' : '아직 스케치예요.\n사진 한 장이면 진짜 {name}' + ga(nameText()) + ' 돼요';
   }
   function show(i) {
-    clearTimeout(timer); clearTimeout(hintT);
+    clearTimeout(timer); clearTimeout(hintT); shownAt = performance.now();
     if (DAY && SCENES[i] && SCENES[i].input === 'breed' && !breedBack()) i += st.cur > i ? -1 : 1;
     if (i === (DAY ? 3 : 4)) { saveDog(null); track('named'); }   // ⑤ 우리 별 — 이름·견종을 다 받았을 때 바로 저장(여기서 닫아도 남게)
     var sc = SCENES[i], my = ++seq;
@@ -1045,7 +1064,7 @@
         var inp = el.querySelector('.name-in');
         if (inp && !inp.value) { try { inp.focus({ preventScroll: true }); } catch (e) { /* 무시 */ } }
       }, el._dur);
-      if (i === 0) hintT = setTimeout(function () { if (my === seq) hint.classList.add('on'); }, el._dur + 200);
+      if (i === 0) hintT = setTimeout(function () { if (my === seq) hint.classList.add('on'); }, DAY ? 1500 : el._dur + 200);   // 12/28 — 6초 뒤에야 떠서 곧 저절로 넘어갔다
       if (sc.constel) return;   // ⑥은 constel()이 넘긴다
       if (st.auto && !sc.input && i < SCENES.length - 1) timer = setTimeout(function () { if (my === seq) show(i + 1); }, el._dur + sc.hold);
       else if (st.auto && i === SCENES.length - 1) timer = setTimeout(function () { if (my === seq) st.auto = false; }, el._dur);
@@ -1122,12 +1141,15 @@
     if (dragMoved) { if (!st.lookDragged) { st.lookDragged = true; track('constel_drag'); } lookIdle = setTimeout(function () { if (F.lookEnd) F.lookEnd(); }, 2500); }
   }
   stage.addEventListener('pointerup', lookUp); stage.addEventListener('pointercancel', lookUp);
+  var shownAt = 0;
   function next() {
+    if (DAY && seq && st.cur === 0 && performance.now() - shownAt < 1300) return;   // 12/28 비평 — 하늘에서 빨리 두 번 누르면 '산책하면 우리 개 집이 채워져요'가 한 번도 안 보이고 지나갔다
     if (!seq) { if (started && DAY && FirstDay.sky) { FirstDay.drop(); show(startAt); } return; }   // 하늘에 머무는 동안 톡 — 바로 내려오며 문구
     if (F.looking) { if (dragMoved) { dragMoved = false; return; } if (F.lookEnd) F.lookEnd(); return; }   // 끌기 끝의 클릭은 넘기지 않고, 톡이면 둘러보기를 마침
     var sc = SCENES[st.cur];
+    if (sc && sc.azit && az && HOME_B) { az.hurry = true; return; }   // 12/28 방이 지어지는 동안 톡 — 네 배로 빨리 지어짐(startHome)
     if (sc && (sc.input || sc.through)) return;   // 이름·견종은 답해야 넘어가고, 별똥별은 박히면 저절로(건너뛰기는 위 오른쪽)
-    if (st.cur >= SCENES.length - 1) return;   // 끝 장면은 버튼으로만
+    if (st.cur >= SCENES.length - 1) { return; }   // 끝 장면은 버튼으로만
     show(st.cur + 1);
   }
   stage.addEventListener('click', next);
