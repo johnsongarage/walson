@@ -62,8 +62,9 @@
     // 12/21 가르시아 "문장으로 완성된 텍스트가 차오르는 게 먼저": 한 문장만 먼저 보이고(sumonly) 나머지 줄·단추는 넓은 하늘 뒤에
     '.e3-after.sumonly{opacity:1}.e3-after>*{transition:opacity .5s}' +
     // 12/28 가르시아 "별자리가 갑자기 나와서 박히는데 설명이 없다 · 쌓여서 뭐가 되는지도" — 별자리 바로 밑 안내(howLine)
-    '.e3-how{padding:0 6px;text-align:center;font-size:15px;line-height:1.5;font-weight:700;color:#f3dc9c;word-break:keep-all;opacity:0;transition:opacity .6s}.e3-how.lit{opacity:1}' +
-    '.e3-after.sumonly:not(.on)>:not(.e3-sum){opacity:0}' +
+    // 12/28 가르시아 "tip. 이라고 적고 테두리 · 강아지가 말하고 나서 살짝 올라오게" — 자리는 미리 비워 두어 다른 글이 안 밀림
+    '.e3-how{align-self:center;max-width:100%;box-sizing:border-box;padding:8px 14px;border:1px solid rgba(243,220,156,.5);border-radius:13px;background:rgba(16,21,54,.5);text-align:center;font-size:14px;line-height:1.5;font-weight:700;color:#e9e4f5;word-break:keep-all;opacity:0;transform:translateY(12px);transition:opacity .45s,transform .45s cubic-bezier(.2,.8,.3,1)}.e3-how.lit{opacity:1;transform:none}.e3-how b{margin-right:5px;color:#f6d77a;font-weight:900}' +
+    '.e3-after.sumonly:not(.on)>:not(.e3-sum):not(.e3-how){opacity:0}' +
     '.e3-sum{transition:color 1.2s,text-shadow 1.2s}.e3-sum.typing{text-shadow:0 1px 3px rgba(0,0,0,.5),0 2px 14px rgba(0,0,0,.55)}' +
     // 12/22 가르시아 "글씨 적힐 때 주변을 둥글게 감싸고, 내려오면서 배경은 빼" — 낮·노을·밤 그림 어디서나 읽히게 반투명 남색(흰색은 뒤에 나오는 우리 개 말풍선과 헷갈림)
     '.e3-sum{position:relative}.e3-sum::before{content:"";position:absolute;z-index:-1;inset:-14px -8px;border-radius:26px;background:rgba(16,21,54,.66);opacity:0;transition:opacity .6s;pointer-events:none}.e3-sum.e3-bub::before{opacity:1}' +
@@ -642,7 +643,7 @@
           });
         });
       }
-      function finish() { howOn(); showVoice(true); later(500, function () { running = false; }); }
+      function finish() { showVoice(true); later(500, function () { running = false; }); }
     }
     // 별이 뜬 산책에 한두 줄 — 빈 동그라미가 뭔지(그 달 첫날만)와 며칠 더 걸으면 별자리가 완성되는지. 완성한 달엔 없음.
     // 남은 날로는 못 채우는 달 끝에는 '며칠 더'라 하지 않고 다음 달에 새로 시작한다고 적는다. 완성될 모양은 미리 말하지 않는다(12/23)
@@ -654,9 +655,9 @@
       if (m.days === 1) ls.push('산책하면 빈 동그라미에 별이 켜져요');
       if (left <= rest) ls.push((left === 1 ? '하루만' : left + '일') + ' 더 걸으면 ' + nm + '가 완성돼요');
       else { ls.push('한 달에 ' + S.DAYS + '일 걸으면 ' + nm + '가 완성돼요'); if (m.days > 1) ls.push((Number(m.ym.slice(5, 7)) % 12 + 1) + '월에 새 별자리를 시작해요'); }
-      box.innerHTML = ls.map(esc).join('<br>'); box.hidden = false;
+      box.innerHTML = '<b>tip.</b>' + ls.map(esc).join('<br>'); box.hidden = false;
     }
-    function howOn() { $('.e3-how', root).classList.add('lit'); }
+    function howOn(ms) { later(ms || 0, function () { $('.e3-how', root).classList.add('lit'); }); }   // 우리 개 말이 끝난 뒤
     function mineOf(w) { try { var my = window.WalsonMemory && WalsonMemory.mine ? WalsonMemory.mine(w) : null; return !!(my && my.edit); } catch (e) { return false; } }
     function noStar() { return rs && rs.reason === 'short' ? '1분 넘게 걸으면 별이 떠요' : rs && rs.reason === 'afterCap' ? '다녀와서 적은 산책은 별이 하루 ' + ((window.RewardRules && RewardRules.WALK_REWARDS && RewardRules.WALK_REWARDS.after && RewardRules.WALK_REWARDS.after.starsPerDay) || 1) + '개까지예요' : '기록에 담겼어요'; }
     function zoomOut() {
@@ -668,7 +669,7 @@
         if (firstToday >= 0 && todayK) { landGlow = 1; tween(1400, function (k) { landGlow = 1 - k; }); tween(600, function (k) { labelK = k; }); }
         tween(1500, function (k) { shineK = Math.sin(Math.PI * k); });   // 별자리 전체가 한 번 반짝(12/21)
         later(900, showVoice);   // 우리 개는 반짝임 뒤에 거듦
-        later(1900, function () { after.classList.add('on'); howOn(); running = false; });
+        later(1900, function () { after.classList.add('on'); running = false; });
       });
     }
 
@@ -734,7 +735,7 @@
       voiceTxt = txt; return txt;
     }
     function showVoice(quick) {   // quick — 짧은 연출: 한 글자씩 없이 풍선째 톡
-      if (!prepVoice()) return;
+      if (!prepVoice()) { howOn(600); return; }
       var sl = scene.getBoundingClientRect().left, st = scene.getBoundingClientRect().top;
       var dh = parseFloat(talk.style.getPropertyValue('--dh')) || 78;
       dogi.style.height = dh + 'px'; dogi.style.width = dh + 'px';
@@ -747,8 +748,8 @@
       sp.textContent = '';
       later(quick ? 120 : 380, function () {
         voice.classList.add('on');
-        if (reduce || quick) { sp.textContent = full; return; }
-        (function type() { if (!alive) return; n = FAST ? full.length : n + 1; sp.textContent = full.slice(0, n); if (n < full.length) setTimeout(type, 38); })();
+        if (reduce || quick) { sp.textContent = full; howOn(1100); return; }
+        (function type() { if (!alive) return; n = FAST ? full.length : n + 1; sp.textContent = full.slice(0, n); if (n < full.length) setTimeout(type, 38); else howOn(700); })();
       });
     }
     function placeTalk() {
