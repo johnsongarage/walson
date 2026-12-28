@@ -33,7 +33,7 @@
   window.__snapKey = function () { var n = ''; try { n = (JSON.parse(localStorage.getItem('petwalk_profile') || '{}') || {}).dogName || ''; } catch (e) { /* 이름 없음 */ } return [localStorage.getItem('petwalk_sample_mode') || '', n, innerWidth, innerHeight > innerWidth ? 1 : 0].join('|'); };
   try {
     if (window.top !== window.self || /[?&](first|tour|play|meme|house|shop|arttry|fade|warm|bloom|style|view|show|room)=/.test(location.search)) return;
-    var v = JSON.parse(sessionStorage.getItem('walson_room_snap') || 'null');
+    var v = /[?&]yard=/.test(location.search) ? null : JSON.parse(sessionStorage.getItem('walson_room_snap') || 'null');
     if (!v || !v.u || v.k !== window.__snapKey() || Date.now() - v.at > 36e5) return;
     var h = document.documentElement, d = document.createElement('div'), im = new Image(), t = document.createElement('div');
     d.className = 'roomsnap'; d.id = 'roomsnap'; d.setAttribute('aria-hidden', 'true');
@@ -56,7 +56,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="왈슨">
 <meta name="theme-color" content="#fffdfd">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="vendor/pretendard/pretendard.css?v=1">
 <style>
   /* [아지트] 탭 — 산책 아지트(2026-11-23 개방명록 2단계, 가르시아 "아지트는 탭 하나 더 두던가 해야 할 거야" → "2단계로 가자").
      시안 azit-sian-b.html(모서리 뷰 미니룸, 11/22~23)을 앱 화면으로 옮겼다:
@@ -1492,6 +1492,7 @@
 <script src="dogs.js?v=1"></script>
 <script src="ear-greet.js?v=2"></script>
 <script src="azit-role.js?v=13"></script>
+<script>/* 바깥 마당 시안(12/28) — ?yard=1일 때만, 평소엔 안 받음 */if (/[?&]yard=/.test(location.search)) document.write('<script src="azit-yard.js?v=1"><\/script>');</script>
 <script>/* 멍카페 파일은 가게(?shop=cafe)·가게 꾸미기일 때만 받는다(12/13 — 아지트완 따로, cafe-shop.js) */if (/[?&]shop=cafe\b/.test(location.search)) document.write(['cafe-talk.js?v=5', 'cafe-intro.js?v=12', 'cafe-sound.js?v=9', 'cafe-clear.js?v=3', 'cafe-review.js?v=9', 'cafe-regular.js?v=7', 'cafe-shop.js?v=31'].map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));</script>
 <script src="walk-photos.js?v=2"></script>
 <script src="friends-cloud.js?v=3"></script>
@@ -1613,6 +1614,7 @@
     XC = CX + (KIT.FI - KIT.FJ);
   }
   if (KIT) { SR = SL = 0.5; kitGeom(); }
+  var YARD = KIT && !KIT.shop && window.WalsonAzitYard || null;   // 바깥 마당 시안(12/28, ?yard=) — 내 방에서만, 파일은 azit-yard.js
   function P(i, j) { return { x: CX + 2 * (i - j), y: CY + 2 * (SR * i + SL * j) + (KIT && KIT.GS && j > KIT.FJ + 0.01 ? KIT.GS : 0) }; }   // 정원 칸은 한 단 낮게
   function unP(x, y) { var a = (x - CX) / 2, b = (y - CY) / 2, j = (b - SR * a) / (SR + SL); return { i: a + j, j: j }; }
   function W(side, u, h) { return side === 'R' ? { x: CX + 2 * u, y: CY + 2 * SR * u - h } : { x: CX - 2 * u, y: CY + 2 * SL * u - h }; }
@@ -2214,6 +2216,7 @@
     wxNowC = { at: now, k: k }; return k;
   }
   function skyNow(o) {
+    if (YARD && YARD.mode !== 'auto' && o && o.me) return YARD.sky();   // 바깥 마당 시안 — 고른 시간대로 창밖도
     if (o && o.me && state.sky) return state.sky;
     if (o && o.show && !o.shop && o.sr && o.sr.sky) return o.sr.sky;   // 12/13 모델하우스에 정해 둔 창밖은 그대로(받아 둔 날씨보다 먼저)
     var wk = wxNow(); if (wk) return wk;
@@ -5300,6 +5303,11 @@
   function buildStaticIn(o, c) {
     var g = c.getContext('2d');
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#d3c4b0'; g.fillRect(0, 0, c.width, c.height);   // 방 그림 바깥 바탕(받은 그림과 같은 색)
+    if (YARD && YARD.on && o.me) {
+      toDots(g); var yx = OX - dotsDX / Z, yy = OY - dotsDY / Z;
+      YARD.draw(g, { x0: yx - 1, y0: yy - 1, x1: yx + c.width / Z + 1, y1: yy + c.height / Z + 1, cx: CX, cy: CY, fi: KIT.FI, fj: KIT.FJ, cell: KIT.C, sky: skyNow(o), night: isNight() });
+      g.setTransform(1, 0, 0, 1, 0, 0);
+    }
     staticNight = skyNow(o);
     var lk = roomLook(o), myWall = lk.wall, myFloor = lk.floor;   // 벽 색·바닥 — 내 방·모델하우스(집마다 12/10)·가게, 친구 방은 기본 벽지 그림
     kitSliceOK = canvas === LIVE_CANVAS;
@@ -12387,6 +12395,7 @@
   //   뒤로 가기로 꺼낸 화면이거나, 브라우저가 그림판을 되돌려 줬다고 알리면 보관본을 다 버리고 원본 그림(Image)에서 다시 그린다
   var hidAt = 0;
   function canvasRevive() {
+    if (YARD) YARD.reset();
     dogCache = {}; bmpCache = {}; roomCache = {}; roomBaseCache = {}; fillCache = {}; rideCache = {}; rideMasks = {}; ballSmall = {};
     patCache = {}; floorPatCache = {}; flipCache = {}; plateCache = {}; pawCache = {};
     Object.keys(picRaw).forEach(function (n) {   // 원본을 줄여 만든 소품 칸 그림(picFromHd)도 다시
@@ -13653,7 +13662,7 @@
     // 찍기 — 내 방을 평소 모습으로 보고 있을 때만. 아니면 지난 그림을 그대로 둠
     function take() {
       try {
-        if ((d && !done) || window.top !== window.self || window.__walsonWarm || !playOnly() || SHOP || HE || PLAY || full || LENT || !rvOn() || RV !== 'dog' || canvas !== LIVE_CANVAS || !staticLayer || veilUp() || blBusy() || !picsDone || reviveT || canvasBlank()) return;
+        if (YARD || (d && !done) || window.top !== window.self || window.__walsonWarm || !playOnly() || SHOP || HE || PLAY || full || LENT || !rvOn() || RV !== 'dog' || canvas !== LIVE_CANVAS || !staticLayer || veilUp() || blBusy() || !picsDone || reviveT || canvasBlank()) return;
         var r = canvas.getBoundingClientRect(), ti = $('title'), q = document.createRange(); q.selectNodeContents(ti); var b = q.getBoundingClientRect(), cs = getComputedStyle(ti);
         if (!r.width || !r.height) return;
         sessionStorage.setItem('walson_room_snap', JSON.stringify({ sh: $('stage').offsetHeight, p: { z: zc && { x: zc.x, y: zc.y }, d: host.seat || host.mode || host.act ? null : [host.i, host.j, !!host.flip] }, k: window.__snapKey(), at: Date.now(), u: canvas.toDataURL('image/jpeg', 0.82), f: canvas.style.filter || '', x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height,
@@ -14362,6 +14371,11 @@
     var a = alpha(base), b = alpha(hs.img), both = 0, any = 0;
     for (var k = 0; k < a.length; k++) { if (a[k] && b[k]) both++; if (a[k] || b[k]) any++; }
     return { iou: any ? Math.round(both / any * 100) / 100 : 1, w: hs.w, h: hs.h, hdn: hs.hdn || null, hf: !!hs.hf, wall: wallHits.indexOf(hs) >= 0 };
+  }
+  if (YARD) {
+    var yq = /[?&]yard=(day|dusk|night)\b/.exec(location.search); if (yq) YARD.mode = yq[1];
+    YARD.load(loadImg, function () { staticDirty = true; kick(); });
+    YARD.redraw = function () { staticDirty = true; kick(); };
   }
   window.__azit = { bake: function () {   // 굽기(_dev/kit-bake.js) — 지금 보는 방의 벽·바닥을 원본 배율(HS)로 그려 돌려줌
       var r = kitReq; if (!r) return null;
