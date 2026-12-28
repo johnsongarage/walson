@@ -39,9 +39,10 @@
     '.stage.day .say .tail { text-wrap: balance; margin-top: 10px; font-size: 15px; font-weight: 500; }',
     '.stage.day .say .nm { text-shadow: none; font-weight: 900; }',
     '.stage.day .say .form { margin-top: 18px; }',
-    '.stage.day .name-in { font-weight: 700; background: linear-gradient(#2c2018, #2c2018) no-repeat 0 100% / 100% 2px; }',
-    '.stage.day .name-in::placeholder { color: rgba(44,32,24,.5); }',
-    '.stage.day .name-in:focus { background-image: linear-gradient(#b0680c, #b0680c); }',
+    '.stage.day .name-in { box-sizing: border-box; min-height: 54px; padding: 8px 14px; font-weight: 700; color: #2c2018; text-shadow: none; background: #fffcf5; border: 2px solid #6b5847; border-radius: 14px; }',   // 12/28 비평 — 밑줄만 있어 어디를 누를지 몰랐다: 눈에 보이는 칸으로
+    '.stage.day .name-in::placeholder { color: #7a6a5a; font-weight: 500; }',
+    '.stage.day .name-in:focus { border-color: #b0680c; } .stage.day .name-in[aria-invalid] { border-color: #b3261e; } .stage.day .form .name-err { margin: 10px 0 0; color: #a01f18; text-shadow: none; } .stage.day.dark .az-later { margin-top: 2px; border-radius: 999px; background: rgba(255,252,245,.88); color: #3d3027; text-shadow: none; } .stage.day.dark .form .name-err { color: #ffd9d4; }',
+    '.stage.day .form > .go:not(.on) { opacity: 1; filter: none; pointer-events: auto; background: rgba(255,252,245,.8); color: #5b4a3a; }',
     '.stage.day .form > .go, .stage.day .breeds .own .go, .stage.day .breeds .mix .go2 { min-height: 46px; margin-top: 14px; padding: 10px 26px; border-radius: 999px; background: #ffd66e; color: #2c2018; font-size: 16px; font-weight: 800; text-shadow: none; }',
     '.stage.day .breeds > button, .stage.day .breeds .row button:not(.fur) { background: rgba(255,252,245,.92); border-color: rgba(44,32,24,.22); font-weight: 600; }',
     '.stage.day .breeds button[aria-pressed="true"]:not(.fur) { background: #ffd66e; border-color: #2c2018; color: #2c2018; box-shadow: none; }',
@@ -69,7 +70,7 @@
     // 어두운 하늘 — 글자만 밝게(크림 칸 안 글자는 그대로 짙게)
     '.stage.day.dark { --ink: #fff; --soft: #f1ebe2; --birth: #ffdf8a; } .stage.day.dark .say { text-shadow: 0 1px 8px rgba(20,16,44,.45); } .stage.day.dark .skip, .stage.day.dark .hint { color: #fff; text-shadow: 0 1px 6px rgba(20,16,44,.6); } .stage.day.dark .skip { opacity: .92; }',
     '.stage.day.dark.t-dusk .say .tail { color: #fff; text-shadow: 0 0 3px rgba(74,32,40,.75), 0 1px 8px rgba(74,32,40,.75), 0 0 18px rgba(74,32,40,.55); } .stage.day.dark.t-dusk .say .main { text-shadow: 0 1px 4px rgba(74,32,40,.4), 0 2px 14px rgba(74,32,40,.5); }',   // 노을 해 언저리(노란 하늘)에서 흰 글자가 묻히지 않게
-    '.stage.day.dark .name-in { background-image: linear-gradient(#fff, #fff); } .stage.day.dark .name-in::placeholder { color: rgba(255,255,255,.7); } .stage.day.dark .name-in:focus { background-image: linear-gradient(#ffdf8a, #ffdf8a); }',
+    '.stage.day.dark .name-in:focus { border-color: #ffdf8a; }',
     '.stage.day.dark .breeds > button, .stage.day.dark .breeds .row button:not(.fur) { color: #2c2018; text-shadow: none; } .stage.day.dark .breeds > button.more { color: #55473a; }',
     '.stage.day.dark .breeds .mix .fur[aria-pressed="true"] { border-color: #fff; }',
     '.stage.day.t-dusk { background: linear-gradient(#5b6598, #b98a93 52%, #f8cf80); } .stage.day.t-night { background: linear-gradient(#10152f, #1f2550 48%, #55507c 72%, #e8b768); }',

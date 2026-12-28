@@ -13414,7 +13414,12 @@
     var ask = lineNow(n), ml = ask ? { t: ask.t(), s: typeof ask.s === 'function' ? ask.s() : ask.s, b: ask.b, hot: false } : MI ? MI.line(n) : null;   // 12/26 권하는 것 하나가 할 일보다 먼저 · 12/23 이사 상자 → (산책 선물) → 집들이 할 일 → 원래 줄
     $('wl-x').hidden = !ask; wl.classList.toggle('ask', !!ask);
     $('wl-open').textContent = ml ? ml.b : '열기'; $('wl-open').classList.toggle('soft', !!ml && !ml.hot);
-    if (ml) { wl.classList.toggle('has', ml.hot); $('wl-open').hidden = false; $('wl-house').hidden = true; tx.innerHTML = ml.t + '<small></small>'; tx.lastChild.textContent = ml.s; return; }
+    if (ml) { wl.classList.toggle('has', ml.hot); $('wl-open').hidden = false; $('wl-house').hidden = true; tx.innerHTML = ml.t + '<small></small>'; tx.lastChild.textContent = ml.s;
+      if (MI && MI.boxes() && !n && !ask && !(prog.days > 0) && !TOUR_ON) {   // 12/28 비평 — 상자 창을 닫거나 환영을 건너뛰면 산책 권하는 카드가 다시 안 떠서, 여기서 바로 나갈 수 있게
+        tx.lastChild.innerHTML = '<a class="wl-after" href="go.html">산책부터 나가기</a>';
+        tx.querySelector('.wl-after').addEventListener('click', function (e) { e.preventDefault(); goWalk(); });
+      }
+      return; }
     wl.classList.toggle('has', !!n); $('wl-open').hidden = !n; $('wl-house').hidden = !!n;
     if (n) { tx.innerHTML = '<b>선물 상자 ' + n + '개</b>가 왔어요'; return; }
     var all = AZ.ITEMS.filter(function (it) { return AZ.isGiftItem(it); }), got = all.filter(function (it) { return AZ.hasItem(it, prog); }).length;
@@ -13782,6 +13787,7 @@
   // ② 방에 우리 개가 있고 "산책 가자!" + [산책 나가기](go.html — 위치는 거기서 따로 묻는다). 첫 산책을 끝내면 index.html이 더는 여기로 안 보낸다
   (function firstMeet() {
     var m = /[?&]first=(\d)/.exec(location.search); if (!m || HE) return;
+    try { if (WalsonStore.activeWalk && WalsonStore.activeWalk() || WalsonStore.activeRoute && WalsonStore.activeRoute()) { history.replaceState(null, '', location.pathname); return; } } catch (e) { /* 그대로 */ }   // 12/28 비평 — 산책 중에 뒤로 오면 '나가재요! [산책 나가기]'가 또 떴다
     if (firstSample) { pendingFirst = run; return; }   // 샘플 방 안내부터 — [내 방 보기]로 오면 시작
     run();
     function run() {
