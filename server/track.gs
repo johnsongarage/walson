@@ -128,8 +128,11 @@ function refreshDashboard_() {
   var log = sheet_(LOG_SHEET, HEADER);
   if (log.getLastColumn() < HEADER.length) log.getRange(1, 1, 1, HEADER.length).setValues([HEADER]);   // 예전 시트에 '테스트' 칸 이름 붙이기
   var all = allRows_();
-  // 운영 요약: 샘플·운영자·테스트 빼고
-  var b = buildSummary_(all.filter(function (r) { return !r[8] && !r[9] && !r[11]; }));
+  // 운영 요약: 샘플·운영자·테스트 빼고. 의견 페이지(feedback) 답은 앱을 쓴 게 아니라서 따로 센다(12/28)
+  var real = all.filter(function (r) { return !r[8] && !r[9] && !r[11]; });
+  var fb = real.filter(function (r) { return r[4] === 'feedback'; });
+  if (fb.length) writeSheet_('견주 답', feedbackRows_(fb), 5);
+  var b = buildSummary_(real.filter(function (r) { return r[4] !== 'feedback'; }));
   writeSheet_(DASH_SHEET, b.out, 13);
   writeSheet_('월간 리포트', monthlyRows_(b), 8);
   // 테스트 요약: 시뮬레이터 기록만(있을 때만)
@@ -139,6 +142,37 @@ function refreshDashboard_() {
     writeSheet_('요약(테스트)', t.out, 13);
     writeSheet_('월간 리포트(테스트)', monthlyRows_(t), 8);
   }
+}
+// 의견 페이지(walson.co.kr/feedback, 12/28) — 질문마다 보기별로 몇 명이 골랐나. 한 사람이 바꿔 누르면 마지막 것만. 차례는 feedback/index.html의 Q와 같게
+var FB_Q = {
+  '01': ['산책 가자 했을 때 얼굴', '벌써 현관', '진짜? 지금?', '왜 이제 말해', '오늘은 패스'],
+  '02': ['지금 뭐 해요', '배 까고 누움', '기절', '놀자!', '이유 없이 삐짐'],
+  '03': ['귀여워서 산 물건(최근)', '텐트', '방석', '우비', '유모차', '다른 거 샀어요', '산 적 없어요'],
+  '04': ['갤러리 강아지 사진', '가끔 한 장', '절반쯤', '내 사진이 없음'],
+  '05': ['강아지 방', '하얀 호텔방', '분홍 거실', '민트 주방', '숲속 캠핑방'],
+  '06': ['그림체', '스케치', '카툰', '도트'],
+  '07': ['방 꾸미기', '여백파', '꽉꽉파'],
+  '08': ['산책 끝나고 남는 것', '방 소품', '별자리', '산책 한 장면', '간식이면 돼요'],
+  '09': ['캐릭터 · 방 채우기', '사진이 캐릭터로', '산책하면 방 채우기', '둘 다 별로예요'],
+  '10': ['산책 앱 써 본 적', '지금도 써요', '써 보고 지웠어요', '써 본 적 없어요']
+};
+function feedbackRows_(rows) {
+  var last = {}, people = {};
+  rows.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (r) {
+    var x = {}; try { x = JSON.parse(r[10]) || {}; } catch (e) { return; }
+    var q = FB_Q[x.q], a = Number(x.a);
+    if (x.act !== 'fb' || !q || !q[a] || a < 1) return;
+    (last[x.q] || (last[x.q] = {}))[r[2]] = a; people[r[2]] = 1;
+  });
+  var out = [['답한 기기 ' + Object.keys(people).length + '대 — 한 기기의 마지막 답만'], ['질문', '보기', '고른 기기', '비율', '답한 기기']];
+  Object.keys(FB_Q).sort().forEach(function (k) {
+    var q = FB_Q[k], ids = Object.keys(last[k] || {}), total = ids.length;
+    for (var a = 1; a < q.length; a++) {
+      var c = ids.filter(function (i) { return last[k][i] === a; }).length;
+      out.push([a === 1 ? q[0] : '', q[a], c, total ? Math.round(c / total * 100) + '%' : '', a === 1 ? total : '']);
+    }
+  });
+  return out;
 }
 function writeSheet_(name, out, width) {
   out = out.map(function (r) { r = r.slice(); while (r.length < width) r.push(''); return r; });
