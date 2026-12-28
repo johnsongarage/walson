@@ -1480,7 +1480,7 @@
 <script src="soft-small-data.js?v=2"></script>
 <script src="kit-bake-data.js?v=2"></script>
 <script src="shop-data.js?v=3"></script>
-<script src="azit-room.js?v=139"></script>
+<script src="azit-room.js?v=140"></script>
 <script src="walk-gift.js?v=25"></script>
 <script src="notice-queue.js?v=3"></script>
 <script src="azit-movein.js?v=16"></script>
@@ -8329,12 +8329,17 @@
     dropNew(it.id);
     save(); refreshModel();
     if (state.pos[it.id]) { if (cur && cur.me && freeSpot(it)) { save(); refreshModel(); } }   // 다른 소품 뒤에 가려지는 자리면 빈자리로(12/01 밤)
-    else goodSpot(it, function (ok) { if (ok) { save(); refreshModel(); staticDirty = true; kick(); } });   // 처음 놓는 소품 — 문 앞을 비우고 빈자리로
+    else goodSpot(it, function (ok) { if (ok) { save(); refreshModel(); staticDirty = true; kick(); if (editMode && (moveSel ? moveSel.id : tipFor) === it.id) reselect(it.id); } });   // 처음 놓는 소품 — 문 앞을 비우고 빈자리로
     ui(); fillEdit(); staticDirty = true;
     // 12/01 저녁 가르시아 "추가하면 애니메이션 주지 마, 너무 느려져 · 테두리 잡고 정보창을 띄워 어디 있는지 알게 · 작은 건 테두리가 안 보인다" —
     // 반짝이는 고리 대신 가만히 있는 테두리 + 그 소품 바로 위에 "여기" 말풍선(아래로 꼭지 — 작은 소품도 어디인지 보인다). 손가락 안내도 띄우지 않는다
-    flashSel = { id: it.id, t0: performance.now(), here: true }; kick(); setTimeout(kick, FLASH_MS + 50);   // 끝날 때 한 번 더 그려 말풍선을 거둔다
+    // 12/28 가르시아 "지금 처음하는 사람은 소품을 선택했을 때 어떤 기능을 해야 하는지 모를 거라고 봐" → "풍선 넣고 같이 배포" — "여기!" 대신 도구 풍선(방향·옮기기·빼기…)을 바로 소품 위에.
+    // 떠 있는 동안에도 다음에 누른 바닥으로 옮기고, 옮긴 뒤에도 풍선이 따라간다. 꾸미기 밖에서 놓일 때만 예전 "여기!"
+    flashSel = null;
+    if (!editMode) { flashSel = { id: it.id, t0: performance.now(), here: true }; setTimeout(kick, FLASH_MS + 50); }
+    kick();
     if (!it.corner && (!it.decal || it.move)) startMove({ id: it.id }, true);   // 다음에 누른 곳으로 옮긴다 — 안 누르면 처음 자리 그대로
+    if (editMode) reselect(it.id, 40);
   }
   // 새로 넣은 바닥 소품이 앞 소품 뒤에 숨는 자리면 덜 가려지는 바닥 자리로(12/01 밤 가르시아 "새 소품이 가려지지 않는 자리에 놓이게") —
   // 방 점 네모로 겹침을 잰다: 앞에 그려지는 소품에 가려진 넓이(크게) + 내가 덮는 뒤 소품 넓이(작게) + 처음 자리에서 먼 만큼(조금).
@@ -8378,9 +8383,9 @@
     }
     var c0 = cost(p0);
     if (c0.hid < 0.06 && c0.off < 0.02 && c0.all < 0.12) return false;
-    var best = null, bs = c0.all;
+    var best = null, bs = c0.all, ft = footOf(it, mirrorOf(cur, it));
     for (var i = 8; i <= 96; i += 4) for (var j = 8; j <= 88; j += 4) {
-      var q = clampFloor({ i: i, j: j }), k = cost(q), d = Math.hypot(q.i - p0.i, q.j - p0.j);
+      var q = wallSafe(clampFloor({ i: i, j: j }), ft), k = cost(q), d = Math.hypot(q.i - p0.i, q.j - p0.j);
       var sc = k.all + d * 0.0025;
       if (sc < bs) { bs = sc; best = q; }
     }
@@ -8398,8 +8403,35 @@
     Promise.all(need.map(function (o) { return pic(o.spr) ? null : picLoad(o.spr); })).then(run, run); setTimeout(run, 4000);
   }
   var goodCost = 0;   // 고른 자리가 다른 소품과 겹치는 정도(0.5를 넘으면 빈자리가 없는 셈 — giftPut)
+  // 바닥에 닿는 넓이(12/28) — 그림의 왼쪽 끝·오른쪽 끝·맨 아래 점(앞 모서리)에서 i쪽 a칸 · j쪽 b칸. 그림 아래 가운데(놓는 점)와 네 변 사이 거리는
+  //   뒤 벽까지 i: 3a/4+b/4 · j: 3b/4+a/4, 앞 끝까지 i: (a−b)/4 · j: (b−a)/4
+  function footOf(it, mir) {
+    var m = navMask(it.spr, mir), lo = -1, l = -1, r = -1, f0 = 0, f1 = 0; if (!m) return null;
+    for (var x = 0; x < m.w; x++) { var y = m.bot[x]; if (y < 0) continue; if (l < 0) l = x; r = x; if (y > lo) { lo = y; f0 = x; } if (y === lo) f1 = x; }
+    if (l < 0) return null;
+    if (it.ell) return { a: m.w * 0.34, b: 0, i: m.w * 0.175, j: m.w * 0.165 };   // ㄱ자 가구 — 맨 아래 점이 바닥 넓이의 앞 모서리가 아니라서 그림 폭으로
+    var a = ((f0 + f1) / 2 - l) / 2, b = (r - (f0 + f1) / 2) / 2;
+    return { a: a, b: b, i: a * 0.75 + b * 0.25, j: b * 0.75 + a * 0.25 };
+  }
+  // 저절로 놓는 자리는 가구가 벽을 파고들거나 방 앞 끝 밖으로 나가지 않게 안쪽으로(12/28 가르시아 "방을 뚫고 나가는 문제"). 손으로 옮길 때는 안 거침
+  function wallSafe(q, f) {
+    if (!f || !KIT) return q;
+    return { i: Math.max(f.i + 1, Math.min(KIT.FI - 1 - Math.max(0, (f.a - f.b) / 4), q.i)), j: Math.max(f.j + 1, Math.min(KIT.FJA - 1 - Math.max(0, (f.b - f.a) / 4), q.j)) };
+  }
+  // 그 자리에서 등을 댈 벽 — 가구 뒤와 벽 사이가 6칸 안이면('' = 방 가운데)
+  function wallBy(q, f) { var gi = q.i - f.i, gj = q.j - f.j; return Math.min(gi, gj) > 6 ? '' : gi < gj ? 'L' : 'R'; }
+  function setBack(it, side) {   // 붙은 벽에 등을 대게 방향 정하기. 사람이 이미 뒤집어 둔 것은 그대로
+    if (!it.back || !side || it.back === side || (state.turn && state.turn[it.id])) return false;
+    if (!state.turn) state.turn = {};
+    state.turn[it.id] = 'M'; return true;
+  }
   function goodPick(it) {
     var s = pic(it.spr), p0 = posOf(cur, it); if (!s || !p0 || p0.i == null) return false;
+    var raw = p0, ft = it.decal ? null : footOf(it, mirrorOf(cur, it)), turned = false;
+    var side0 = it.decal ? '' : p0.i <= 12 ? 'L' : p0.j <= 12 ? 'R' : it.back && ft ? wallBy(p0, ft) : '';
+    if (ft) { turned = setBack(it, side0); if (turned) ft = footOf(it, true); p0 = it.ell ? { i: ft.i + 1, j: ft.j + 1 } : wallSafe(p0, ft); }   // ㄱ자는 방 모서리에
+    var shifted = Math.abs(p0.i - raw.i) + Math.abs(p0.j - raw.j) > 0.05;
+    function put(q) { state.pos[it.id] = { i: Math.round(q.i * 10) / 10, j: Math.round(q.j * 10) / 10 }; return true; }
     var FI = KIT ? KIT.FI : 101, FJ = KIT ? KIT.FJA : 95, w = s.width, h = s.height, area = w * h;
     function rect(o, q, a, b) { var c = P(q.i, q.j); return o.decal ? { x: c.x - a / 2, y: c.y - b / 2, w: a, h: b, z: -1 } : { x: c.x - a / 2, y: c.y - b + 1, w: a, h: b, z: c.y }; }
     function over(a, b) { var x = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), y = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y); return x > 0 && y > 0 ? x * y : 0; }
@@ -8427,21 +8459,27 @@
       }
       return c;
     }
-    var c0 = cost(p0); goodCost = c0; if (c0 < 0.08) return false;
-    var onL = !it.decal && p0.i <= 12, onR = !it.decal && !onL && p0.j <= 12, best = null, bs = c0;
+    var c0 = cost(p0); goodCost = c0; if (c0 < 0.08) return shifted || turned ? put(p0) : false;
+    var onL = side0 === 'L', onR = side0 === 'R', best = null, bs = c0;
     function scan(ia, ib, ja, jb) {
       for (var i = ia; i <= ib; i += 3) for (var j = ja; j <= jb; j += 3) {
-        var q = it.decal ? clampDecal({ i: i, j: j }, s) : clampFloor({ i: i, j: j }), sc = cost(q) + Math.hypot(q.i - p0.i, q.j - p0.j) * 0.0025;
+        var q = it.decal ? clampDecal({ i: i, j: j }, s) : wallSafe(clampFloor({ i: i, j: j }), ft), sc = cost(q) + Math.hypot(q.i - p0.i, q.j - p0.j) * 0.0025;
         if (sc < bs - 0.001) { bs = sc; best = q; }
       }
     }
     var we = Math.ceil(w / 4) + 2;   // 벽을 따라선 그림 반폭이 벽 끝을 안 넘게
     if (onL) scan(p0.i, p0.i, we, FJ - we); else if (onR) scan(we, FI - we, p0.j, p0.j);
     if (!best || bs > 0.5) scan(ed, FI - ed, ed, FJ - ed);   // 벽 쪽이 다 찼으면 방 안 빈자리
-    if (!best) return false;
+    if (!best) return shifted || turned ? put(p0) : false;
+    if (ft && it.back) {   // 벽을 떠나 다른 자리로 갔으면 방향도 그 자리에 맞게
+      var side1 = wallBy(best, ft);
+      if (side1 !== side0) {
+        if (turned) { delete state.turn[it.id]; turned = false; }
+        setBack(it, side1); best = wallSafe(best, footOf(it, mirrorOf(cur, it)));
+      }
+    }
     goodCost = cost(best);
-    state.pos[it.id] = { i: Math.round(best.i * 10) / 10, j: Math.round(best.j * 10) / 10 };
-    return true;
+    return put(best);
   }
   function removeItem(it, fromBtn) {   // fromBtn — 판의 [방에 있는 소품]에서 누른 것(없으면 방에서 뺀 것 — 방 자리에서 날아간다)
     var from = picRect(fromBtn) || roomRect(it.id);
@@ -8515,11 +8553,11 @@
     }));
     if (canWallTurn(it)) row.appendChild(toolBtn('turn', '방향', function () { wallTurn(it); }));   // 벽 소품 — 반대쪽 벽 같은 자리로(그림도 그 벽 방향으로 뒤집힘, 12/07)
     var alt = swapNext(it);
-    if (alt) row.appendChild(toolBtn('swap', '바꾸기', function () { swapItem(it, alt); }));
+    if (alt) row.appendChild(toolBtn('swap', '바꾸기', function () { if (moveSel) endMove(); swapItem(it, alt); }));
     if (canMove(s)) row.appendChild(toolBtn('move', '옮기기', function () { hideCard(); startMove(s); }));
     if (dyeable) row.appendChild(toolBtn('dye', '색', function () { showTools(s, !dyeOpen); }));   // 소품 색(11/30) — 아래에 색 칩 줄
     if (!s.fixed) row.appendChild(toolBtn('out', '빼기', function () { removeItem(it); }));   // 꾸미기 중이면 방 자리에서 [넣을 소품]으로 날아간다(12/1)
-    row.appendChild(toolBtn('info', '정보', function () { showCard(s); }));
+    row.appendChild(toolBtn('info', '정보', function () { if (moveSel) endMove(); showCard(s); }));
     if (editMode && ((!HE && AZ.adminOn && AZ.adminOn()) || (HE && HE.shop)) && iscCan(it)) t.appendChild(iscRow(it, s));   // 가게 꾸미기도(가게 배율, 12/09)   // 관리자 모드 — 크기 막대(12/06)
     if (dyeOpen && dyeable) {   // [원래] + 색 칩 아홉 — 누르면 방에 바로, 줄은 열어 둔 채(여러 색을 대 보게)
       var dr = el('div', 'dyes'), now = (state.dye && state.dye[it.id]) || '';
@@ -9386,9 +9424,10 @@
   function startMove(s, added) {
     var it = AZ.byId(AZ.ITEMS, s.id); if (!it) return;
     if (aim) endAim();
-    moveSel = { id: s.id }; clearTimeout(tipTimer); tipFor = null;
+    moveSel = { id: s.id, added: !!added }; clearTimeout(tipTimer); tipFor = null;
     if (added) {
       canvas.classList.add('aim');
+      if (editMode) return;   // 꾸미기 — 도구 풍선이 뜨며 당겨 본다(showTools)
       requestAnimationFrame(function () { requestAnimationFrame(function () { var q = sprites.concat(wallHits).filter(function (x) { return x.id === it.id; })[0]; if (q && moveSel) ezIn(q); }); });   // 방금 넣은 것도 그 자리로 당겨 보기(12/12)
       return;
     }   // 방금 넣은 것 — 안내는 소품 위 "여기" 말풍선(drawHere)이
@@ -9403,11 +9442,12 @@
     var th = t.offsetHeight; t.style.left = Math.round(VW * K / 2) + 'px'; t.style.top = (th + 6) + 'px';
     canvas.classList.add('aim');
   }
-  function reselect(id) {   // 끌어 놓은 소품을 다시 고른 채로(테두리·도구 줄) — 다음 그리기 뒤 새 자리에서
+  function reselect(id, tries) {   // 끌어 놓은 소품을 다시 고른 채로(테두리·도구 줄) — 다음 그리기 뒤 새 자리에서. tries — 방금 넣어 그림이 아직 안 왔으면 0.1초마다 다시
     requestAnimationFrame(function () { requestAnimationFrame(function () {
-      if (!editMode || drag || moveSel) return;
+      if (!editMode || drag || (moveSel && !(moveSel.added && moveSel.id === id && !moveSel.down)) || !$('itemcard').hidden) return;
       var q = sprites.filter(function (x) { return x.id === id; })[0] || wallHits.filter(function (x) { return x.id === id; })[0];
       if (q) { showTools(q); kick(); }
+      else if (tries > 0 && state.hidden.indexOf(id) < 0) setTimeout(function () { if (!tipFor || tipFor === id) reselect(id, tries - 1); }, 100);
     }); });
   }
   function endMove() { moveSel = null; canvas.classList.remove('aim'); $('tip').hidden = true; }
@@ -9415,11 +9455,17 @@
   // 끄는 중엔 배율을 바꾸지 않는다(손가락 밑 자리가 튐). 손으로 키우고 줄이면(setZoom) 돌려놓지 않음
   var EZ = null, EZ_K = 1.5;
   function ezIn(s) {
+    // 12/28 이미 당겨 본 채로 또 넣은 소품이 화면 밖·가장자리(+− 단추 밑)면 그쪽으로 한 번 옮겨 보기 — 풍선만 뜨고 소품이 안 보이던 것
+    if (quietEdit() && s && moveSel && moveSel.added && !moveSel.seen && !drag && !pan && !pz && zoom > 1.01) {
+      moveSel.seen = true;
+      var ex = s.x + s.w / 2, ey = s.y + s.h / 2;
+      if (ex < OX + VW * 0.15 || ex > OX + VW * 0.8 || ey < OY + VH * 0.12 || ey > OY + VH * 0.88) { camZoom(zoom, { x: ex, y: ey }); reselect(s.id); return; }
+    }
     if (!quietEdit() || EZ || drag || pan || pz || !s || zoom * EZ_K > ZMAX + 0.01) return;
     if (zoom > 1.01) return;   // 이미 키워 둔 화면은 그대로
     EZ = { z0: zoom, c0: zc ? { x: zc.x, y: zc.y } : null, t: Date.now() };
     camZoom(zoom * EZ_K, { x: s.x + s.w / 2, y: s.y + s.h / 2 });
-    if (!moveSel) reselect(s.id);   // camZoom이 도구 줄을 닫으니 새 자리에서 다시 고름
+    if (!moveSel || moveSel.added) reselect(s.id);   // camZoom이 도구 줄을 닫으니 새 자리에서 다시 고름
   }
   function ezOut() { var e = EZ; EZ = null; if (e && editMode) camZoom(e.z0, e.c0); }
   setInterval(function () {
@@ -10268,8 +10314,10 @@
       }
       if (dogMv && dogMv.wait) { dogMv.tap = dp; downAt = null; drag = null; tapItem = null; endHold(); return; }
     }
+    if (moveSel && moveSel.added && !aim && !dogSel) { var ns = itemAt(at(e)); if (ns && ns.id === moveSel.id && isSel(ns)) endMove(); }   // 방금 넣어 풍선이 뜬 소품을 누름 = 고른 소품처럼(톡 = 그대로, 끌기 = 옮기기) — 12/28
     if (moveSel && !aim && !dogSel) {   // [옮기기] 고른 뒤 — 누르면 그 자리로 오고, 누른 채 끌면 손가락을 따라간다(12/03 가르시아). 떼는 곳에 놓는다
       var mi = AZ.byId(AZ.ITEMS, moveSel.id), mp0 = liftAt(e, moveSel.id); downAt = at(e); drag = null; tapItem = null; endHold();
+      if (moveSel.added) hideCard();   // 옮기는 동안 풍선은 거두고 놓은 뒤 새 자리에
       if (mi && placeItem(mi, mp0.x, mp0.y)) {
         moveSel.down = { pid: e.pointerId };
         try { canvas.setPointerCapture(e.pointerId); } catch (er) { /* 무시 */ }
@@ -10440,7 +10488,8 @@
       var mp = at(e), slid = !moveSel.down && downMoved(mp); downAt = null;
       if (slid) return;
       mp = liftAt(e, moveSel.id);   // 누른 채 밀었으면(화면 스크롤) 옮기지 않고 그대로 기다림
-      var mit = AZ.byId(AZ.ITEMS, moveSel.id); endMove();
+      var mit = AZ.byId(AZ.ITEMS, moveSel.id), madd = moveSel.added; endMove();
+      if (madd && mit && editMode) reselect(mit.id);
       if (mit && placeItem(mit, mp.x, mp.y)) {
         save(); kick(); pressLater(mit.id); if (MI) MI.moved(mit.id);
         var mpos = state.pos[mit.id];
@@ -12662,6 +12711,31 @@
   if (styleNew.length && !enterReveal && state.seen !== null && window.WalsonGift && WalsonGift.reveal) enterReveal = function (next) {   // 그날 소품이 없으면 스타일만
     veilReady.then(function () { WalsonGift.reveal(styleNew.map(styleCard), { title: '새 스타일이 열렸어요!', done: function () { toast(expMsg || STYLE_HOW); expMsg = ''; if (next) next(); } }); });
   };
+  // 12/28 이미 받아 둔 가구 한 번 바로잡기 — 손대지 않은 처음 자리, 또는 저절로 벽 줄을 따라 놓인 자리(i나 j가 처음 자리와 똑같고 벽에 붙음)만. 손으로 옮긴 것은 그대로
+  function wallFix() {
+    var K1 = 'walson_azit_wallfix1';
+    if (!KIT || KIT.shop || HE || SHOP || view !== -1 || !cur || !cur.me || editMode || window.__walsonNoSave || WalsonStore.sampleOn()) return;
+    if (/[?&](first|tour|shop|house|play|meme|trial)=/.test(location.search)) return;
+    try { if (localStorage.getItem(K1)) return; } catch (e) { return; }
+    var its = cur.items.map(function (id) { return AZ.byId(AZ.ITEMS, id); }).filter(function (it) {
+      if (!it || it.wall || it.corner || it.decal) return false;
+      var p = state.pos[it.id]; if (!p) return true;
+      return p.i != null && ((it.i <= 12 && p.i === it.i) || (it.j <= 12 && p.j === it.j));
+    });
+    Promise.all(its.map(function (it) { return pic(it.spr) ? null : picLoad(it.spr); })).then(function () {
+      if (view !== -1 || !cur || !cur.me || editMode) return;   // 다음에 열 때 다시
+      var n = 0;
+      its.forEach(function (it) {
+        var p = posOf(cur, it), f = footOf(it, mirrorOf(cur, it)); if (!f || !p || p.i == null) return;
+        var t = setBack(it, p.i <= 12 ? 'L' : p.j <= 12 ? 'R' : it.back ? wallBy(p, f) : ''); if (t) f = footOf(it, true);
+        var q = wallSafe(p, f);
+        if (t || Math.abs(q.i - p.i) + Math.abs(q.j - p.j) > 0.05) { state.pos[it.id] = { i: Math.round(q.i * 10) / 10, j: Math.round(q.j * 10) / 10 }; n++; }
+      });
+      try { localStorage.setItem(K1, '1'); } catch (e) { /* 무시 */ }
+      if (n) { save(); refreshModel(); ui(); staticDirty = true; kick(); }
+    }, function () { /* 그림을 못 받으면 다음에 */ });
+  }
+  veilReady.then(wallFix);
   veilReady.then(shelfTidy);   // 12/22 예전 방의 빈 아래 선반·창에 걸린 소품 정리
   if (projNew) veilReady.then(projPlace);
   if (expMsg) veilReady.then(function () { setTimeout(function () { if (expMsg && !enterReveal && !document.querySelector('.wg-rv')) { toast(expMsg); expMsg = ''; } }, 2600); });   // 획득 연출이 떠 있으면 닫을 때(done)

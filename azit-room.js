@@ -430,6 +430,13 @@
   // 12/09 가르시아 "방향 바꾸기가 없는 에셋 추가": 깃발·카페 컵(카툰은 글씨 없음 — 예전 도트 컵은 azit.html이 막음)·붕어빵 포장마차(카툰은 글씨 판을 바로 읽히게 옮긴 뒤집은 원본 — azit.html MIRROR_ART)를 풂
   var NO_MIRROR = ['star_sit', 'bed', 'cushion_yellow', 'cushion_blue', 'cushion_pink', 'cushion_mint', 'donut_cushion', 'sign_meetup'];
   ITEMS.forEach(function (it) { if (!it.wall && !it.corner && !it.turn && NO_MIRROR.indexOf(it.id) < 0) it.mirror = true; });
+  // 등이 있는 가구(12/28 가르시아 "첫 산책 소파가 각도가 틀어져서 나와") — back = 뒤집지 않은 그림의 등이 붙는 벽('L' 왼쪽 벽 · 'R' 오른쪽 벽).
+  //   저절로 놓일 때(azit.html goodPick) 붙은 벽과 등이 다르면 뒤집어 놓는다. 앞뒤가 없는 소품은 안 적는다. 새 가구 그림을 넣으면 여기에도
+  var BACK = { L: ['house', 'house_speaker', 'house_speaker2', 'hotel_bed'],
+    R: ['pet_stairs', 'shelf_cubby', 'shelf_ladder', 'house_sofa', 'house_bench', 'house_sideboard', 'house_counter', 'house_fridge', 'house_aircon_stand',
+      'cozy_fireplace', 'cozy_bookshelf', 'kitchen_chef', 'coffee_machine', 'park_bench'] };
+  ['L', 'R'].forEach(function (k) { BACK[k].forEach(function (id) { var it = byIdRaw(id); if (it && it.mirror) it.back = k; }); });
+  byIdRaw('house_lcounter').ell = true;   // ㄱ자 — 두 벽에 다 붙는 가구라 방 모서리에
   // 붙박이 선반 자리 — 방 그림에 있는 선반 둘(오른쪽 벽 모서리 쪽)의 윗면. shelf 소품을 올려놓는 곳, 한 자리에 하나.
   // x·y = 올린 그림의 아래 가운데(방 점), w = 올릴 수 있는 그림 폭, hmax = 키(아래 선반은 위 선반 밑까지 약 23점이라 낮은 것만).
   // 0~2 = 위 선반 왼쪽·가운데·오른쪽, 3~5 = 아래 선반. 11/26 고해상도 방(azit-hd-sian.html SHELF 선 위) — 예전 점 방의 선반 넷은 POS_V 3으로 버림.
