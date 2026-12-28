@@ -13,13 +13,14 @@
   var STRONG = { g: ['#b2d385', '#a7cb78'], tuft: '#86b058' };   // [잔디 또렷하게] — 낮만
   // 장식 [그림, 방 앞 모서리에서 x, y, 폭(방 점), 뒤집기] — 방 앞쪽 가장자리에만. 덤불·꽃은 방 안 소품보다 작고 흐리게
   var DECO = [['stones', 4, 32, 40], ['stones', -8, 62, 44, 1], ['bush', -128, -26, 32], ['bush', -103, -12, 25, 1], ['flowers', 116, -22, 24], ['bush', 143, -38, 30], ['flowers', -60, 30, 20, 1], ['bush', 74, 44, 28]];
-  var IM = {}, tintC = {}, ground = null, rough = null, lastZ = 0, zAt = 0, zRun = -1e9, late = 0, pre = 0, Y = { mode: 'auto', strong: false, deco: true, on: true, ready: null };
+  var IM = {}, tintC = {}, ground = null, other = null, rough = null, lastZ = 0, zAt = 0, zRun = -1e9, late = 0, pre = 0, Y = { mode: 'auto', strong: false, deco: true, on: true, ready: null };
 
   Y.load = function (loadImg, done) {   // 셋이 다 오면 한 번만 다시 그림
     var left = 3, fin = function () { if (!--left) done(); };
     ['stones', 'bush', 'flowers'].forEach(function (n) { loadImg('icons/soft/new/house_' + n + '.webp?v=yard1').then(function (im) { if (im) IM[n] = im; fin(); }, fin); });
   };
-  Y.reset = function () { tintC = {}; ground = rough = null; };
+  Y.reset = function () { tintC = {}; ground = other = rough = null; };
+  Y.trim = function () { other = null; };
   Y.sky = function () { return Y.mode === 'dusk' ? 'sunset' : Y.mode; };   // 창밖도 같은 시간으로
 
   function tinted(n, tint) {
@@ -42,19 +43,23 @@
     if (z !== lastZ) { if (lastZ && now - zAt < 200) zRun = now; zAt = now; lastZ = z; }   // 200ms 안에 배율이 또 바뀌면 움직이는 중
     var moving = o.soft || now - zRun < 160, has = function (b) { return !!b && b.key === key && b.x0 <= o.x0 && b.y0 <= o.y0 && b.x1 >= o.x1 && b.y1 >= o.y1; };
     if (moving && !o.soft) { clearTimeout(late); late = setTimeout(function () { zRun = -1e9; if (Y.redraw) Y.redraw(); }, 200); }
+    if (!(has(a) && a.z === z) && has(other) && other.z === z) { a = other; other = ground; ground = a; }   // 앞 크기 것을 기억해 둔 것([방 전체]·[우리 개] 오가기)
     if (moving && !(has(a) && a.z === z)) {   // 움직이는 동안 쓰는 작은 밑그림(방 점 1 = 1.5픽셀) — 방 둘레 전체를 한 번만
       if (!has(rough)) rough = small(o, m, key);
       a = rough;
     } else if (!has(a) || a.z !== z) {
-      var px = (o.x1 - o.x0) * 0.25, py = (o.y1 - o.y0) * 0.25;
+      var pd = o.pad == null ? 0.25 : o.pad, px = (o.x1 - o.x0) * pd, py = (o.y1 - o.y0) * pd;   // 방이 다 보이면(pad 0) 옮길 일이 없어 여백 없이
+      if (a && a.z !== z) other = a;
       a = ground = plate(o, m, key, z, o.x0 - px, o.y0 - py, o.x1 + px, o.y1 + py);
       clearTimeout(pre); pre = setTimeout(function () { if (!has(rough)) rough = small(o, m, key); }, 400);   // 밑그림은 한가할 때 미리 — 확대·축소가 시작되는 순간 멈칫하지 않게
     }
     if (o.prep) return;
+    var soft = o.soft && a.z !== z;
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
     var x = Math.round(a.x0 * z + t.e), y = Math.round(a.y0 * z + t.f);
     if (a.z === z) g.drawImage(a.c, x, y); else g.drawImage(a.c, x, y, Math.round(a.c.width * z / a.z), Math.round(a.c.height * z / a.z));
     g.restore();
+    if (soft) return 'soft';
   };
   function small(o, m, key) { return plate(o, m, key, 1.5, Math.min(o.x0 - 60, o.cx - 300), Math.min(o.y0 - 60, o.cy - 330), Math.max(o.x1 + 60, o.cx + 300), Math.max(o.y1 + 60, o.cy + 430)); }
   function plate(o, m, key, k, x0, y0, x1, y1) {   // k — 방 점 하나의 픽셀 수. 왼쪽 위를 픽셀 칸에 맞춰야 붙일 때 번지지도 느리지도 않음
