@@ -8,7 +8,7 @@
   'use strict';
   const D = window.PLAZA_DATA, W = 1080, H = 1920, U = 250, DT = 1 / 60;
   const C = { ink: '#3a2a1c', cream: '#fff8ea', yel: '#ffd34d', wine: '#6e2f38', gold: '#f2b52f' };
-  const FD = '"Black Han Sans", Pretendard, sans-serif', FT = 'Pretendard, "Apple SD Gothic Neo", sans-serif';
+  const FD = '"Black Han Sans", WalsonSans, sans-serif', FT = 'WalsonSans, "Apple SD Gothic Neo", sans-serif';
   const gy = (y) => (y + 200) / 1900;   // 바닥 y → 크기(y 1700에서 1)
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
   const E = {
@@ -30,7 +30,7 @@
     mint: 'icons/soft/2a/cushion_cafe_mint.webp', stripe: 'icons/soft/2a/cushion_pink.webp', fluffy: 'icons/soft/new/house_bed_fluffy.webp', round: 'icons/soft/new/house_bed_round.webp', mat: 'icons/soft/2a/picnic_mat.webp'
   };
   // 웹 글꼴은 글자 묶음별로 따로 받는다 — 쓸 글자를 미리 불러 두지 않으면 처음 몇 장이 얇은 기본 글꼴로 나온다
-  function fonts(s) { const t = Array.from(new Set(String(s).replace(/[^가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9.,!?…%·]/g, ''))).join('') + '0123456789'; return Promise.all(['400 80px "Black Han Sans"', '600 40px Pretendard', '700 40px Pretendard', '800 40px Pretendard', '900 40px Pretendard'].map((f) => document.fonts.load(f, t).catch(() => null))); }
+  function fonts(s) { const t = Array.from(new Set(String(s).replace(/[^가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9.,!?…%·]/g, ''))).join('') + '0123456789'; return Promise.all(['400 80px "Black Han Sans"', '600 40px WalsonSans', '700 40px WalsonSans', '800 40px WalsonSans', '900 40px WalsonSans'].map((f) => document.fonts.load(f, t).catch(() => null))); }
   // 이름표에 쓰는 짧은 이름(보통 부르는 대로)
   const SHORT = { golden: '골든', corgi: '코기', yorkie: '요크셔', cocker: '코카', sheltie: '셸티', frenchie: '프렌치', greyhound: '그레이하운드', chihuahua_long: '장모치와와' };
   const nick = (id) => SHORT[id] || D.breeds[id].name;

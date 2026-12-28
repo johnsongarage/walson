@@ -34,7 +34,7 @@
 (function () {
   var CSS =
     '.quick-set{position:fixed;z-index:10001;width:min(296px,calc(100vw - 32px));padding:10px 12px 12px;background:var(--panel);color:var(--ink);overflow-y:auto;overscroll-behavior:contain;' +
-      'border:1.5px solid var(--panel-border);border-radius:16px;box-shadow:0 8px 24px rgba(var(--shadow-rgb),0.22);font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;text-align:left;}' +
+      'border:1.5px solid var(--panel-border);border-radius:16px;box-shadow:0 8px 24px rgba(var(--shadow-rgb),0.22);font-family:WalsonSans,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;text-align:left;}' +
     '.quick-set:focus{outline:none;}.quick-set[hidden],.qs-back[hidden]{display:none;}.qs-back{position:fixed;inset:0;z-index:10000;}' +
     '.qs-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 2px;}' +
     '.qs-head b{font-size:15px;font-weight:800;}' +

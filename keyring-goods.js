@@ -26,8 +26,8 @@
   }
   function mirror(src) { var c = mk(src.width, src.height), g = c.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(src, 0, 0); return c; }
   function fit(g, t, size, weight, maxW, min) {
-    g.font = weight + ' ' + size + 'px Pretendard, sans-serif';
-    while (g.measureText(t).width > maxW && size > min) { size--; g.font = weight + ' ' + size + 'px Pretendard, sans-serif'; }
+    g.font = weight + ' ' + size + 'px WalsonSans, sans-serif';
+    while (g.measureText(t).width > maxW && size > min) { size--; g.font = weight + ' ' + size + 'px WalsonSans, sans-serif'; }
     return size;
   }
 

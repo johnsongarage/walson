@@ -26,7 +26,7 @@
   if (!gear || !/(^|\/)(index(\.html)?)?$/.test(location.pathname) || !ready()) return;
   var CSS =
     '.msg-btn{position:relative;text-decoration:none;}' +
-    '.msg-btn .msg-n{position:absolute;right:1px;top:1px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#f2b52f;color:#2c2018;font:700 12px/18px Pretendard,-apple-system,sans-serif;text-align:center;}' +
+    '.msg-btn .msg-n{position:absolute;right:1px;top:1px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#f2b52f;color:#2c2018;font:700 12px/18px WalsonSans,-apple-system,sans-serif;text-align:center;}' +
     '.msg-btn .msg-n[hidden]{display:none;}' +
     '.msg-band{position:fixed;z-index:41;left:14px;right:14px;top:calc(142px + env(safe-area-inset-top, 0px));max-width:520px;margin:0 auto;display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 14px;border:1px solid #f2b52f;border-radius:6px;' +
       'background:var(--panel,#fffdf8);color:var(--ink,#2c2018);text-decoration:none;font-size:15px;font-weight:600;}' +

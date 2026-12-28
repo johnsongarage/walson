@@ -44,8 +44,8 @@
   // 글꼴: 숫자·도장 = 블랙한산스, 날짜·브랜드 줄 = 나눔고딕코딩(영수증 고정폭), 알약·특이 사항 = 프리텐다드(작아도 잘 읽힌다).
   // walk-history.html이 불러 둔다. 못 불러오면 기기 글꼴로.
   var MONO = '"Nanum Gothic Coding", ui-monospace, Menlo, Consolas, monospace';
-  var BIG = '"Black Han Sans", Pretendard, sans-serif';
-  var SANS = 'Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  var BIG = '"Black Han Sans", WalsonSans, sans-serif';
+  var SANS = 'WalsonSans, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
   var INK = '#26211d', SOFT_INK = '#7a7068', STAMP = '#d6453a', PAPER = '#fffdf8', PILL = '#f3ece3', RULE = '#bdb2a6';
   var GOAL_PILL = '#fde4df';   // 오늘 목표 달성 알약 바탕(글씨는 도장 빨강)
   var POOP_INK = '#7a4a26';   // 응가 도장 — 빨간 도장(상환)과 갈리게 갈색 한 색
@@ -111,7 +111,7 @@
       document.fonts.load('400 30px "Nanum Gothic Coding"', t),
       document.fonts.load('700 30px "Nanum Gothic Coding"', t),
       document.fonts.load('60px "Black Han Sans"', t),
-      document.fonts.load('800 40px Pretendard', t)
+      document.fonts.load('800 40px WalsonSans', t)
     ]).catch(function () { /* 못 불러와도 기기 글꼴로 그린다 */ });
     var timeout = new Promise(function (res) { setTimeout(res, 3000); });
     return Promise.race([all, timeout]);

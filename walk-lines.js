@@ -480,7 +480,7 @@
     var dashPick = Math.floor(Math.random() * 99);
     function dogSay(txt, t, k) {   // 우리 개 자리 위 말풍선 — 앱 말풍선 모양(크림·진갈색 테), k = 떠 있는 정도 0~1
       var g = api.dog; if (!g || k <= 0) return;
-      cx.save(); cx.globalAlpha = k; cx.font = '800 17px Pretendard, sans-serif';
+      cx.save(); cx.globalAlpha = k; cx.font = '800 17px WalsonSans, sans-serif';
       var tw = cx.measureText(txt).width, bw = tw + 28, bh = 38, bx = Math.max(10, Math.min(W - bw - 10, g.r.left + g.r.width / 2 - bw / 2)), by = g.r.top - bh - 18 - (1 - k) * 8;
       cx.fillStyle = '#fffaf0'; cx.strokeStyle = INK; cx.lineWidth = 2;
       rrect(bx, by, bw, bh, 18); cx.fill(); cx.stroke();
@@ -701,7 +701,7 @@
           }
           if (t > 2100) {
             var k2 = Math.min(1, (t - 2100) / 300), txt = pb.kind === 'poop' ? '끄응… 시원하다' : '내 이름 남겼어';
-            cx.globalAlpha = al * outK * k2; cx.font = '800 16px Pretendard, sans-serif'; cx.textBaseline = 'middle';
+            cx.globalAlpha = al * outK * k2; cx.font = '800 16px WalsonSans, sans-serif'; cx.textBaseline = 'middle';
             var tw = cx.measureText(txt).width, bw = tw + 24, bh = 32, bx = Math.max(8, Math.min(W - bw - 8, x - PW / 2 - bw - 6)), by = y - 15 - 23 - bh - 10 - (1 - k2) * 6;   // 우리 개 머리 바로 위(높이 올리면 위 알림과 겹침)
             cx.fillStyle = '#fffaf0'; cx.strokeStyle = INK; cx.lineWidth = 1.8; rrect(bx, by, bw, bh, 16); cx.fill(); cx.stroke();
             cx.fillStyle = INK; cx.textAlign = 'center'; cx.fillText(txt, bx + bw / 2, by + bh / 2 + 1);
@@ -795,11 +795,11 @@
           } else {
             snout(nx + sp[0] * (1 - inK) * 60, sy, dir, bump, al, local);
             cx.globalAlpha = al; cx.fillStyle = INK; cx.textAlign = sp[0] < 0 ? 'right' : 'left';
-            cx.font = '700 15px Pretendard, sans-serif'; cx.fillText('킁킁', nx + sp[0] * 40, sy - 48);
+            cx.font = '700 15px WalsonSans, sans-serif'; cx.fillText('킁킁', nx + sp[0] * 40, sy - 48);
           }
         }
         if (local > 600) {   // 다른 쪽에 '○○ 왔다 갔네'
-          k = Math.min(1, (local - 600) / 260); cx.globalAlpha = k; cx.fillStyle = INK; cx.font = '800 17px Pretendard, sans-serif';
+          k = Math.min(1, (local - 600) / 260); cx.globalAlpha = k; cx.fillStyle = INK; cx.font = '800 17px WalsonSans, sans-serif';
           var lx = x - sp[0] * (w / 2 + 12), ly = y1 - 150 - i * 38 - (1 - k) * 8;   // 킁킁 자리가 모두 밑동이라 이름은 위로 한 줄씩 쌓음(머리·풀과 안 겹치게) cx.textAlign = sp[0] < 0 ? 'left' : 'right';
           cx.fillText(names[i] + ' 왔다 갔네', lx, ly);
         }

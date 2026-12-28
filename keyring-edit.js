@@ -47,7 +47,7 @@
 
   var CSS = [
     '.kre{position:fixed;left:0;right:0;top:0;height:100%;z-index:10050;display:flex;flex-direction:column;background:var(--bg,#fffdfd);color:var(--ink,#2a2026);',
-    'font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overscroll-behavior:contain;-webkit-tap-highlight-color:transparent;}',
+    'font-family:WalsonSans,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overscroll-behavior:contain;-webkit-tap-highlight-color:transparent;}',
     '@media (min-width:640px){.kre{left:50%;width:520px;margin-left:-260px;box-shadow:0 0 0 100vmax rgba(0,0,0,.4);}}',
     '.kre-top{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 8px;}',
     '.kre-top b{font-size:17px;font-weight:900;letter-spacing:-0.01em;}',
@@ -274,8 +274,8 @@
     ((PT && PT.VFONTS) || FONTS).forEach(function (f) {
       var b = button(f.label);
       b.setAttribute('data-f', f.id);
-      if (f.id === 'clear') { b.style.fontFamily = 'Pretendard, sans-serif'; b.style.fontWeight = '800'; }
-      if (f.id === 'bold') { b.style.fontFamily = "'Black Han Sans', Pretendard, sans-serif"; b.style.fontWeight = '400'; }
+      if (f.id === 'clear') { b.style.fontFamily = 'WalsonSans, sans-serif'; b.style.fontWeight = '800'; }
+      if (f.id === 'bold') { b.style.fontFamily = "'Black Han Sans', WalsonSans, sans-serif"; b.style.fontWeight = '400'; }
       b.addEventListener('click', function () { st.font = f.id; syncFonts(); touchFont(); changed(); });
       fonts.appendChild(b);
     });

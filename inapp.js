@@ -56,7 +56,7 @@
       // 12/28 첫 만남 비평 — 카톡 링크로 온 사람의 진짜 첫 화면인데 무슨 앱인지 말이 없었다: 로고 + 한 줄 소개. 열렸는지는 알 수 없으니 '열었어요' 대신 '이어서 열어요'
       var br = ios ? '사파리' : '크롬', pill = 'display:block;width:100%;min-height:52px;padding:10px 16px;border-radius:14px;color:#2c2018;font-family:inherit;font-size:17px;font-weight:800;line-height:1.3;';
       d.style.cssText = 'position:fixed;inset:0;z-index:10000;background:#fbf3e3;display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto;' +
-        'font-family:Pretendard,-apple-system,"Malgun Gothic",sans-serif;color:#2c2018;text-align:center;word-break:keep-all;';
+        'font-family:WalsonSans,-apple-system,"Malgun Gothic",sans-serif;color:#2c2018;text-align:center;word-break:keep-all;';
       d.innerHTML = '<div style="width:100%;max-width:340px;line-height:1.55;">' +
         '<img id="inapp-logo" src="icons/walson-logo.webp?v=2" alt="" width="150" height="122" style="display:block;margin:0 auto 10px;">' +
         '<div style="font-size:17px;font-weight:700;">강아지 산책 앱, 왈슨이에요</div>' +

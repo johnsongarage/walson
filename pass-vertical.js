@@ -5,7 +5,7 @@
 // 크기 1000×1600(5:8). 인쇄 규격은 정해지면 바꾼다. window.WalsonPassV.draw(canvas, data)
 (function () {
   var W = 1000, H = 1600;
-  var SANS = 'Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  var SANS = 'WalsonSans, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
   var BIG = '"Black Han Sans", ' + SANS;
   var INK = '#1d1a17', CREAM = '#fbf1d6';
 

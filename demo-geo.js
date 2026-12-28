@@ -138,7 +138,7 @@
     hasStartPin = true;
     paintTitle();
     var html = '<div style="display:flex;flex-direction:column;align-items:center;transform:translateY(-6px);">' +
-      '<div style="background:#4a3f35;color:#fff;font:800 11px Pretendard,-apple-system,sans-serif;padding:3px 7px;border-radius:8px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.3);">출발점 · 끌어서 옮기기</div>' +
+      '<div style="background:#4a3f35;color:#fff;font:800 11px WalsonSans,-apple-system,sans-serif;padding:3px 7px;border-radius:8px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.3);">출발점 · 끌어서 옮기기</div>' +
       '<div style="width:16px;height:16px;margin-top:3px;border-radius:50%;background:#fff;border:4px solid #4a3f35;box-shadow:0 2px 6px rgba(0,0,0,.35);"></div></div>';
     var marker = L.marker(CENTER, {
       draggable: true, zIndexOffset: 6000, autoPan: true,
@@ -174,8 +174,8 @@
     // 위쪽 칩 줄 바로 아래 왼쪽 — 가운데의 파란 점(지금 위치)과 아래쪽 산책 버튼을 가리지 않게
     badge.style.cssText = 'position:fixed;left:8px;top:132px;z-index:9999;display:flex;flex-direction:column;gap:6px;' +
       'background:#4a3f35;color:#fff;border-radius:14px;padding:8px;' +
-      'font:700 12px Pretendard,-apple-system,"Malgun Gothic",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,0.3);';
-    var btnCss = 'border:none;border-radius:999px;background:#fff;color:#4a3f35;font:800 12px Pretendard,-apple-system,sans-serif;padding:5px 9px;cursor:pointer;';
+      'font:700 12px WalsonSans,-apple-system,"Malgun Gothic",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,0.3);';
+    var btnCss = 'border:none;border-radius:999px;background:#fff;color:#4a3f35;font:800 12px WalsonSans,-apple-system,sans-serif;padding:5px 9px;cursor:pointer;';
     function btn(text, fn) { var b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.style.cssText = btnCss; b.addEventListener('click', fn); return b; }
     var title = document.createElement('span'); title.id = 'demo-badge-title';
     var speedBtn = btn('', function () {

@@ -9,8 +9,8 @@
   var SIGNAL = { green: '#3f9b5b', yellow: '#dfa21f', red: '#d2493f' };
   var DOW = ['일', '월', '화', '수', '목', '금', '토'];
 
-  function font(w, s) { return w + ' ' + s + 'px Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif'; }
-  function bigFont(s) { return s + 'px "Black Han Sans", Pretendard, sans-serif'; }
+  function font(w, s) { return w + ' ' + s + 'px WalsonSans, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif'; }
+  function bigFont(s) { return s + 'px "Black Han Sans", WalsonSans, sans-serif'; }
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
   function josaUi(name) {   // 초코의 / 봄이의 — "의"는 받침과 무관
     return name ? name + '의 ' : '';
@@ -168,7 +168,7 @@
     var firstDate = walks.reduce(function (a, w) { return w && w.date && w.date < a ? w.date : a; }, now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-01');
     var minY = Number(firstDate.slice(0, 4)), minM = Number(firstDate.slice(5, 7)) - 1;
     var fontsReady = (document.fonts && document.fonts.load)
-      ? Promise.all([document.fonts.load('84px "Black Han Sans"'), document.fonts.load('800 34px Pretendard')]).catch(function () {}) : Promise.resolve();
+      ? Promise.all([document.fonts.load('84px "Black Han Sans"'), document.fonts.load('800 34px WalsonSans')]).catch(function () {}) : Promise.resolve();
     var photos = {};   // 사진 열쇠 → 그림(불러오는 동안은 없음 — 앱 그림으로 그렸다가 오면 다시 그린다)
     var ed = null;
     function ensurePhoto(key) {

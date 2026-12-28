@@ -17,7 +17,7 @@
     var d = document.createElement('div');
     d.id = 'inapp-walk';
     d.style.cssText = 'position:fixed;inset:0;z-index:10000;background:var(--bg,#f7ede2);display:flex;align-items:center;justify-content:center;padding:24px;' +
-      'font-family:Pretendard,-apple-system,"Malgun Gothic",sans-serif;color:var(--ink,#4a3f35);text-align:center;';
+      'font-family:WalsonSans,-apple-system,"Malgun Gothic",sans-serif;color:var(--ink,#4a3f35);text-align:center;';
     var canMove = I.kakao && B;
     d.innerHTML = '<div style="max-width:340px;line-height:1.6;">' +
       '<div style="font-size:20px;font-weight:900;margin-bottom:8px;">' + (canMove ? browser + '에서 걸어요' : I.name + ' 안에서는 걷기 어려워요') + '</div>' +

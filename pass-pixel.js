@@ -14,7 +14,7 @@
   var DW = 424, DH = 530, S = W / DW;   // 디자인 단위(CSS px) → 판
   var DARK = '#221a17', PAW_C = '#4e2732', PINK_HEAD = '#f6a3bf', PINK_LINE = '#e2789c', CARD_BG = '#fff9fb', CARD_LINE = '#f4a4c0',
       FRAME_PINK = '#f7b5cc', LABEL_BG = '#f9dce6', VALUE_BG = '#f4fbfb', DASH = '#f38cb1', GUIDE = '#d896ad';
-  var SANS = "Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+  var SANS = "WalsonSans, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
   var PIX = "'DungGeunMo', 'Galmuri11', monospace";
   function sans(weight, size) { return weight + ' ' + size + 'px ' + SANS; }
   // 성향(원래 주민증과 같은 문구·색) — 이 그림엔 안 그리지만 다른 화면이 같이 쓴다
@@ -310,7 +310,7 @@
     }
     if (!(document.fonts && document.fonts.load)) return Promise.resolve();
     return Promise.all([
-      document.fonts.load('900 24px Pretendard', 'WALSON'), document.fonts.load('800 18px Pretendard', 'WALKING PASS ID No. NAME: TYPE: 당신과 강아지'),
+      document.fonts.load('900 24px WalsonSans', 'WALSON'), document.fonts.load('800 18px WalsonSans', 'WALKING PASS ID No. NAME: TYPE: 당신과 강아지'),
       document.fonts.load("13px 'DungGeunMo'", '강아지 사진')
     ]).catch(function () {});
   }

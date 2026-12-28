@@ -47,7 +47,7 @@
     dog: sit(1),
     // 얼굴 + 무게 꼬리표
     scale: g(0.8, 24, 17.200, 24, 22, FACE) + '<rect x="9.500" y="31.800" width="29" height="11.500" rx="2.200" fill="#fff"/>' +
-      '<text x="24" y="40.200" font-size="7.200" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none" font-family="Pretendard,sans-serif">KG</text>',
+      '<text x="24" y="40.200" font-size="7.200" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none" font-family="WalsonSans,sans-serif">KG</text>',
     // 주사기(45° 기울임)
     syringe: '<g transform="rotate(45 24 24)">' +
       '<path d="M19 7.5h10M24 7.5v6.5"/><path d="M16.5 14h15"/>' +

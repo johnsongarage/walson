@@ -12,9 +12,9 @@
   function waitNet(url) {
     var b = document.createElement('div');
     b.id = 'endfx-off'; b.setAttribute('role', 'alertdialog'); b.setAttribute('aria-label', '산책을 저장했어요');
-    b.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#f6efe2;color:#3a2a1c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px;text-align:center;font-family:Pretendard,system-ui,sans-serif;word-break:keep-all';
+    b.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#f6efe2;color:#3a2a1c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px;text-align:center;font-family:WalsonSans,system-ui,sans-serif;word-break:keep-all';
     b.innerHTML = '<b style="font-size:22px;font-weight:900">산책을 저장했어요</b><p style="margin:0;font-size:16px;line-height:1.6">지금 인터넷이 끊겨 있어요.<br>연결되면 이어서 보여 줄게요.<br>앱을 닫아도 기록은 남아요.</p>' +
-      '<button type="button" style="margin-top:10px;padding:14px 28px;border:0;border-radius:14px;background:#3a2a1c;color:#fff;font:800 16px Pretendard,system-ui,sans-serif">다시 열기</button>';
+      '<button type="button" style="margin-top:10px;padding:14px 28px;border:0;border-radius:14px;background:#3a2a1c;color:#fff;font:800 16px WalsonSans,system-ui,sans-serif">다시 열기</button>';
     function next() { location.replace(url); }
     b.querySelector('button').addEventListener('click', function () { if (navigator.onLine === false) { this.textContent = '아직 연결이 안 됐어요'; return; } next(); });
     window.addEventListener('online', next);

@@ -12,15 +12,15 @@
   var AWAY_SHOW = 5;   // 이보다 짧으면(켜자마자 닫음) 닫은 때를 앞세우지 않음 — 앱을 끄고 걸은 사람
   var CHOICES = [10, 20, 30, 45, 60, 90, 120];
   var CSS = '.wr-back{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px}' +
-    '.wr-card{width:100%;max-width:420px;background:var(--panel,#fff);color:var(--ink,#222);border-radius:20px;padding:22px 20px 18px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-family:Pretendard,system-ui,sans-serif;margin-bottom:env(safe-area-inset-bottom)}' +
+    '.wr-card{width:100%;max-width:420px;background:var(--panel,#fff);color:var(--ink,#222);border-radius:20px;padding:22px 20px 18px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-family:WalsonSans,system-ui,sans-serif;margin-bottom:env(safe-area-inset-bottom)}' +
     '.wr-card h2{margin:0 0 6px;font-size:20px;font-weight:900}' +
     '.wr-card .wr-lead{margin:0 0 16px;font-size:16px;color:var(--ink-soft,#555);line-height:1.5}' +
-    '.wr-card .wr-btn{display:block;width:100%;margin:0 0 8px;padding:14px;border-radius:14px;font:800 16px Pretendard,system-ui,sans-serif;cursor:pointer;border:1.5px solid var(--line,rgba(0,0,0,.15));background:transparent;color:inherit}' +
+    '.wr-card .wr-btn{display:block;width:100%;margin:0 0 8px;padding:14px;border-radius:14px;font:800 16px WalsonSans,system-ui,sans-serif;cursor:pointer;border:1.5px solid var(--line,rgba(0,0,0,.15));background:transparent;color:inherit}' +
     '.wr-card .wr-main{border:0;background:var(--accent,#3a2a1c);color:#fff}' +
     '.wr-card .wr-chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 12px}' +
-    '.wr-card .wr-chips button{flex:1 0 28%;padding:12px 4px;border-radius:12px;border:1.5px solid var(--line,rgba(0,0,0,.15));background:transparent;color:inherit;font:800 16px Pretendard,system-ui,sans-serif;cursor:pointer}' +
+    '.wr-card .wr-chips button{flex:1 0 28%;padding:12px 4px;border-radius:12px;border:1.5px solid var(--line,rgba(0,0,0,.15));background:transparent;color:inherit;font:800 16px WalsonSans,system-ui,sans-serif;cursor:pointer}' +
     '.wr-card .wr-note{margin:0 0 4px;font-size:14px;line-height:1.5;color:var(--ink-soft,#666);word-break:keep-all}' +
-    '.wr-card .wr-drop{display:block;margin:8px auto 0;border:0;background:none;color:var(--ink-soft,#666);font:600 14px Pretendard,system-ui,sans-serif;text-decoration:underline;cursor:pointer;padding:6px}';
+    '.wr-card .wr-drop{display:block;margin:8px auto 0;border:0;background:none;color:var(--ink-soft,#666);font:600 14px WalsonSans,system-ui,sans-serif;text-decoration:underline;cursor:pointer;padding:6px}';
 
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
   function hm(min) {
