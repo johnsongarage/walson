@@ -46,7 +46,7 @@
     var css =
       '.wqr{position:fixed;inset:0;z-index:5000;background:rgba(20,16,12,.72);display:flex;align-items:center;justify-content:center;' +
         'padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));' +
-        'font-family:Pretendard,-apple-system,"Malgun Gothic",sans-serif;}' +
+        'font-family:WalsonSans,-apple-system,"Malgun Gothic",sans-serif;}' +
       '.wqr[hidden]{display:none;}' +
       '.wqr-card{width:min(100%,380px);box-sizing:border-box;padding:18px 18px 14px;text-align:center;word-break:keep-all;' +
         'background:var(--panel,#fffaf3);color:var(--ink,#4a3f35);border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.3);' + '}' +

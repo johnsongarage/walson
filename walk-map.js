@@ -16,7 +16,7 @@
     '.wmap .m .leaflet-tile-pane{filter:saturate(55%) hue-rotate(220deg) brightness(112%) contrast(92%)}' +
     '.wmap .m .leaflet-control-attribution{font-size:10px;background:rgba(255,255,255,.7)}' +
     '.wmap .lg{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:8px 0 0;font-size:14px;color:inherit;opacity:.85}' +
-    '.wmap .m .wm-min{background:rgba(255,255,255,.92);border:0;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.25);padding:1px 6px;font:700 12px/1.4 Pretendard,system-ui,sans-serif;color:#3a2a20}' +
+    '.wmap .m .wm-min{background:rgba(255,255,255,.92);border:0;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.25);padding:1px 6px;font:700 12px/1.4 WalsonSans,system-ui,sans-serif;color:#3a2a20}' +
     '.wmap .m .wm-min:before{display:none}' +
     '.wmap .lg i{display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:50%;border:2px solid #fff;vertical-align:-1px}';
 

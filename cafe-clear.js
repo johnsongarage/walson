@@ -8,7 +8,7 @@
     '.cc-bg.on{opacity:1}' +
     '.cc-fx{position:absolute;inset:0;pointer-events:none}' +
     '.cc-card{position:relative;width:min(84vw,340px);background:#fffaf0;border:3px solid #2c2018;border-radius:18px;padding:22px 16px 18px;text-align:center;color:#2c2018;' +
-      'transform:scale(.6);opacity:0;transition:transform .38s cubic-bezier(.2,1.6,.4,1),opacity .2s;font-family:Pretendard,-apple-system,sans-serif}' +
+      'transform:scale(.6);opacity:0;transition:transform .38s cubic-bezier(.2,1.6,.4,1),opacity .2s;font-family:WalsonSans,-apple-system,sans-serif}' +
     '.cc-bg.on .cc-card{transform:scale(1);opacity:1}' +
     '.cc-k{font-size:15px;font-weight:800;color:#8a6a3c;letter-spacing:1px}' +
     '.cc-t{font-size:34px;font-weight:900;margin:4px 0 14px;line-height:1.15}' +

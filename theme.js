@@ -184,9 +184,9 @@
     return C + '{' + vars(p) + '}' + C + '.has-pattern body{background-image:url("icons/dog-pattern-mine' + (p.dark ? '-dark' : '') + '.svg?v=1");}';
   }
   var H = 'html[data-palette]';
-  var MONO_FONT = "'IBM Plex Sans KR', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+  var MONO_FONT = "'IBM Plex Sans KR', WalsonSans, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
   var MONO_FONT_URL = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap';
-  var BIG = "'Black Han Sans', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+  var BIG = "'Black Han Sans', WalsonSans, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
   var css = '';
   Object.keys(PALETTES).forEach(function (k) {
     if (PALETTES[k].custom || PALETTES[k].mono) return;   // 내 색은 따로(customCss — 고를 때마다 다시 씀), 왈슨 모노는 아래 W 블록
@@ -207,7 +207,7 @@
     H + ' .ws-tip{background:rgba(var(--shadow-rgb),0.07) !important;}' +
     H + ' .ws-map-btn{border-color:var(--panel-border) !important;}' +
     // 큰 제목·큰 숫자만 Black Han Sans — 굵기가 하나뿐인 두꺼운 글꼴이라 20px 안팎 작은 글씨(이름 줄·카드 제목 h2)는 획이 뭉치고
-    // PC 모니터에선 계단처럼 깨져 보여서(2026-11-18 가르시아 캡처 "폰트 깨지는데 맞냐" → "그래라") 그런 것은 본문 글꼴(Pretendard 굵게) 그대로
+    // PC 모니터에선 계단처럼 깨져 보여서(2026-11-18 가르시아 캡처 "폰트 깨지는데 맞냐" → "그래라") 그런 것은 본문 글꼴(WalsonSans 굵게) 그대로
     // 같은 날 이어서("얘도 이래, 이런 폰트들 다 변경해봐"): 화면 제목(h1, 18~24px)·통계 숫자·끝 화면 요약 줄도 본문 글꼴로 — 이제 [오늘] 큰 숫자(52px)와 산책 중 시계(84~104px)만
     H + ' .today-num,' + H + ' .ws-clock span' +
       '{font-family:' + BIG + ' !important;font-weight:400 !important;letter-spacing:0 !important;}' +
@@ -215,8 +215,8 @@
     H + ' .panel>h2,' + H + ' .q>h2,' + H + ' .card>h2,' + H + ' .who-name{font-weight:800 !important;letter-spacing:-0.01em !important;}' +
     // 제목 안의 작은 설명 글씨는 본문 글꼴로 — Black Han Sans는 굵기가 하나뿐이라 굵게 하면 뭉개진다("34분"의 "분"은 같은 글꼴 보통 굵기로)
     H + ' .panel>h2 small,' + H + ' .panel>h2 span,' + H + ' .q>h2 small,' + H + ' .q>h2 span,' + H + ' .card>h2 small,' + H + ' .card>h2 span' +
-      '{font-family:Pretendard, -apple-system, \'Apple SD Gothic Neo\', \'Malgun Gothic\', sans-serif;}' +
-    H + ' .today-num small,' + H + ' .ws-clock small{font-family:Pretendard, -apple-system, \'Apple SD Gothic Neo\', \'Malgun Gothic\', sans-serif !important;font-weight:700 !important;}' +
+      '{font-family:WalsonSans, -apple-system, \'Apple SD Gothic Neo\', \'Malgun Gothic\', sans-serif;}' +
+    H + ' .today-num small,' + H + ' .ws-clock small{font-family:WalsonSans, -apple-system, \'Apple SD Gothic Neo\', \'Malgun Gothic\', sans-serif !important;font-weight:700 !important;}' +
     H + ' h1{font-weight:800 !important;letter-spacing:-0.01em !important;}' +
     // 입력칸 글씨 16px 이상(2026-11-23 밤 출시 점검) — 아이폰 사파리는 16px보다 작은 입력칸을 누르면 화면을 키우고 그대로 둔다.
     // 손가락으로 쓰는 기기(pointer: coarse)에서만. 프로필 입력·[아지트] 오늘 기분 등 15px 이하 칸이 걸렸다
@@ -333,7 +333,7 @@
   // 왈슨 카툰(12/12) — 모든 화면 공통 모양만(화면마다 박힌 것은 손대지 않음). TT는 위 H 규칙(h1 굵기 800 등)보다 세게
   {
     var T = 'html[data-palette="toon"]', TT = 'html[data-palette="toon"][data-palette][data-page]';
-    var TOON_FONT = "'Jua', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif !important";
+    var TOON_FONT = "'Jua', WalsonSans, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif !important";
     var TMAIN = ['.btn-main', '.btn-primary', '.btn-save', '.report-btn', '.big', '.btn.main', '.row button.go', '.dk-btn', '.wf-save', '.sx-go', '.sr-again'];
     css +=
       T + '.has-pattern body,' + T + ' body{background-image:radial-gradient(rgba(120, 90, 50, .08) 1px, transparent 1.3px) !important;background-size:14px 14px !important;background-repeat:repeat !important;}' +

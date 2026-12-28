@@ -318,7 +318,7 @@ window.WalsonCafeShop = function (E) {
   function shSpots() {   // 사장·손님 자리 표시(편집 중만) — 동그라미 + 이름
     var a = [['bar', SH_IJ.bar, '사장']].concat(SH_IJ.slot.map(function (q, k) { return ['s' + k, q, String(k + 1)]; }))
       .concat([['q:head', SH_AT.head, '줄앞', 1], ['q:tail', SH_AT.tail, '줄끝', 1], ['q:door', SH_AT.door, '문', 1]]);
-    E.ctx.save(); E.ctx.textAlign = 'center'; E.ctx.textBaseline = 'middle'; E.ctx.font = '900 7px Pretendard, sans-serif';
+    E.ctx.save(); E.ctx.textAlign = 'center'; E.ctx.textBaseline = 'middle'; E.ctx.font = '900 7px WalsonSans, sans-serif';
     a.forEach(function (m) {
       var p = m[3] ? { x: m[1][0], y: m[1][1] } : E.P(m[1][0], m[1][1]), on = E.SHOP.ed && E.SHOP.ed.sel === m[0];   // m[3] = 화면 점(줄·문)
       E.ctx.fillStyle = on ? 'rgba(219,141,165,.9)' : m[3] ? 'rgba(200,230,255,.9)' : 'rgba(255,255,255,.85)'; E.ctx.strokeStyle = '#2d2620'; E.ctx.lineWidth = 1;
@@ -410,7 +410,7 @@ window.WalsonCafeShop = function (E) {
       r.appendChild(b);
     });
     var d = E.el('button', '', '빼기'); d.type = 'button'; if (delId) d.id = delId; d.disabled = true;
-    d.style.cssText = 'height:44px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:800 15px Pretendard,sans-serif';
+    d.style.cssText = 'height:44px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:800 15px WalsonSans,sans-serif';
     d.addEventListener('click', function (e) { e.stopPropagation(); onDel(); });
     r.appendChild(d);
     return r;
@@ -505,7 +505,7 @@ window.WalsonCafeShop = function (E) {
       pn.style.cssText = 'position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1400;width:min(340px,92vw);display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:3px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.2)';
       pn.appendChild(E.el('b', 'she-n', '')); var row = E.el('div', 'she-row');
       row.style.cssText = 'display:flex;gap:6px';
-      var bcss = 'flex:1;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:800 16px Pretendard,sans-serif';
+      var bcss = 'flex:1;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:800 16px WalsonSans,sans-serif';
       [['−', 1 / 1.05], ['+', 1.05]].forEach(function (a) {
         var b = E.el('button', '', a[0]); b.type = 'button'; b.style.cssText = bcss;
         b.addEventListener('click', function (e) { e.stopPropagation(); var o = shEdObj(SH_HE.sel); if (!o) return; o.w = Math.round(Math.max(4, Math.min(120, o.w * a[1])) * 10) / 10; E.save(); E.kick(); });
@@ -1296,7 +1296,7 @@ window.WalsonCafeShop = function (E) {
   // 단골 말풍선 — 자리 손님은 러시와 같은 넓은 칸(보이는 방을 셋으로). 그림(처음·바꿈·삐짐·수첩·단골 파티) 또는 글자("늘 먹던 걸로!" → 힌트)
   var RG_LB = { first: ['처음', '#c99a2e'], change: ['바꿈', '#a3466a'], sulk: ['흥!', '#b0453b'], peek: ['수첩', '#2f6f9a'], hint: ['힌트', '#8a7f72'] };
   function rgPill(x, y, txt, col, right) {   // 말풍선 모서리 꼬리표(왼쪽 위 · right면 오른쪽 위에서 안쪽으로)
-    E.ctx.font = '900 9px Pretendard, sans-serif'; E.ctx.textAlign = 'center'; E.ctx.textBaseline = 'middle';
+    E.ctx.font = '900 9px WalsonSans, sans-serif'; E.ctx.textAlign = 'center'; E.ctx.textBaseline = 'middle';
     var w = E.ctx.measureText(txt).width + 8, x0 = right ? x - w : x;
     E.ctx.fillStyle = col; shRR(E.ctx, x0, y, w, 12, 6); E.ctx.fill();
     E.ctx.fillStyle = '#fff'; E.ctx.fillText(txt, x0 + w / 2, y + 6.3);
@@ -1313,7 +1313,7 @@ window.WalsonCafeShop = function (E) {
   function rgBubble(c, B) {
     var g = E.SHOP.g, t = B.t, hx = c.box.x + c.box.w / 2, hy = c.box.y;
     E.ctx.save(); E.ctx.globalAlpha = c.al;   // 이름표 — 발밑(줄에서도). 닮은꼴은 이름이 열쇠
-    E.ctx.font = '900 9.5px Pretendard, sans-serif'; E.ctx.textAlign = 'center'; E.ctx.textBaseline = 'middle';
+    E.ctx.font = '900 9.5px WalsonSans, sans-serif'; E.ctx.textAlign = 'center'; E.ctx.textBaseline = 'middle';
     var tw2 = E.ctx.measureText(c.nm).width + 9, ty2 = c.box.y + c.box.h + 6;
     E.ctx.fillStyle = c.col; shRR(E.ctx, hx - tw2 / 2, ty2 - 6.5, tw2, 13, 6.5); E.ctx.fill(); E.ctx.fillStyle = '#fff'; E.ctx.fillText(c.nm, hx, ty2 + 0.4);
     if (c.lap && !shIcon(E.ctx, 'laptop', c.box.x + c.box.w + 3, c.box.y + c.box.h * 0.62, 13)) shSvg(E.ctx, 'laptop', c.box.x + c.box.w + 3, c.box.y + c.box.h * 0.62, 13);
@@ -1326,7 +1326,7 @@ window.WalsonCafeShop = function (E) {
     var colW = B.colW, pad = Math.max(4, colW * 0.06), es = Math.min(colW * 0.5, 46), fs = 0, lines = null, lw = 0;
     if (!icon) {
       var txt = hint ? RG.HINT[c.want[0]] : c.lap ? '리필이요~' : c.fr ? RG.josa(c.refNm, '이랑', '랑') + ' 같은 걸로!' : '늘 먹던 걸로!';
-      fs = Math.max(12, Math.min(16, colW * 0.14)); E.ctx.font = '900 ' + fs.toFixed(1) + 'px Pretendard, sans-serif';
+      fs = Math.max(12, Math.min(16, colW * 0.14)); E.ctx.font = '900 ' + fs.toFixed(1) + 'px WalsonSans, sans-serif';
       lines = rgWrap(txt, colW - 2 * pad);
       lw = Math.max.apply(null, lines.map(function (s) { return E.ctx.measureText(s).width; }));
       if (lw > colW - 2 * pad) { fs *= (colW - 2 * pad) / lw; lw = colW - 2 * pad; }
@@ -1347,7 +1347,7 @@ window.WalsonCafeShop = function (E) {
     E.ctx.textAlign = 'center'; E.ctx.textBaseline = 'middle';
     if (icon) { var w0 = c.want[0]; if (!shIcon(E.ctx, SH_MENU[w0].img, 0, y0 + pad + es / 2, es + 2)) { E.ctx.font = es + 'px ' + SH_EMOJI; E.ctx.fillText(SH_MENU[w0].e, 0, y0 + pad + es / 2 + 0.5); } }
     else {
-      E.ctx.fillStyle = hint ? '#7a5a2c' : '#2d2620'; E.ctx.font = '900 ' + fs.toFixed(1) + 'px Pretendard, sans-serif';
+      E.ctx.fillStyle = hint ? '#7a5a2c' : '#2d2620'; E.ctx.font = '900 ' + fs.toFixed(1) + 'px WalsonSans, sans-serif';
       lines.forEach(function (s, k) { E.ctx.fillText(s, 0, y0 + pad + fs * 1.2 * (k + 0.5) + 0.5); });
     }
     if (barH) {   // 남은 기다림
@@ -1472,8 +1472,8 @@ window.WalsonCafeShop = function (E) {
     var iw = B.in[1][0] - B.in[0][0], ih = B.in[3][1] - B.in[0][1], rh = ih / (n + 1.2), fs = rh * 0.6;
     E.ctx.translate(B.in[0][0], B.in[0][1]); E.ctx.transform(1, B.art, 0, 1, 0, 0);
     E.ctx.fillStyle = '#f3efe2'; E.ctx.textBaseline = 'middle';
-    E.ctx.textAlign = 'center'; E.ctx.font = '900 ' + (fs * 1.05).toFixed(1) + 'px Pretendard, sans-serif'; E.ctx.fillText('MENU', iw / 2, rh * 0.75);
-    E.ctx.textAlign = 'left'; E.ctx.font = '800 ' + fs.toFixed(1) + 'px Pretendard, sans-serif';
+    E.ctx.textAlign = 'center'; E.ctx.font = '900 ' + (fs * 1.05).toFixed(1) + 'px WalsonSans, sans-serif'; E.ctx.fillText('MENU', iw / 2, rh * 0.75);
+    E.ctx.textAlign = 'left'; E.ctx.font = '800 ' + fs.toFixed(1) + 'px WalsonSans, sans-serif';
     for (var k = 0; k < n; k++) {
       var y = rh * (1.6 + k), m = SH_MENU[k];
       shIcon(E.ctx, m.img, 8 + rh * 0.45, y, rh * 0.9);
@@ -1491,7 +1491,7 @@ window.WalsonCafeShop = function (E) {
     if (fever) {   // 피버 — 방에 노란빛 + 반짝이
       E.ctx.fillStyle = 'rgba(255,214,90,.14)'; E.ctx.fillRect(E.OX, E.OY, E.VW, E.VH);
       var tk = Math.floor(t * 4);
-      E.ctx.fillStyle = '#e2b13c'; E.ctx.font = '700 8px Pretendard, sans-serif';
+      E.ctx.fillStyle = '#e2b13c'; E.ctx.font = '700 8px WalsonSans, sans-serif';
       for (var k = 0; k < 8; k++) {
         E.ctx.globalAlpha = 0.35 + 0.5 * Math.abs(Math.sin(t * 5 + k));
         E.ctx.fillText('✦', E.OX + ((k * 97 + tk * 53) % Math.max(1, Math.round(E.VW))), E.OY + 12 + ((k * 61 + tk * 29) % Math.max(1, Math.round(E.VH * 0.6))));
@@ -1563,14 +1563,14 @@ window.WalsonCafeShop = function (E) {
         if (!shIcon(E.ctx, SH_MENU[w].img, ex, y0 + pad + es / 2, sz + 2)) { E.ctx.font = sz + 'px ' + SH_EMOJI; E.ctx.fillText(SH_MENU[w].e, ex, y0 + pad + es / 2 + 0.5); }
         if (n === 1 && act) {   // '다음' 꼬리표 — 두 번째 메뉴 위(12/13 가르시아 "두 번째 메뉴에 다음 표시")
           E.ctx.save(); E.ctx.globalAlpha = c.al * bFa * bkS;
-          var nf = Math.max(9, Math.round(es2 * 0.34)); E.ctx.font = '900 ' + nf + 'px Pretendard, sans-serif'; E.ctx.textAlign = 'center'; E.ctx.textBaseline = 'middle';
+          var nf = Math.max(9, Math.round(es2 * 0.34)); E.ctx.font = '900 ' + nf + 'px WalsonSans, sans-serif'; E.ctx.textAlign = 'center'; E.ctx.textBaseline = 'middle';
           var nw2 = E.ctx.measureText('다음').width + 8, nh = nf + 4, ny = y0 + pad + es / 2 - es2 / 2 - 1;
           E.ctx.fillStyle = '#8a7a6a'; shRR(E.ctx, ex - nw2 / 2, ny - nh / 2, nw2, nh, nh / 2); E.ctx.fill();
           E.ctx.fillStyle = '#fff'; E.ctx.fillText('다음', ex, ny + 0.5); E.ctx.restore();
         }
       });
       if (first) {   // '먼저' 꼬리표 — 말풍선 왼쪽 위
-        E.ctx.globalAlpha = c.al * bFa; E.ctx.font = '900 9px Pretendard, sans-serif'; E.ctx.textAlign = 'center'; E.ctx.textBaseline = 'middle';
+        E.ctx.globalAlpha = c.al * bFa; E.ctx.font = '900 9px WalsonSans, sans-serif'; E.ctx.textAlign = 'center'; E.ctx.textBaseline = 'middle';
         var fw2 = E.ctx.measureText('먼저').width + 8; E.ctx.fillStyle = '#2f7d55'; shRR(E.ctx, x0 - 2, y0 - 7, fw2, 12, 6); E.ctx.fill();
         E.ctx.fillStyle = '#fff'; E.ctx.fillText('먼저', x0 - 2 + fw2 / 2, y0 - 0.7);
       }
@@ -1582,21 +1582,21 @@ window.WalsonCafeShop = function (E) {
       }
       E.ctx.restore();
       if (c.sp) {   // 특별 손님 이름표(줄에서도)
-        var sd = SH_SP[c.sp]; E.ctx.save(); E.ctx.globalAlpha = c.al; E.ctx.font = '900 8px Pretendard, sans-serif'; E.ctx.textAlign = 'center'; E.ctx.textBaseline = 'middle';
+        var sd = SH_SP[c.sp]; E.ctx.save(); E.ctx.globalAlpha = c.al; E.ctx.font = '900 8px WalsonSans, sans-serif'; E.ctx.textAlign = 'center'; E.ctx.textBaseline = 'middle';
         var tw2 = E.ctx.measureText(sd.tag).width + 8, ty2 = c.box.y + c.box.h + 5;
         E.ctx.fillStyle = sd.col; shRR(E.ctx, hx - tw2 / 2, ty2 - 5.5, tw2, 11, 5.5); E.ctx.fill(); E.ctx.fillStyle = '#fff'; E.ctx.fillText(sd.tag, hx, ty2 + 0.3); E.ctx.restore();
       }
       if (c.reg) {   // 단골 — 노트북
         E.ctx.globalAlpha = c.al;
         if (!shIcon(E.ctx, 'laptop', c.box.x + c.box.w + 3, c.box.y + c.box.h * 0.62, 13) && !shSvg(E.ctx, 'laptop', c.box.x + c.box.w + 3, c.box.y + c.box.h * 0.62, 13)) { E.ctx.font = '10px ' + SH_EMOJI; E.ctx.fillText('💻', c.box.x + c.box.w + 2, c.box.y + c.box.h * 0.62); }
-        E.ctx.fillStyle = '#6e6054'; E.ctx.font = '800 8px Pretendard, sans-serif'; E.ctx.fillText('리필', hx, by + 6);
+        E.ctx.fillStyle = '#6e6054'; E.ctx.font = '800 8px WalsonSans, sans-serif'; E.ctx.fillText('리필', hx, by + 6);
         E.ctx.globalAlpha = 1;
       }
     });
     var fs = g && g.feverSay;   // 피버 — 우리 개가 나에게 "잠깐 쉬어"(나는 우리 개를 따라감, 피버 끝나면 사라짐)
     if (fs && fever && E.host && E.host.box) {
       var fa = Math.min(1, (t - fs.t0) / 0.18);
-      E.ctx.save(); E.ctx.font = '900 11px Pretendard, sans-serif'; E.ctx.textAlign = 'center'; E.ctx.textBaseline = 'middle';
+      E.ctx.save(); E.ctx.font = '900 11px WalsonSans, sans-serif'; E.ctx.textAlign = 'center'; E.ctx.textBaseline = 'middle';
       var ftw = E.ctx.measureText(fs.txt).width + 16, fh = 20, fx = Math.max(E.OX + ftw / 2 + 3, Math.min(E.OX + E.VW - ftw / 2 - 3, E.host.box.x + E.host.box.w / 2)), fy = Math.max(E.OY + fh + 4, E.host.box.y - 6);
       var fsc = (fa < 1 ? 0.6 + 0.4 * E.ease(fa) : 1) * (1 + Math.sin(t * 5) * 0.02);
       E.ctx.translate(fx, fy); E.ctx.scale(fsc, fsc); E.ctx.globalAlpha = fa;
@@ -1616,7 +1616,7 @@ window.WalsonCafeShop = function (E) {
     });
     E.SHOP.pops = E.SHOP.pops.filter(function (p) {   // 떠오르는 글자
       var k = (t - p.t) / 0.9; if (k >= 1) return false;
-      E.ctx.globalAlpha = 1 - k; E.ctx.font = '900 ' + (p.big ? 12 : 11) + 'px Pretendard, sans-serif';
+      E.ctx.globalAlpha = 1 - k; E.ctx.font = '900 ' + (p.big ? 12 : 11) + 'px WalsonSans, sans-serif';
       E.ctx.lineWidth = 2.5; E.ctx.strokeStyle = '#ffffff'; E.ctx.lineJoin = 'round'; E.ctx.strokeText(p.txt, p.x, p.y - k * 14);
       E.ctx.fillStyle = p.col; E.ctx.fillText(p.txt, p.x, p.y - k * 14);
       return true;
@@ -1626,7 +1626,7 @@ window.WalsonCafeShop = function (E) {
     if (bn && t - bn.t < 1.3) {   // 띠 글자 — 화면 위쪽(12/08 가르시아 "띠 위로 옮기고": 가운데쯤이면 피버 때 날아오르는 우리 개를 가렸다)
       var bk = (t - bn.t) / 1.3, bs = bk < 0.12 ? 0.6 + 0.4 * (bk / 0.12) : 1;
       E.ctx.save(); E.ctx.translate(E.OX + E.VW / 2, E.OY + E.VH * SH_BAN_Y); E.ctx.scale(bs, bs); E.ctx.globalAlpha = bk > 0.8 ? (1 - bk) / 0.2 : 1;
-      E.ctx.font = '900 16px Pretendard, sans-serif';
+      E.ctx.font = '900 16px WalsonSans, sans-serif';
       var tw = E.ctx.measureText(bn.txt).width + 28;
       E.ctx.fillStyle = bn.gold ? '#c99a2e' : '#a3466a'; shRR(E.ctx, -tw / 2, -14, tw, 28, 14); E.ctx.fill();
       E.ctx.fillStyle = '#ffffff'; E.ctx.fillText(bn.txt, 0, 1);
@@ -1911,7 +1911,7 @@ window.WalsonCafeShop = function (E) {
     var reg = g.mode === 'reg', x = c.getContext('2d'), tt = reg ? RG.title(g) : shTitle(g), BR = (window.WALSON_CONFIG && WALSON_CONFIG.brand) || { name: 'WALSON', tagline: '당신과 강아지의 유의미한 산책' };
     x.fillStyle = '#f4ede4'; x.fillRect(0, 0, W2, H2);
     x.fillStyle = '#7a4b2c'; x.fillRect(0, 0, W2, 120);
-    x.fillStyle = '#fff'; x.font = '900 52px Pretendard, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = '#fff'; x.font = '900 52px WalsonSans, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.fillText(shName() + ' · ' + (reg ? '단골 ' : '') + g.lv + '단계', W2 / 2, 62);
     // 사진 칸(12/18 가르시아 "이렇게 잘려서 나와 — 피버 때 짤 대책"): 예전엔 900×558 가로 띠를 화면 높이 66% 둘레에서 잘라
     //   주문 말풍선·날아오른 우리 개(위쪽)가 잘렸다 — 이제 칸을 960×735까지 키워 가게 화면을 거의 통째로, 넘치는 건 아래 빈 바닥 쪽을 더 자름
@@ -1922,16 +1922,16 @@ window.WalsonCafeShop = function (E) {
     x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(src, sx, sy, cw, ch, BX, BY, BW, BH); x.restore();
     x.strokeStyle = '#e4d6c4'; x.lineWidth = 4; shRR(x, BX, BY, BW, BH, 40); x.stroke();
     var Y = BY + BH;
-    x.fillStyle = '#a3466a'; x.font = '900 72px Pretendard, sans-serif'; x.fillText(tt[0], W2 / 2, Y + 72);
-    x.fillStyle = '#6e6054'; x.font = '700 36px Pretendard, sans-serif'; x.fillText(tt[1], W2 / 2, Y + 134);
+    x.fillStyle = '#a3466a'; x.font = '900 72px WalsonSans, sans-serif'; x.fillText(tt[0], W2 / 2, Y + 72);
+    x.fillStyle = '#6e6054'; x.font = '700 36px WalsonSans, sans-serif'; x.fillText(tt[1], W2 / 2, Y + 134);
     (reg ? [[g.score, '점'], [g.memOk, '기억'], [g.happy, '만족'], [(g.gained || []).length, '친해짐']] : [[g.score, '점'], [g.served, '잔'], [g.maxCombo, '최고 콤보'], [g.hair, '털 파이']]).forEach(function (s, i) {
       var cx = 180 + i * 240;
       x.fillStyle = '#fffaf3'; shRR(x, cx - 105, Y + 172, 210, 140, 28); x.fill();
-      x.fillStyle = '#2d2620'; x.font = '900 60px Pretendard, sans-serif'; x.fillText(s[0], cx, Y + 226);
-      x.fillStyle = '#6e6054'; x.font = '700 30px Pretendard, sans-serif'; x.fillText(s[1], cx, Y + 280);
+      x.fillStyle = '#2d2620'; x.font = '900 60px WalsonSans, sans-serif'; x.fillText(s[0], cx, Y + 226);
+      x.fillStyle = '#6e6054'; x.font = '700 30px WalsonSans, sans-serif'; x.fillText(s[1], cx, Y + 280);
     });
-    x.fillStyle = '#2d2620'; x.font = '900 42px Pretendard, sans-serif'; x.fillText(BR.name, W2 / 2, Y + 372);
-    x.fillStyle = '#6e6054'; x.font = '700 30px Pretendard, sans-serif'; x.fillText(BR.tagline, W2 / 2, Y + 418);
+    x.fillStyle = '#2d2620'; x.font = '900 42px WalsonSans, sans-serif'; x.fillText(BR.name, W2 / 2, Y + 372);
+    x.fillStyle = '#6e6054'; x.font = '700 30px WalsonSans, sans-serif'; x.fillText(BR.tagline, W2 / 2, Y + 418);
     return c;
   }
   // 짤(12/14 가르시아 "피버 짤이 끊겨 — 평범한 상황을 고화질 전체샷으로"): 판 중 화면을 담지 않고, 끝난 뒤 돌아가는 가게 장면(cafe-loop.js)을
@@ -1990,25 +1990,25 @@ window.WalsonCafeShop = function (E) {
       'body.shop .roomwrap.shk { animation: shk .3s linear; }',
       '.shopbar { display: flex; align-items: center; gap: 6px; }',
       'a.shop-edit { display: inline-flex; align-items: center; text-decoration: none; }',
-      '.shop-quit { flex: none; margin-left: auto; height: 32px; padding: 0 10px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); font: 800 14px Pretendard, sans-serif; }',
+      '.shop-quit { flex: none; margin-left: auto; height: 32px; padding: 0 10px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); font: 800 14px WalsonSans, sans-serif; }',
       '.shop-quit[hidden] { display: none; }', '.shop-quit:disabled { opacity: .4; }',
       '.shpause { position: fixed; inset: 0; z-index: 1350; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(var(--shadow-rgb), .55); }', '.shpause[hidden] { display: none; }',
       '.shpause-c { width: min(300px, 100%); display: flex; flex-direction: column; gap: 10px; padding: 20px 18px 16px; border: 2px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink); text-align: center; }',
-      '.shpause-t { font: 900 20px Pretendard, sans-serif; }', '.shpause-p { margin: 0 0 4px; font-size: 14px; color: var(--ink-soft); }',
-      '.shpause-q { height: 44px; border: 0; background: none; color: var(--ink-soft); font: 700 16px Pretendard, sans-serif; text-decoration: underline; }',
-      '.shop-snd { flex: none; margin-left: 6px; height: 32px; padding: 0 8px 0 6px; display: inline-flex; align-items: center; gap: 3px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); font: 800 13px Pretendard, sans-serif; line-height: 1; white-space: nowrap; }',
+      '.shpause-t { font: 900 20px WalsonSans, sans-serif; }', '.shpause-p { margin: 0 0 4px; font-size: 14px; color: var(--ink-soft); }',
+      '.shpause-q { height: 44px; border: 0; background: none; color: var(--ink-soft); font: 700 16px WalsonSans, sans-serif; text-decoration: underline; }',
+      '.shop-snd { flex: none; margin-left: 6px; height: 32px; padding: 0 8px 0 6px; display: inline-flex; align-items: center; gap: 3px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); font: 800 13px WalsonSans, sans-serif; line-height: 1; white-space: nowrap; }',
       '.shop-snd[aria-pressed="true"] { color: var(--ink-soft); background: var(--bg); }',   // 소리 끔 — 흐리게(12/09 가르시아 "사운드 on/off")
       '.shop-quit[hidden] + .shop-snd { margin-left: auto; }',
       '.shop-quit.sure { background: #f6d9d4; color: #2d2620; }',
       '.shblock { position: fixed; inset: 0; z-index: 2000; background: transparent; touch-action: none; }',
       '.shblock[hidden] { display: none; }',
       '@media (max-width: 600px) { .shopbtns button { height: 92px; } .shopbtns .e { height: 52px; } .shopbtns .e img { height: 52px; width: 58px; } }',   // 12/08 가르시아 "핸드폰에서는 아이콘 조금 더 키워줘"
-      '.shop-edit { flex: none; height: 32px; padding: 0 10px; border-radius: 10px; border: 2px solid var(--line); background: var(--hl); color: var(--hl-ink); font: 800 14px Pretendard, sans-serif; }',
+      '.shop-edit { flex: none; height: 32px; padding: 0 10px; border-radius: 10px; border: 2px solid var(--line); background: var(--hl); color: var(--hl-ink); font: 800 14px WalsonSans, sans-serif; }',
       '.she { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 3px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink); }',
       '.she[hidden] { display: none; }',
       '.she-n { font-size: 16px; }',
       '.she-row { display: flex; gap: 6px; }',
-      '.she-row button { flex: 1; height: 44px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); font: 800 16px Pretendard, sans-serif; }',
+      '.she-row button { flex: 1; height: 44px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); font: 800 16px WalsonSans, sans-serif; }',
       '.she-row button:disabled { opacity: .4; }',
       '#she-s { background: var(--hl); color: var(--hl-ink); }',
       '.shopbtns[hidden] { display: none; }',
@@ -2021,11 +2021,11 @@ window.WalsonCafeShop = function (E) {
       '.shopgauge { height: 6px; border-radius: 3px; background: rgba(var(--shadow-rgb), .12); overflow: hidden; }',
       '.shopgauge i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--hl); transition: width .12s linear; }',
       '.shopgauge.fever i { background: #c99a2e; }',
-      '.sh-fv { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 4; height: 54px; padding: 0 22px; border-radius: 27px; border: 3px solid #c99a2e; background: #fff1c4; color: #2d2620; font: 900 18px Pretendard, sans-serif; white-space: nowrap; box-shadow: 0 4px 0 #c99a2e; touch-action: manipulation; animation: shfv .7s ease-in-out infinite alternate; }',
+      '.sh-fv { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 4; height: 54px; padding: 0 22px; border-radius: 27px; border: 3px solid #c99a2e; background: #fff1c4; color: #2d2620; font: 900 18px WalsonSans, sans-serif; white-space: nowrap; box-shadow: 0 4px 0 #c99a2e; touch-action: manipulation; animation: shfv .7s ease-in-out infinite alternate; }',
       '.sh-fv[hidden] { display: none; }',
-      '.sx-res { align-self: center; margin-top: 2px; padding: 6px 10px; border: 0; background: none; color: var(--ink-soft); font: 800 15px Pretendard, sans-serif; text-decoration: underline; text-underline-offset: 3px; }',
+      '.sx-res { align-self: center; margin-top: 2px; padding: 6px 10px; border: 0; background: none; color: var(--ink-soft); font: 800 15px WalsonSans, sans-serif; text-decoration: underline; text-underline-offset: 3px; }',
       '.sx-res[hidden] { display: none; }',
-      '.sx-join { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 2px; padding: 13px 16px; border-radius: 14px; background: #2c2018; color: #fff6e2; font: 800 15px Pretendard, sans-serif; text-decoration: none; }',
+      '.sx-join { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 2px; padding: 13px 16px; border-radius: 14px; background: #2c2018; color: #fff6e2; font: 800 15px WalsonSans, sans-serif; text-decoration: none; }',
       '.sx-join b { font-size: 20px; line-height: 1; color: #f6c34a; }',
       '.sx-card { position: relative; }',
       '.sx-x { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: none; color: var(--ink-soft); }',
@@ -2044,26 +2044,26 @@ window.WalsonCafeShop = function (E) {
       '.sx-share { display: flex; align-items: center; gap: 10px; margin: 8px 0 4px; padding: 8px; border-radius: 12px; background: var(--bg); border: 1.5px solid var(--line); }',
       '.sx-sh-pic { flex: none; width: 84px; height: 84px; border-radius: 8px; overflow: hidden; display: grid; place-items: center; background: #2d2620; color: #f4ede4; font-size: 12px; text-align: center; line-height: 1.3; padding: 2px; }',
       '.sx-sh-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }',
-      '.sx-sh-go { flex: 1; min-height: 46px; border-radius: 12px; border: 2px solid var(--line); background: var(--hl); color: var(--hl-ink, var(--ink)); font: 800 16px Pretendard, sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }',
+      '.sx-sh-go { flex: 1; min-height: 46px; border-radius: 12px; border: 2px solid var(--line); background: var(--hl); color: var(--hl-ink, var(--ink)); font: 800 16px WalsonSans, sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }',
       '.sx-sh-go:disabled { opacity: .45; }', '.sx-sh-go svg { flex: none; }',
       'body.shop.land .sx-end > .sx-stars { grid-row: 3 / span 2; }', 'body.shop.land .sx-end > .sx-share { grid-column: 1; grid-row: 5 / span 3; align-self: start; margin: 2px 0 0; padding: 6px; }',
       'body.shop.land .sx-sh-pic { width: 52px; height: 52px; }', 'body.shop.land .sx-sh-go { min-height: 40px; font-size: 15px; }',
       '.sx-lvt { display: none; }',
-      '.sx-card.end:not(.lvopen) > .sx-lvt { display: block; align-self: center; margin: 0; padding: 4px 10px; border: 0; background: none; color: var(--ink-soft); font: 700 14px Pretendard, sans-serif; text-decoration: underline; text-underline-offset: 3px; }',
+      '.sx-card.end:not(.lvopen) > .sx-lvt { display: block; align-self: center; margin: 0; padding: 4px 10px; border: 0; background: none; color: var(--ink-soft); font: 700 14px WalsonSans, sans-serif; text-decoration: underline; text-underline-offset: 3px; }',
       '.sx-card.end:not(.lvopen) > .sx-lvw, .sx-card.end:not(.lvopen) > .sx-gm, .sx-card.end:not(.lvopen) > .sx-goal { display: none !important; }',
-      '.sx-sum { text-align: center; font: 800 17px Pretendard, sans-serif; color: var(--ink); }',
-      '.sx-gm { align-self: center; margin: -2px 0 0; padding: 4px 10px; border: 0; background: none; color: var(--ink-soft); font: 700 14px Pretendard, sans-serif; text-decoration: underline; text-underline-offset: 3px; }',
+      '.sx-sum { text-align: center; font: 800 17px WalsonSans, sans-serif; color: var(--ink); }',
+      '.sx-gm { align-self: center; margin: -2px 0 0; padding: 4px 10px; border: 0; background: none; color: var(--ink-soft); font: 700 14px WalsonSans, sans-serif; text-decoration: underline; text-underline-offset: 3px; }',
       '.sx-up { margin: 0; font-size: 16px; font-weight: 900; color: var(--hl); }',
       '.sx-boss { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; }', '.sx-boss[hidden] { display: none; }',
       '.sx-boss img { width: 34px; height: 34px; object-fit: contain; }', '.sx-boss b { font-weight: 900; }',
-      '.sx-bossbtn { height: 30px; padding: 0 12px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); font: 800 13px Pretendard, sans-serif; }',
+      '.sx-bossbtn { height: 30px; padding: 0 12px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); font: 800 13px WalsonSans, sans-serif; }',
       '.sx-card.end .sx-boss { display: none; }',
       '.sx-bp { position: fixed; inset: 0; z-index: 3000; background: rgba(20,16,12,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }',
       '.sx-bpbox { width: min(420px, 100%); max-height: 86vh; display: flex; flex-direction: column; background: var(--panel); color: var(--ink); border: 3px solid var(--line); border-radius: 16px; box-shadow: 4px 4px 0 var(--line); overflow: hidden; }',
       '.sx-bphd { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; font-size: 16px; }',
       '.sx-bpx { width: 34px; height: 34px; border: 0; background: none; color: var(--ink); }', '.sx-bpx svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }',
       '.sx-bpg { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; padding: 0 12px 14px; overflow-y: auto; }',
-      '.sx-bpg button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border: 2px solid transparent; border-radius: 12px; background: none; color: var(--ink); font: 700 13px Pretendard, sans-serif; }',
+      '.sx-bpg button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border: 2px solid transparent; border-radius: 12px; background: none; color: var(--ink); font: 700 13px WalsonSans, sans-serif; }',
       '.sx-bpg button.on { border-color: var(--hl); }', '.sx-bpg img { width: 60px; height: 60px; object-fit: contain; }',
       '.sx-lv { display: flex; flex-wrap: nowrap; gap: 6px; width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 2px 2px 4px; scroll-snap-type: x mandatory; scroll-padding: 0 2px; }', '.sx-lv::-webkit-scrollbar { display: none; }', '.sx-lv button { flex: 0 0 auto; scroll-snap-align: start; }', '.sx-lv button:first-child { margin-left: auto; }', '.sx-lv button:last-child { margin-right: auto; }',
       '.sx-lv:empty { display: none; }',
@@ -2071,18 +2071,18 @@ window.WalsonCafeShop = function (E) {
       '.sx-ar { display: none; flex: 0 0 26px; width: 26px; height: 36px; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }',
       '.sx-lvw.over .sx-ar { display: block; }', '.sx-ar:disabled { opacity: .2; cursor: default; }',
       '.sx-ar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }',
-      '.sx-lv button { min-width: 36px; height: 36px; border-radius: 10px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); font: 800 15px Pretendard, sans-serif; }',
+      '.sx-lv button { min-width: 36px; height: 36px; border-radius: 10px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); font: 800 15px WalsonSans, sans-serif; }',
       '.sx-lv button.on { background: var(--hl); color: var(--hl-ink); }',
       '.sx-lv button.pro { border-color: #2c2018; box-shadow: inset 0 -4px 0 #2c2018; }',   // 12/11 고수 구간(7단계~) — 아래 굵은 띠
-      '.sx-go { height: 50px; border-radius: 14px; border: 2px solid var(--line); background: var(--hl); color: var(--hl-ink); box-shadow: 0 3px 0 var(--line); font: 900 18px Pretendard, sans-serif; }',
+      '.sx-go { height: 50px; border-radius: 14px; border: 2px solid var(--line); background: var(--hl); color: var(--hl-ink); box-shadow: 0 3px 0 var(--line); font: 900 18px WalsonSans, sans-serif; }',
       '.sx-go:disabled { opacity: .6; }',
       '.shopbtns { display: flex; gap: 8px; position: relative; }',
-      '.shopbtns.rest::before { content: "피버 중엔 안 눌러도 돼요 · 우리 개가 내려요"; position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); z-index: 2; white-space: nowrap; padding: 6px 14px; border-radius: 999px; background: #2d2620; color: #ffe7a0; font: 800 14px Pretendard, sans-serif; box-shadow: 0 2px 8px rgba(0,0,0,.25); pointer-events: none; animation: sh-rest 1.2s ease-in-out infinite alternate; }',
+      '.shopbtns.rest::before { content: "피버 중엔 안 눌러도 돼요 · 우리 개가 내려요"; position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); z-index: 2; white-space: nowrap; padding: 6px 14px; border-radius: 999px; background: #2d2620; color: #ffe7a0; font: 800 14px WalsonSans, sans-serif; box-shadow: 0 2px 8px rgba(0,0,0,.25); pointer-events: none; animation: sh-rest 1.2s ease-in-out infinite alternate; }',
       '@keyframes sh-rest { from { transform: translateX(-50%) translateY(0); } to { transform: translateX(-50%) translateY(-3px); } }',
       '.shopbtns.rest button { opacity: .4; pointer-events: none; filter: saturate(.4); transition: opacity .25s; }',   // 피버 중엔 단추를 반투명·못 누르게(12/18 가르시아)
       '@media (prefers-reduced-motion: reduce) { .shopbtns.rest::before { animation: none; } }',
       'body.shop.land .shopbtns.rest::before { content: "피버 중엔 안 눌러도 돼요"; bottom: auto; top: 50%; transform: translate(-50%, -50%); animation: none; }',
-      '.shopbtns button { flex: 1; min-width: 0; height: 84px; padding: 0 2px; white-space: nowrap; word-break: keep-all; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 16px; border: 3px solid var(--line); background: var(--panel); color: var(--ink); box-shadow: 0 4px 0 var(--line); font: 800 14px Pretendard, sans-serif; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }',
+      '.shopbtns button { flex: 1; min-width: 0; height: 84px; padding: 0 2px; white-space: nowrap; word-break: keep-all; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 16px; border: 3px solid var(--line); background: var(--panel); color: var(--ink); box-shadow: 0 4px 0 var(--line); font: 800 14px WalsonSans, sans-serif; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }',
       '.shopbtns button.shuf { animation: sh-shuf .42s ease-out; }',
       '@keyframes sh-shuf { 0% { transform: scale(.82) rotate(-6deg); } 55% { transform: scale(1.08) rotate(3deg); } 100% { transform: none; } }',
       '@media (prefers-reduced-motion: reduce) { .shopbtns button.shuf { animation: none; } }',
@@ -2127,7 +2127,7 @@ window.WalsonCafeShop = function (E) {
       '.sx-nt small { font-size: 12px; font-weight: 900; color: #c99a2e; }',
       '.sx-nt b { font-size: 16px; }',
       '.sx-fr .sx-frs { font-size: 13px; color: #6e6054; font-weight: 800; }',
-      '.sx-frbtn { margin-top: 6px; align-self: flex-start; padding: 7px 12px; border-radius: 10px; border: 2px solid #c8742a; background: #c8742a; color: #fff; font: 900 14px Pretendard, sans-serif; cursor: pointer; }',
+      '.sx-frbtn { margin-top: 6px; align-self: flex-start; padding: 7px 12px; border-radius: 10px; border: 2px solid #c8742a; background: #c8742a; color: #fff; font: 900 14px WalsonSans, sans-serif; cursor: pointer; }',
       '.sx-fr.no .sx-frbtn { background: transparent; color: #a35a1c; }',
       '.sx-stars { display: flex; justify-content: center; gap: 10px; }',
       '.sx-stars span { display: flex; flex-direction: column; align-items: center; min-width: 64px; color: var(--ink-soft); opacity: .45; }',
@@ -2179,7 +2179,7 @@ window.WalsonCafeShop = function (E) {
       'body.shop.land .sx-end > .sx-stars { grid-column: 1; grid-row: 3 / span 4; }',
       // 단골 모드(12/09) — 모드 탭 · 단골 얼굴 · [수첩] 단추 · 단골 수첩 창(러시와 같은 카드·색)
       '.sx-mode { display: flex; align-self: center; gap: 2px; padding: 3px; border: 2px solid var(--line); border-radius: 12px; background: var(--bg); }',
-      '.sx-mode button { flex: 1 1 0; min-width: 88px; height: 30px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0 12px; border: 0; border-radius: 9px; background: none; color: var(--ink-soft); font: 800 15px Pretendard, sans-serif; }',
+      '.sx-mode button { flex: 1 1 0; min-width: 88px; height: 30px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0 12px; border: 0; border-radius: 9px; background: none; color: var(--ink-soft); font: 800 15px WalsonSans, sans-serif; }',
       '.sx-mode button.on { background: var(--hl); color: var(--hl-ink); box-shadow: 0 2px 0 var(--line); }',
       '.sx-card.end .sx-mode { display: none; }',
       '.shopx:not(.pop) .sx-card:not(.end) { max-height: 100%; overflow-y: auto; padding-bottom: 0; }',   // 카드가 스스로 넘김 — 바깥 칸이 넘기면 [영업 시작] 아래 여백 12px로 뒤 줄이 비쳤음(12/11 가르시아 "이렇게 깨지는 것")
@@ -2188,13 +2188,13 @@ window.WalsonCafeShop = function (E) {
       '.rg-f { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 38px; }',
       '.rg-f canvas { display: block; border-radius: 50%; background: #efe4d4; box-sizing: border-box; }',
       '.rg-f small { max-width: 56px; padding: 0 5px; border-radius: 7px; color: #fff; font-size: 11px; font-weight: 900; line-height: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
-      '.rg-h { position: absolute; top: -4px; right: -4px; min-width: 15px; height: 15px; padding: 0 3px; box-sizing: border-box; border-radius: 8px; background: #fff; color: #d0584a; font: 900 10px/15px Pretendard, sans-serif; font-style: normal; text-align: center; box-shadow: 0 0 0 1.5px #d0584a; }',
+      '.rg-h { position: absolute; top: -4px; right: -4px; min-width: 15px; height: 15px; padding: 0 3px; box-sizing: border-box; border-radius: 8px; background: #fff; color: #d0584a; font: 900 10px/15px WalsonSans, sans-serif; font-style: normal; text-align: center; box-shadow: 0 0 0 1.5px #d0584a; }',
       '.rg-day { padding-left: 0; justify-content: center; gap: 8px 6px; }',
       '.rg-day .rg-f canvas { border: 2px solid var(--line); }', '.rg-day .rg-f.got canvas { border-color: #e2b13c; box-shadow: 0 0 0 2px #fff1c4; }', '.rg-day .rg-f.bad canvas { border-color: #c94a4a; }',
-      '.rg-bk { align-self: flex-start; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 44px; height: 46px; padding: 0; border: 2px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font: 800 11px Pretendard, sans-serif; }',
+      '.rg-bk { align-self: flex-start; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 44px; height: 46px; padding: 0; border: 2px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font: 800 11px WalsonSans, sans-serif; }',
       '.rg-bk small { font-size: 11px; font-weight: 900; line-height: 1; }',
       '.shophud { gap: 6px; }',
-      '.sh-bk { flex: none; height: 30px; margin-right: auto; padding: 0 10px 0 7px; display: inline-flex; align-items: center; gap: 3px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); font: 800 14px Pretendard, sans-serif; touch-action: manipulation; }',
+      '.sh-bk { flex: none; height: 30px; margin-right: auto; padding: 0 10px 0 7px; display: inline-flex; align-items: center; gap: 3px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); font: 800 14px WalsonSans, sans-serif; touch-action: manipulation; }',
       '.sh-bk[hidden] { display: none; }', '.sh-bk:disabled { opacity: .45; }', '.sh-bk.on { background: #dcebf5; border-color: #2f6f9a; color: #1d4a68; }',
       '.rgbook { position: fixed; inset: 0; z-index: 1400; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(var(--shadow-rgb), .45); }',
       '.rgb-p { position: relative; width: min(360px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 14px 14px 16px; background: var(--panel); color: var(--ink); border: 3px solid var(--line); border-radius: 16px; box-shadow: 4px 4px 0 var(--line); }',
@@ -2211,7 +2211,7 @@ window.WalsonCafeShop = function (E) {
       '.rgb-best { display: inline-block; margin-left: 5px; padding: 0 6px; border-radius: 7px; background: #c99a2e; color: #fff; font-size: 11px; font-style: normal; font-weight: 900; line-height: 16px; vertical-align: 2px; }',
       '.rgb-m { display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 11px; font-weight: 800; color: var(--ink-soft); }',
       '.rgb-m img { width: 34px; height: 34px; object-fit: contain; }',
-      '.rgb-q { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(var(--shadow-rgb), .08); color: var(--ink-soft); font: 900 18px Pretendard, sans-serif; }',
+      '.rgb-q { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(var(--shadow-rgb), .08); color: var(--ink-soft); font: 900 18px WalsonSans, sans-serif; }',
       '.rgb-x { top: 8px; right: 8px; }',
       'body.shop.land .sx-card:not(.end) > .sx-mode { grid-column: 2; grid-row: 1; align-self: stretch; } body.shop.land .sx-mode button { min-width: 0; padding: 0 4px; gap: 3px; white-space: nowrap; font-size: 14px; }',
       '.sx-t { word-break: keep-all; }',
@@ -2221,10 +2221,10 @@ window.WalsonCafeShop = function (E) {
       '.sr-gif { width: 100%; max-width: 360px; min-height: 60px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--ink-soft); }',
       '.sr-gif img { width: 100%; border-radius: 12px; border: 2px solid var(--line); }',
       '.sr-row { display: flex; gap: 8px; width: 100%; max-width: 360px; }',
-      '.sr-row button, .sr-again { flex: 1; height: 46px; border-radius: 12px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); box-shadow: 0 3px 0 var(--line); font: 800 16px Pretendard, sans-serif; }',
+      '.sr-row button, .sr-again { flex: 1; height: 46px; border-radius: 12px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); box-shadow: 0 3px 0 var(--line); font: 800 16px WalsonSans, sans-serif; }',
       '.sr-row button:disabled { opacity: .55; }',
       '.sr-again { flex: none; width: 100%; max-width: 360px; background: var(--hl); color: var(--hl-ink); }',
-      '.sr-back { height: 40px; padding: 0 12px; border: 0; background: none; color: var(--ink-soft); font: 800 15px Pretendard, sans-serif; text-decoration: underline; text-underline-offset: 3px; }'
+      '.sr-back { height: 40px; padding: 0 12px; border: 0; background: none; color: var(--ink-soft); font: 800 15px WalsonSans, sans-serif; text-decoration: underline; text-underline-offset: 3px; }'
     ].join('\n');
     document.head.appendChild(st);
     // 12/11 가르시아 "아지트 처음 오면 멍카페는 피크타임(러시)이 기본" — 멍카페에 들어올 때마다 러시로 시작(지난번 단골을 골랐어도). 한 번 들어온 뒤 탭으로 고른 건 그 판 동안 그대로

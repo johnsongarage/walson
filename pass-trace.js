@@ -181,13 +181,13 @@
   // SVG를 그림(Image)으로 그리면 웹 글꼴을 못 써서 캔버스에서 따로 그린다. 자리·크기는 도트 글자와 같은 칸.
   var VEC = null;
   // ── 칸 값 글씨체(11/24 밤 가르시아 "키링에 입력하는 텍스트는 뚜렷한 글씨체로") ──
-  // render(o.vfont): 'clear' 또렷하게(Pretendard 800) · 'bold' 굵게(Black Han Sans) · 'dot'·없음 = 예전대로(영어·숫자는 도트, 한글은 o.hangul).
+  // render(o.vfont): 'clear' 또렷하게(WalsonSans 800) · 'bold' 굵게(Black Han Sans) · 'dot'·없음 = 예전대로(영어·숫자는 도트, 한글은 o.hangul).
   // clear·bold면 칸 값(ID·NAME·TYPE·SKILL)은 영어·숫자까지 그 글꼴로 캔버스에 덮어 쓰고(VEC), 영어를 대문자로 바꾸지 않는다.
   // em: 글자 크기 1에 글자 폭(브라우저에서 잰 값 — 글꼴을 받기 전 어림용), fk: 같은 칸 높이에서 한글 높이가 Black Han Sans와 비슷하게 보이도록 줄이는 배수
   var VFONTS = {
-    clear: { label: '또렷하게', family: "Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif", weight: 800, fk: 0.86,
+    clear: { label: '또렷하게', family: "WalsonSans, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif", weight: 800, fk: 0.86,
       em: { han: 0.864, up: 0.683, low: 0.551, dig: 0.626, sp: 0.224, etc: 0.6 } },
-    bold: { label: '굵게', family: "'Black Han Sans', Pretendard, sans-serif", weight: 0, fk: 1,
+    bold: { label: '굵게', family: "'Black Han Sans', WalsonSans, sans-serif", weight: 0, fk: 1,
       em: { han: 0.834, up: 0.696, low: 0.634, dig: 0.6, sp: 0.3, etc: 0.6 } }
   };
   var VF = null, SZ = {}, EST = false;   // 지금 그리는 칸 값 글씨체 · 칸마다 글씨 크기 배수 · 글꼴을 못 받아 어림으로 잰 적 있음

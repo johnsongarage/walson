@@ -144,11 +144,11 @@
     w.forEach(function (s) { var tr = cur ? cur + ' ' + s : s; if (x.measureText(tr).width > maxW && cur) { out.push(cur); cur = s; } else cur = tr; });
     if (cur) out.push(cur); return out;
   }
-  function fitText(x, t, maxW, size, weight) { var z = size; do { x.font = weight + ' ' + z + 'px Pretendard, sans-serif'; z -= 2; } while (x.measureText(t).width > maxW && z > 18); }
+  function fitText(x, t, maxW, size, weight) { var z = size; do { x.font = weight + ' ' + z + 'px WalsonSans, sans-serif'; z -= 2; } while (x.measureText(t).width > maxW && z > 18); }
   function brand(x, W, H, dark) {
     x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-    x.fillStyle = dark ? '#fff' : '#2c2018'; x.font = '900 40px Pretendard, sans-serif'; x.fillText(BR.name, W / 2, H - 70);
-    x.fillStyle = dark ? 'rgba(255,255,255,.75)' : '#6e5a48'; x.font = '700 28px Pretendard, sans-serif'; x.fillText(BR.tagline, W / 2, H - 30);
+    x.fillStyle = dark ? '#fff' : '#2c2018'; x.font = '900 40px WalsonSans, sans-serif'; x.fillText(BR.name, W / 2, H - 70);
+    x.fillStyle = dark ? 'rgba(255,255,255,.75)' : '#6e5a48'; x.font = '700 28px WalsonSans, sans-serif'; x.fillText(BR.tagline, W / 2, H - 30);
   }
   function putDog(x, im, cx, by, maxW, maxH) {
     if (!im) return;
@@ -173,52 +173,52 @@
     x.fillStyle = PAL.paper; rr(x, 100, 120, W - 200, H - 300, 22); x.fill();
     // 특별판 이름표 — 12/18 가르시아 "금요일 특별판 글씨가 잘 보이게": 황토 판 위 빨간 글씨(대비 약 2:1)였던 것을 진갈색 판 + 노란 글씨로, 조금 넓고 크게
     x.fillStyle = f.ed ? '#2c2018' : '#c9a46a'; rr(x, W / 2 - (f.ed ? 140 : 110), 36, f.ed ? 280 : 220, 76, 18); x.fill();
-    if (f.ed) { x.fillStyle = '#ffd25e'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 32px Pretendard, sans-serif'; x.fillText(ED_NAME[f.ed], W / 2, 75); x.fillStyle = '#fff'; }
+    if (f.ed) { x.fillStyle = '#ffd25e'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 32px WalsonSans, sans-serif'; x.fillText(ED_NAME[f.ed], W / 2, 75); x.fillStyle = '#fff'; }
     x.fillStyle = '#2c2018'; x.textAlign = 'left'; x.textBaseline = 'middle';
     fitText(x, r.title, 600, 60, 900); x.fillText(r.title, 150, 210);
-    x.fillStyle = '#6e5a48'; x.font = '700 30px Pretendard, sans-serif'; fitText(x, (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DOW[d.getDay()] + '요일 · 담당: ' + f.n, 560, 30, 700); x.fillText((d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DOW[d.getDay()] + '요일 · 담당: ' + f.n, 150, 270);
+    x.fillStyle = '#6e5a48'; x.font = '700 30px WalsonSans, sans-serif'; fitText(x, (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DOW[d.getDay()] + '요일 · 담당: ' + f.n, 560, 30, 700); x.fillText((d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DOW[d.getDay()] + '요일 · 담당: ' + f.n, 150, 270);
     x.strokeStyle = '#e2d3b6'; x.lineWidth = 3; x.beginPath(); x.moveTo(150, 310); x.lineTo(W - 150, 310); x.stroke();
     var y = 370;
     r.rows.forEach(function (row) {
-      x.fillStyle = '#a35a1c'; x.font = '800 32px Pretendard, sans-serif'; x.fillText(row[0], 150, y);
+      x.fillStyle = '#a35a1c'; x.font = '800 32px WalsonSans, sans-serif'; x.fillText(row[0], 150, y);
       x.fillStyle = '#2c2018'; fitText(x, row[1], W - 150 - 360, 34, 700); x.fillText(row[1], 360, y);
       x.strokeStyle = '#efe4d0'; x.beginPath(); x.moveTo(150, y + 38); x.lineTo(W - 150, y + 38); x.stroke();
       y += 78;
     });
-    x.fillStyle = '#2c2018'; x.font = '800 34px Pretendard, sans-serif'; wrap(x, r.end, 430).forEach(function (l, i) { x.fillText(l, 150, 960 + i * 46); });
+    x.fillStyle = '#2c2018'; x.font = '800 34px WalsonSans, sans-serif'; wrap(x, r.end, 430).forEach(function (l, i) { x.fillText(l, 150, 960 + i * 46); });
     putDog(x, im, W - 290, H - 200, 360, 360);
     x.save(); x.translate(W - 205, 225); x.rotate(-0.22); x.strokeStyle = '#c0392b'; x.lineWidth = 7; x.beginPath(); x.arc(0, 0, 74, 0, Math.PI * 2); x.stroke();
     x.fillStyle = '#c0392b'; x.textAlign = 'center'; var big = r.stamp[0].length === 1;
-    x.font = '900 ' + (big ? 70 : 36) + 'px Pretendard, sans-serif'; x.fillText(r.stamp[0], 0, big ? -8 : -14);
-    x.font = '900 26px Pretendard, sans-serif'; x.fillText(r.stamp[1], 0, big ? 44 : 26); x.restore();
+    x.font = '900 ' + (big ? 70 : 36) + 'px WalsonSans, sans-serif'; x.fillText(r.stamp[0], 0, big ? -8 : -14);
+    x.font = '900 26px WalsonSans, sans-serif'; x.fillText(r.stamp[1], 0, big ? 44 : 26); x.restore();
     brand(x, W, H);
   }
   function drawNews(c, f, im) {
     var x = c.getContext('2d'), r = news(f);
     var g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, PAL.n1); g.addColorStop(1, PAL.n2); x.fillStyle = g; x.fillRect(0, 0, W, H);
     putDog(x, im, W / 2, 900, 620, 600);
-    x.fillStyle = '#c0392b'; x.fillRect(0, 930, 230, 90); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 52px Pretendard, sans-serif'; x.fillText('속보', 115, 976);
-    x.fillStyle = '#fffaf0'; x.fillRect(230, 930, W - 230, 90); x.fillStyle = '#2c2018'; x.textAlign = 'left'; x.font = '800 30px Pretendard, sans-serif'; x.fillText('왈슨 뉴스 · ' + (f.d.getMonth() + 1) + '/' + f.d.getDate() + ' ' + TOD[f.tod] + ' 산책 ' + f.m + '분', 260, 976);
+    x.fillStyle = '#c0392b'; x.fillRect(0, 930, 230, 90); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 52px WalsonSans, sans-serif'; x.fillText('속보', 115, 976);
+    x.fillStyle = '#fffaf0'; x.fillRect(230, 930, W - 230, 90); x.fillStyle = '#2c2018'; x.textAlign = 'left'; x.font = '800 30px WalsonSans, sans-serif'; x.fillText('왈슨 뉴스 · ' + (f.d.getMonth() + 1) + '/' + f.d.getDate() + ' ' + TOD[f.tod] + ' 산책 ' + f.m + '분', 260, 976);
     x.fillStyle = '#fff'; x.fillRect(0, 1020, W, 190);
-    x.fillStyle = '#111'; x.font = '900 52px Pretendard, sans-serif'; var hl = wrap(x, r.h, W - 100); x.textAlign = 'left';
+    x.fillStyle = '#111'; x.font = '900 52px WalsonSans, sans-serif'; var hl = wrap(x, r.h, W - 100); x.textAlign = 'left';
     hl.slice(0, 2).forEach(function (l, i) { x.fillText(l, 50, 1068 + i * 62); });
     x.fillStyle = '#555'; fitText(x, r.sub, W - 100, 30, 700); x.fillText(r.sub, 50, hl.length > 1 ? 1190 : 1135);
-    x.fillStyle = '#f2b52f'; x.font = '900 34px Pretendard, sans-serif'; x.textAlign = 'left'; x.fillText('● LIVE', 50, 80);
+    x.fillStyle = '#f2b52f'; x.font = '900 34px WalsonSans, sans-serif'; x.textAlign = 'left'; x.fillText('● LIVE', 50, 80);
     brand(x, W, H, true);
   }
   function drawReview(c, f, im) {
     var x = c.getContext('2d'), r = review(f);
     x.fillStyle = PAL.bg; x.fillRect(0, 0, W, H);
-    x.fillStyle = '#2c2018'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 58px Pretendard, sans-serif'; x.fillText('오늘 산책 리뷰', W / 2, 120);
-    x.font = '900 92px Pretendard, sans-serif'; var s = ''; for (var i = 0; i < 5; i++) s += i < r.st ? '★' : '☆';
+    x.fillStyle = '#2c2018'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 58px WalsonSans, sans-serif'; x.fillText('오늘 산책 리뷰', W / 2, 120);
+    x.font = '900 92px WalsonSans, sans-serif'; var s = ''; for (var i = 0; i < 5; i++) s += i < r.st ? '★' : '☆';
     x.fillStyle = '#f2b52f'; x.fillText(s, W / 2, 240);
     putDog(x, im, 250, 720, 400, 420);
-    x.font = '700 32px Pretendard, sans-serif'; var LL = r.lines.map(function (l) { return wrap(x, l, 470); }), bh = 60 + LL.reduce(function (a, q) { return a + q.length * 44 + 20; }, 0);
+    x.font = '700 32px WalsonSans, sans-serif'; var LL = r.lines.map(function (l) { return wrap(x, l, 470); }), bh = 60 + LL.reduce(function (a, q) { return a + q.length * 44 + 20; }, 0);
     x.fillStyle = PAL.paper; rr(x, 470, 330, 540, bh, 28); x.fill(); x.strokeStyle = '#e2d3b6'; x.lineWidth = 3; x.stroke();
     x.textAlign = 'left'; var y = 390;
     LL.forEach(function (q) { x.fillStyle = '#2c2018'; q.forEach(function (t) { x.fillText(t, 505, y); y += 44; }); y += 20; });
-    x.fillStyle = '#6e5a48'; x.font = '700 30px Pretendard, sans-serif'; x.textAlign = 'center'; x.fillText('— ' + f.n + ' (견생 리뷰어 · ' + f.m + '분 이용)', W / 2, 880);
-    x.fillStyle = '#2c2018'; x.font = '800 36px Pretendard, sans-serif'; x.fillText(r.st >= 4 ? '"사장님이 산책을 잘 아시네요"' : r.st <= 2 ? '"사장님 반성하세요"' : '"다음엔 조금 더 길게요"', W / 2, 980);
+    x.fillStyle = '#6e5a48'; x.font = '700 30px WalsonSans, sans-serif'; x.textAlign = 'center'; x.fillText('— ' + f.n + ' (견생 리뷰어 · ' + f.m + '분 이용)', W / 2, 880);
+    x.fillStyle = '#2c2018'; x.font = '800 36px WalsonSans, sans-serif'; x.fillText(r.st >= 4 ? '"사장님이 산책을 잘 아시네요"' : r.st <= 2 ? '"사장님 반성하세요"' : '"다음엔 조금 더 길게요"', W / 2, 980);
     brand(x, W, H);
   }
 
@@ -287,9 +287,9 @@
     'background:rgba(8,9,30,.72);opacity:0;transition:opacity .35s ease;-webkit-tap-highlight-color:transparent}' +
     '.wm.in{opacity:1}.wm-cv{display:block;max-width:min(420px,100%);max-height:calc(100dvh - 190px);width:auto;height:auto;border-radius:14px;box-shadow:0 10px 36px rgba(0,0,0,.45);' +
     'transform:scale(.9);transition:transform .45s cubic-bezier(.2,1.3,.4,1)}.wm.in .wm-cv{transform:none}' +
-    '.wm-kinds{display:flex;gap:6px}.wm-kinds button{font:700 14px/1 Pretendard,system-ui,sans-serif;padding:8px 12px;border-radius:999px;border:1.5px solid rgba(255,255,255,.35);background:transparent;color:#fff}' +
+    '.wm-kinds{display:flex;gap:6px}.wm-kinds button{font:700 14px/1 WalsonSans,system-ui,sans-serif;padding:8px 12px;border-radius:999px;border:1.5px solid rgba(255,255,255,.35);background:transparent;color:#fff}' +
     '.wm-kinds button[aria-pressed=true]{background:#fff3c4;border-color:#fff3c4;color:#2c2018}' +
-    '.wm-row{display:flex;gap:8px;width:min(420px,100%)}.wm-row button{flex:1;font:800 16px/1 Pretendard,system-ui,sans-serif;padding:14px 0;border-radius:14px;border:0}' +
+    '.wm-row{display:flex;gap:8px;width:min(420px,100%)}.wm-row button{flex:1;font:800 16px/1 WalsonSans,system-ui,sans-serif;padding:14px 0;border-radius:14px;border:0}' +
     '.wm-send{background:#fff3c4;color:#2c2018}.wm-go{background:rgba(255,255,255,.14);color:#fff}' +
     '@media (prefers-reduced-motion:reduce){.wm,.wm-cv{transition:none}}';
   function show(walk, done) {

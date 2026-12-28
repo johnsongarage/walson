@@ -13,8 +13,8 @@
 (function () {
   var W = 1080, H = 1920;
   var REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  var SANS = 'Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-  var SERIF = "'Hahmlet', Pretendard, 'Apple SD Gothic Neo', serif";
+  var SANS = 'WalsonSans, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  var SERIF = "'Hahmlet', WalsonSans, 'Apple SD Gothic Neo', serif";
   var WD = '일월화수목금토';
 
   function S() { return window.WalsonStars; }
@@ -34,7 +34,7 @@
     }
     if (!document.fonts || !document.fonts.load) return Promise.resolve();
     var t = new Promise(function (ok) { setTimeout(ok, 2500); });
-    return Promise.race([Promise.all(["800 54px 'Hahmlet'", "300 36px 'Hahmlet'", "800 46px Pretendard"].map(function (f) { return document.fonts.load(f, '가나다별').catch(function () {}); })), t]);
+    return Promise.race([Promise.all(["800 54px 'Hahmlet'", "300 36px 'Hahmlet'", "800 46px WalsonSans"].map(function (f) { return document.fonts.load(f, '가나다별').catch(function () {}); })), t]);
   }
 
   // 그 산책 사진들 → [{ url, img, a }] (못 읽은 건 뺌). 다 쓰면 free(list)

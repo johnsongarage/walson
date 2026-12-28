@@ -18,7 +18,7 @@
   var ID = 'walson-mission-alert';
   var CSS =
     '#' + ID + '{position:fixed;inset:0;z-index:12000;display:flex;align-items:center;justify-content:center;padding:24px;' +
-      'background:rgba(43,29,20,.48);font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;' +
+      'background:rgba(43,29,20,.48);font-family:WalsonSans,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;' +
       'animation:wma-fade .18s ease-out;}' +
     '#' + ID + ' .wma-card{width:100%;max-width:330px;box-sizing:border-box;padding:26px 22px 18px;border-radius:26px;text-align:center;' +
       'background:var(--panel,#fffaf3);color:var(--ink,#4a3f35);border:2px solid var(--panel-border,#e6d6c1);' +

@@ -195,7 +195,7 @@
     '.wsh-dog .wsh-coax{position:absolute;left:62%;bottom:calc(100% - 4px);white-space:nowrap;padding:7px 12px;border-radius:16px 16px 16px 4px;background:var(--glass);border:1px solid var(--glassB);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-size:14px;font-weight:800;color:inherit;opacity:0;transform:translateY(6px) scale(.9);transform-origin:0 100%;transition:opacity .2s,transform .25s cubic-bezier(.3,1.6,.5,1);pointer-events:none;z-index:2;}' +
     '.wsh-dog .wsh-coax.on{opacity:1;transform:none;}' +
     '.wsh-dog.ear .wsh-rise > div{transition:transform .5s cubic-bezier(.3,1.45,.5,1);}' +   // 귀 쫑긋 — 쓱 올라오지 않고 튀어 오름
-    '.wsh-dog .wsh-excl{position:absolute;left:58%;top:-8%;font:900 30px/1 Pretendard,system-ui,sans-serif;color:#a3466a;text-shadow:0 0 6px var(--glass),0 0 2px #fff;animation:wshExcl .9s ease-out both;pointer-events:none;z-index:2;}@keyframes wshExcl{0%{opacity:0;transform:scale(.4)}25%{opacity:1;transform:scale(1.2)}40%{transform:none}80%{opacity:1}100%{opacity:0}}' +
+    '.wsh-dog .wsh-excl{position:absolute;left:58%;top:-8%;font:900 30px/1 WalsonSans,system-ui,sans-serif;color:#a3466a;text-shadow:0 0 6px var(--glass),0 0 2px #fff;animation:wshExcl .9s ease-out both;pointer-events:none;z-index:2;}@keyframes wshExcl{0%{opacity:0;transform:scale(.4)}25%{opacity:1;transform:scale(1.2)}40%{transform:none}80%{opacity:1}100%{opacity:0}}' +
     '.wsh-rise > div{position:relative;}.wsh-dog .wsh-umb{position:absolute;display:none;width:150%;max-width:none;left:-30%;bottom:40%;transform:rotate(-17deg);transform-origin:50% 60%;pointer-events:none;}.wsh.wx-rain .wsh-dog .wsh-umb{display:block;}.wsh.night .wsh-dog .wsh-umb{filter:brightness(.72) saturate(.85);}' +
     '.wsh-dog.duck .wsh-rise > div{transform:translateY(100%);transition-duration:.5s;}' +
     // 12/14 가르시아 "킁킁거릴 때 코가 짤리는 문제" — 올라오는 연출은 아래 끝만 자르면 됨(overflow:hidden은 기울인 코 끝까지 잘랐다)
@@ -220,7 +220,7 @@
     '.wsh-dog.up.front.side.r .wsh-rise > div{transform:translateX(100%) scaleX(-1) var(--wsh-diag);}' +
     '.wsh-dog{--wsh-diag:perspective(520px) rotateY(34deg) rotate(-6deg);}' +   // 12/14 가르시아: 가운데 → "강아지가 덮으면 의미가 없어" → "버튼 중앙으로 · 높이만 조절했으면 됐어" — 가운데에 작게(크기 상한은 frontDraw)
     '.wsh-dog.front.lying,.wsh-dog.front.side{transform:translateY(-38px);transition:transform .3s,left 1.4s ease-in-out,translate 1.4s ease-in-out;}' +
-    '.wsh-dog .zz{position:absolute;left:48%;top:-14%;font:800 16px/1 Pretendard,system-ui,sans-serif;color:#e8ecff;text-shadow:0 0 6px rgba(20,24,60,.6);}' +
+    '.wsh-dog .zz{position:absolute;left:48%;top:-14%;font:800 16px/1 WalsonSans,system-ui,sans-serif;color:#e8ecff;text-shadow:0 0 6px rgba(20,24,60,.6);}' +
     '.wsh-dog .zz span{display:inline-block;opacity:0;animation:wshZz 3.6s ease-out infinite;}.wsh-dog .zz span:nth-child(2){animation-delay:.6s;font-size:19px;}.wsh-dog .zz span:nth-child(3){animation-delay:1.2s;font-size:23px;}' +
     '@keyframes wshZz{0%{opacity:0;transform:translateY(6px)}25%{opacity:.9}80%{opacity:0;transform:translateY(-16px)}100%{opacity:0}}' +
     '@keyframes wshPeek{0%,100%{transform:none}12%{transform:translateY(-4%)}20%{transform:none}46%{transform:rotate(-6deg)}62%{transform:rotate(-6deg)}72%{transform:none}84%{transform:translateY(-3%) rotate(2deg)}90%{transform:none}}' +
@@ -344,7 +344,7 @@
       '#splash.is-leaving .splash-main{transform:translateY(-9vh) scale(.88);transition:transform .5s cubic-bezier(.4,0,.2,1);}' +
       '.wsh-fx{transition:opacity 1.4s ease;}.wsh.lay-pre .wsh-fx,.wsh.lay-go .wsh-fx{opacity:0;}' +
       '.wsh-born{position:absolute;left:50%;top:36%;z-index:3;transform:translate(-50%,8px);padding:9px 18px;border-radius:999px;white-space:nowrap;pointer-events:none;' +
-        'background:rgba(255,253,248,.84);color:#3d3650;font:800 15px/1.2 Pretendard,-apple-system,system-ui,sans-serif;letter-spacing:-.01em;box-shadow:0 6px 20px rgba(40,36,80,.16);opacity:0;transition:opacity .6s ease,transform .6s ease;}' +
+        'background:rgba(255,253,248,.84);color:#3d3650;font:800 15px/1.2 WalsonSans,-apple-system,system-ui,sans-serif;letter-spacing:-.01em;box-shadow:0 6px 20px rgba(40,36,80,.16);opacity:0;transition:opacity .6s ease,transform .6s ease;}' +
       '.wsh.night .wsh-born,.wsh.dusk .wsh-born{background:rgba(30,32,64,.78);color:#f4f1ff;}' +
       // 새로 생긴 소품이 여럿이면 화면 밖으로 잘리던 것(12/23 가르시아 "줄바꿈 처리해줘") — 제목 한 줄 + 이름은 아래 줄에서 이름 단위로 꺾임
       '.wsh-born.many{box-sizing:border-box;width:max-content;max-width:calc(100% - 40px);white-space:normal;text-align:center;line-height:1.5;border-radius:20px;text-wrap:balance;}' +
@@ -877,7 +877,7 @@
     var qt = ht - 12000;   // 깨알 혼잣말 — 아우 사이 한 번
     if (qt >= 0 && qt < 4200) {
       var list = walkedToday ? QUIP_DONE : QUIP, line = list[((n % list.length) + list.length) % list.length], k3 = qt / 4200, qa = Math.min(1, k3 / .1) * Math.min(1, (1 - k3) / .2);
-      g.save(); g.font = '12px Pretendard, sans-serif'; g.textAlign = 'right';
+      g.save(); g.font = '12px WalsonSans, sans-serif'; g.textAlign = 'right';
       g.fillStyle = (sk.dark ? 'rgba(232,228,214,' : 'rgba(29,36,64,') + (qa * .72).toFixed(2) + ')';
       g.fillText(line, Math.min(W - 14, bx + w0 * .45), by - h0 - 16 - k3 * 18); g.restore();
     }
@@ -1202,7 +1202,7 @@
       var ly = -1; Q.forEach(function (q2) { ly = Math.max(ly, q2.y); });
       var la = REVEAL && !REDUCE ? sm((t - FILL_END - 900) / 900) : 1;
       if (la > 0 && !SCENE) {   // 12/19 가르시아 "별자리에 글씨는 빼줘" — 풍경엔 'OO자리 · O월' 이름표 없음
-        g.font = '700 14px Pretendard, sans-serif'; g.textAlign = 'center';
+        g.font = '700 14px WalsonSans, sans-serif'; g.textAlign = 'center';
         g.fillStyle = (borum ? 'rgba(255,214,120,' : bright ? 'rgba(29,36,64,' : 'rgba(243,236,217,') + (.85 * la).toFixed(2) + ')';
         g.fillText(STAR_NAME + ' · ' + (mo + 1) + '월', cx, SCENE ? ly + 24 : Math.min(bot + 18, ly + 30));   // 풍경은 가장 아래 별 밑(12/14 — 예전엔 별에 겹칠 때가 있었음)
       }

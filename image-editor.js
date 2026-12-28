@@ -55,7 +55,7 @@
     if (!st || !st.text) return null;
     var size = Math.round(W * 0.062 * (st.s || 1)), x = (st.nx == null ? 0.5 : st.nx) * W, y = (st.ny == null ? 0.4 : st.ny) * H;
     ctx.save();
-    ctx.font = '800 ' + size + 'px Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    ctx.font = '800 ' + size + 'px WalsonSans, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     var w = ctx.measureText(st.text).width, padX = size * 0.5, padY = size * 0.34;
     var bw = w + padX * 2, bh = size + padY * 2, x0 = x - bw / 2, y0 = y - bh / 2;
@@ -93,7 +93,7 @@
     if (cssAdded) return; cssAdded = true;
     var c = document.createElement('style');
     c.textContent = [
-      '.we{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:5000;display:flex;flex-direction:column;background:#2b231e;color:#fbf4ea;font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;}',
+      '.we{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:5000;display:flex;flex-direction:column;background:#2b231e;color:#fbf4ea;font-family:WalsonSans,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;}',
       '.we *{box-sizing:border-box;}',
       '.we button{font:inherit;color:inherit;}',
       '.we [hidden]{display:none!important;}',
@@ -166,7 +166,7 @@
       '.we-tab svg{width:22px;height:22px;}',
       '.we-tab[aria-selected="true"]{color:#fbf4ea;}',
       '.we-tab[aria-selected="true"] svg{color:#e2774f;}',
-      '.we-sheet{position:fixed;left:0;right:0;bottom:0;z-index:5001;background:#362c26;border-top:1px solid rgba(255,255,255,.1);padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);font-family:Pretendard,-apple-system,sans-serif;color:#fbf4ea;}',
+      '.we-sheet{position:fixed;left:0;right:0;bottom:0;z-index:5001;background:#362c26;border-top:1px solid rgba(255,255,255,.1);padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);font-family:WalsonSans,-apple-system,sans-serif;color:#fbf4ea;}',
       '.we-sheet-in{display:flex;gap:8px;align-items:center;}',
       '.we-sheet input{flex:1;min-width:0;font:inherit;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:#1f1915;color:#fbf4ea;}',
       '.we-sheet .we-chip{font-family:inherit;}',

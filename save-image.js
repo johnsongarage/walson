@@ -62,7 +62,7 @@
   function hold(src, app) {
     var box = document.createElement('div');
     box.style.cssText = 'position:fixed;inset:0;z-index:6000;background:rgba(20,14,10,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;' +
-      'font-family:Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;color:#fff;text-align:center;';
+      'font-family:WalsonSans,-apple-system,"Apple SD Gothic Neo",sans-serif;color:#fff;text-align:center;';
     var img = document.createElement('img');
     img.src = src; img.alt = '저장할 그림';
     img.style.cssText = 'max-width:100%;max-height:66vh;border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.5);-webkit-touch-callout:default;';
@@ -74,7 +74,7 @@
     tip2.textContent = app ? inAppTip() : '메뉴가 안 나오면 닫고 [공유] → "이미지 저장"으로도 돼요';
     var x = document.createElement('button');
     x.type = 'button'; x.textContent = '닫기';
-    x.style.cssText = 'border:none;border-radius:999px;padding:11px 26px;background:#fff;color:#2b231e;font:800 15px Pretendard,-apple-system,sans-serif;cursor:pointer;';
+    x.style.cssText = 'border:none;border-radius:999px;padding:11px 26px;background:#fff;color:#2b231e;font:800 15px WalsonSans,-apple-system,sans-serif;cursor:pointer;';
     x.addEventListener('click', function () { box.remove(); });
     box.appendChild(img); box.appendChild(tip); if (app || canShare()) box.appendChild(tip2); box.appendChild(x);
     document.body.appendChild(box);

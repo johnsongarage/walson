@@ -193,16 +193,16 @@
     }
     g.fillStyle = '#f6e9ef'; g.fillRect(x, y, s, s);
     g.fillStyle = INK2; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = '900 ' + Math.round(s * 0.06) + 'px Pretendard, sans-serif';
+    g.font = '900 ' + Math.round(s * 0.06) + 'px WalsonSans, sans-serif';
     g.fillText(c.busy ? '그리는 중…' : c.err ? '못 그렸어요' : '그림을 기다려요', x + s / 2, y + s * 0.56);
-    g.font = '700 ' + Math.round(s * 0.036) + 'px Pretendard, sans-serif';
+    g.font = '700 ' + Math.round(s * 0.036) + 'px WalsonSans, sans-serif';
     g.fillText(c.busy ? Math.floor((Date.now() - c.t0) / 1000) + '초 · 보통 20~40초' : c.err ? '아래 안내를 봐 주세요' : (idle || ''), x + s / 2, y + s * 0.64);
   }
   // 말풍선 — 위 4분의 1(그림에 비워 달라고 한 자리)에, 꼬리는 (tx, ty) 쪽으로
   function bubble(g, text, ox, oy, s, tx, ty, big) {
     if (!text) return;
     var fs = Math.round(s * (big ? 0.062 : 0.05)), lh = fs * 1.3;   // big: 효도 카드(5060이 카톡에서 바로 읽게)
-    g.font = '800 ' + fs + 'px Pretendard, sans-serif';
+    g.font = '800 ' + fs + 'px WalsonSans, sans-serif';
     var lines = wrap(g, text, s * 0.74), tw = 0;
     lines.forEach(function (l) { tw = Math.max(tw, g.measureText(l).width); });
     var padX = s * 0.042, padY = s * 0.026, r = s * 0.04, half = s * 0.028;
@@ -239,7 +239,7 @@
   var PLATE_LOOK = { chaebol: 'marble' };
   function plate(g, text, ox, oy, s, look) {
     var fs = Math.round(s * 0.042), px = Math.max(2, Math.round(s * 0.006));
-    g.font = '900 ' + fs + 'px Pretendard, sans-serif';
+    g.font = '900 ' + fs + 'px WalsonSans, sans-serif';
     var w = Math.min(s * 0.7, g.measureText(text).width + s * 0.1), h = Math.round(s * 0.085);
     var x = Math.round(ox + (s - w) / 2), y = Math.round(oy + s * 0.972 - h);
     g.fillStyle = 'rgba(18, 18, 21, 0.35)'; g.fillRect(x + px * 2, y + px * 2, w, h);   // 그림자
@@ -269,8 +269,8 @@
   }
   function fitFont(g, text, weight, size, maxW) {
     var px = size;
-    g.font = weight + ' ' + px + 'px Pretendard, sans-serif';
-    while (px > 24 && g.measureText(text).width > maxW) { px -= 2; g.font = weight + ' ' + px + 'px Pretendard, sans-serif'; }
+    g.font = weight + ' ' + px + 'px WalsonSans, sans-serif';
+    while (px > 24 && g.measureText(text).width > maxW) { px -= 2; g.font = weight + ' ' + px + 'px WalsonSans, sans-serif'; }
   }
   // o.forView: 화면 미리 보기일 때만 "다시 그리는 중" 띠를 얹는다(저장·보내기 그림엔 없음) · o.idle: 그림이 없을 때 작은 안내
   function compose(c, kind, f, o) {
@@ -287,9 +287,9 @@
       g.fillStyle = '#ffd3e3'; g.fillRect(0, F.s, F.w, 6);
       g.fillStyle = INK; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
       fitFont(g, title, '900', big ? 76 : 64, F.w - 120); g.fillText(title, 60, F.s + 118);
-      g.font = '900 38px Pretendard, sans-serif'; g.fillStyle = PINK; g.fillText(BRAND.name, 60, F.s + 214);
+      g.font = '900 38px WalsonSans, sans-serif'; g.fillStyle = PINK; g.fillText(BRAND.name, 60, F.s + 214);
       var bw = g.measureText(BRAND.name).width;
-      g.font = '700 32px Pretendard, sans-serif'; g.fillStyle = INK2; g.fillText(BRAND.tagline, 60 + bw + 18, F.s + 213);
+      g.font = '700 32px WalsonSans, sans-serif'; g.fillStyle = INK2; g.fillText(BRAND.tagline, 60 + bw + 18, F.s + 213);
     } else {
       var gr = g.createLinearGradient(0, 0, 0, F.h);
       gr.addColorStop(0, '#ffdce9'); gr.addColorStop(0.55, '#fff1f6'); gr.addColorStop(1, CREAM);
@@ -302,8 +302,8 @@
       g.restore();
       g.save(); rr(g, F.sx, F.sy, F.s, F.s, 38); g.clip(); drawScene(g, c, F.sx, F.sy, F.s, o.idle); g.restore();
       g.textAlign = 'center';
-      g.font = '900 56px Pretendard, sans-serif'; g.fillStyle = PINK; g.fillText(BRAND.name, F.w / 2, 1592);
-      g.font = '700 38px Pretendard, sans-serif'; g.fillStyle = INK2; g.fillText(BRAND.tagline, F.w / 2, 1656);
+      g.font = '900 56px WalsonSans, sans-serif'; g.fillStyle = PINK; g.fillText(BRAND.name, F.w / 2, 1592);
+      g.font = '700 38px WalsonSans, sans-serif'; g.fillStyle = INK2; g.fillText(BRAND.tagline, F.w / 2, 1656);
     }
     if (c.img && PLATES[kind]) {
       g.save(); if (f === 'story') { rr(g, F.sx, F.sy, F.s, F.s, 38); g.clip(); }   // 스토리는 장면 둥근 모서리 안에서만
@@ -314,7 +314,7 @@
       var bh = F.s * 0.12;
       g.fillStyle = 'rgba(18, 18, 21, 0.72)'; g.fillRect(F.sx, F.sy + F.s - bh, F.s, bh);
       g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.font = '800 ' + Math.round(F.s * 0.045) + 'px Pretendard, sans-serif';
+      g.font = '800 ' + Math.round(F.s * 0.045) + 'px WalsonSans, sans-serif';
       g.fillText('다시 그리는 중… ' + Math.floor((Date.now() - c.t0) / 1000) + '초', F.sx + F.s / 2, F.sy + F.s - bh / 2);
     }
     return cv;
@@ -333,7 +333,7 @@
   // 글꼴이 늦게 오면 다시 그리게(캔버스 글씨가 기본 글꼴로 남지 않게)
   function fonts() {
     if (!document.fonts || !document.fonts.load) return Promise.resolve();
-    return Promise.all(['900 64px Pretendard', '800 54px Pretendard', '700 32px Pretendard'].map(function (f) { return document.fonts.load(f); }));
+    return Promise.all(['900 64px WalsonSans', '800 54px WalsonSans', '700 32px WalsonSans'].map(function (f) { return document.fonts.load(f); }));
   }
 
   window.WalsonRoleCard = { FLAVORS: FLAVORS, flavorName: flavorName, KINDS: KINDS, ROLES: ROLES, EXTRAS: EXTRAS, ALL: ALL, HYODO: HYODO, TO: TO, ga: ga, label: label,
