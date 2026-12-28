@@ -100,7 +100,7 @@
       });
     }
     var drop = el('button', 'wr-drop', '기록 안 할래요'); drop.type = 'button';
-    drop.addEventListener('click', function () { if (confirm('이 산책을 기록하지 않고 지울까요?')) done(o.onDrop); });
+    drop.addEventListener('click', function () { WalkScreen.ask({ title: '이 산책을 기록하지 않을까요?', body: '걸은 시간과 별이 남지 않아요.', no: '다시 고르기', yes: '기록하지 않기', onYes: function () { done(o.onDrop); } }); });
     var foot = el('div', 'wr-foot');
     if (long && o.canKeep) {
       var more = el('button', 'wr-drop', '아직 걷는 중이에요'); more.type = 'button';

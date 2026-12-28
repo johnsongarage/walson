@@ -26,6 +26,22 @@
     if (h) el.innerHTML = h + '<small>시간</small>' + (r || ''); else el.textContent = m;
     box.classList.toggle('long', !!h); box.classList.toggle('exact', !!h && !r);
   }
+  // 12/28 산책 비평 16번 — 휴대폰 기본 확인 창 대신 앱 안 판. o: { title, body, no, yes, onYes }. 바깥·Esc·no는 그대로 닫힘
+  function ask(o) {
+    var from = document.activeElement, back = document.createElement('div'); back.className = 'ws-ask';
+    back.innerHTML = '<div role="alertdialog" aria-modal="true" aria-labelledby="ws-ask-t" aria-describedby="ws-ask-p"><b id="ws-ask-t"></b><p id="ws-ask-p"></p><div class="r"><button type="button" class="no"></button><button type="button" class="go"></button></div></div>';
+    var no = back.querySelector('.no'), go = back.querySelector('.go');
+    back.querySelector('b').textContent = o.title; back.querySelector('p').textContent = o.body; no.textContent = o.no; go.textContent = o.yes;
+    function shut() { back.remove(); if (from && from.focus) from.focus({ preventScroll: true }); }
+    back.addEventListener('click', function (e) {
+      if (e.target === go) { back.remove(); o.onYes(); } else if (e.target === back || e.target === no) shut();
+    });
+    back.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.stopPropagation(); shut(); }
+      if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === no ? go : no).focus(); }
+    });
+    document.body.appendChild(back); no.focus({ preventScroll: true });
+  }
   function twoTap(btn, normalText, onEnd, opts) {
     var label = btn.querySelector('.ws-end-label') || btn, armedAt = 0, timer = null, row = btn.parentElement;
     function disarm() { if (armedAt && opts && opts.arm) opts.arm(false); armedAt = 0; clearTimeout(timer); btn.classList.remove('is-armed'); if (row) row.classList.remove('ws-solo'); label.textContent = normalText; }
@@ -110,5 +126,5 @@
     return true;
   }
 
-  window.WalkScreen = { twoTap: twoTap, say: say, clock: clock, hm: hm, menu: menu, notice: notice, rang: rang, walkerLine: walkerLine, scanShop: scanShop, ICONS: ICONS };
+  window.WalkScreen = { twoTap: twoTap, ask: ask, say: say, clock: clock, hm: hm, menu: menu, notice: notice, rang: rang, walkerLine: walkerLine, scanShop: scanShop, ICONS: ICONS };
 })();
