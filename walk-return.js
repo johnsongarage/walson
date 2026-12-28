@@ -21,7 +21,7 @@
     '.wr-card .wr-chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 12px}' +
     '.wr-card .wr-chips button{flex:1 0 28%;padding:12px 4px;border-radius:12px;border:1.5px solid var(--line,rgba(0,0,0,.15));background:transparent;color:inherit;font:800 16px WalsonSans,system-ui,sans-serif;cursor:pointer}' +
     '.wr-foot{display:flex;justify-content:center;gap:12px}.wr-card .wr-foot .wr-drop{margin:0}' +
-    '.wr-card .wr-own{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:16px}.wr-card .wr-own input{flex:1;min-width:0;height:48px;box-sizing:border-box;padding:0 12px;border-radius:12px;border:1.5px solid var(--line,rgba(0,0,0,.15));background:transparent;color:inherit;font:700 16px WalsonSans,system-ui,sans-serif}.wr-card .wr-own button{height:48px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line,rgba(0,0,0,.15));background:transparent;color:inherit;font:800 15px WalsonSans,system-ui,sans-serif;cursor:pointer}' +
+    '.wr-say{flex-basis:100%;margin:0;font-size:14px;color:#a5341f}.wr-say:empty{display:none}.wr-card .wr-own{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;font-size:16px}.wr-card .wr-own input{flex:1;min-width:0;height:48px;box-sizing:border-box;padding:0 12px;border-radius:12px;text-align:center;border:1.5px solid var(--line,rgba(0,0,0,.15));background:transparent;color:inherit;font:700 16px WalsonSans,system-ui,sans-serif}.wr-card .wr-own button{height:48px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line,rgba(0,0,0,.15));background:transparent;color:inherit;font:800 15px WalsonSans,system-ui,sans-serif;cursor:pointer}' +
     '.wr-card .wr-drop{display:block;margin:8px auto 0;border:0;background:none;color:var(--ink-soft,#666);font:600 14px WalsonSans,system-ui,sans-serif;text-decoration:underline;cursor:pointer;padding:6px 12px;min-height:44px}';
 
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
@@ -83,11 +83,20 @@
       fillChips(); card.appendChild(chips);
       var ownBtn = el('button', null, '직접 적기'); ownBtn.type = 'button'; chips.appendChild(ownBtn);
       ownBtn.addEventListener('click', function () {
-        var form = el('form', 'wr-own'), inp = el('input'), ok = el('button', null, '끝내기');
-        inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = 1; inp.max = total; inp.required = true; inp.placeholder = '걸은 시간'; inp.setAttribute('aria-label', '걸은 시간(분), ' + total + '분까지');
-        form.appendChild(inp); form.appendChild(el('span', null, '분')); form.appendChild(ok);
-        form.addEventListener('submit', function (e) { e.preventDefault(); var v = Math.round(Number(inp.value)); if (v >= 1 && v <= total) done(o.onEnd, v); });
-        chips.replaceWith(form); inp.focus();
+        // 12/28 가르시아 "시간 분 따로 적게 할까?" — 90분을 셈하지 않게 두 칸으로
+        var form = el('form', 'wr-own'), hh = box('시간'), mm = box('분'), ok = el('button', null, '끝내기'), say = el('p', 'wr-say');
+        function box(unit) {
+          var i = el('input'); i.type = 'text'; i.inputMode = 'numeric'; i.maxLength = unit === '분' ? 3 : 2; i.placeholder = '0'; i.setAttribute('aria-label', '걸은 시간 — ' + unit);
+          i.addEventListener('input', function () { i.value = i.value.replace(/\D/g, ''); say.textContent = ''; });
+          form.appendChild(i); form.appendChild(el('span', null, unit)); return i;
+        }
+        say.setAttribute('role', 'status'); form.appendChild(ok); form.appendChild(say);
+        form.addEventListener('submit', function (e) {
+          e.preventDefault(); var v = (Number(hh.value) || 0) * 60 + (Number(mm.value) || 0);
+          if (v >= 1 && v <= total) { done(o.onEnd, v); return; }
+          say.textContent = v ? hm(total) + '까지 적을 수 있어요' : '걸은 시간을 적어 주세요';
+        });
+        chips.replaceWith(form); hh.focus();
       });
     }
     var drop = el('button', 'wr-drop', '기록 안 할래요'); drop.type = 'button';
