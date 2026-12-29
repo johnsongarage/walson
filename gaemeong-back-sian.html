@@ -51,6 +51,7 @@
      → 12/29 밤 가르시아가 하품 둘(사람 하품) · 재채기 녹음을 줌 "하품이 사람 하품인데 개가하는거처럼 해주면 좋긴한데" — 높이를 올려(1.5배 · 1.9배) 하품 몸짓에, 재채기는 재채기 몸짓과 오래 맡고 난 뒤의 콧김(작게)에
      → 12/29 밤 가르시아 "뭔가 발견후 뛰어갈때 모션이 역동적이여야하는데 한장으로 통통하니까 별로야 추가컷이 필요해보여" → 달리기 판을 받아 넣음(비글):
        뭔가 발견(굳음) → 웅크림 → 달리기 세 컷(등 모음 · 뒷다리 차기 · 공중, 발 디딜 때 먼지) → 미끄러지며 멈춤
+     → 12/29 밤 가르시아 "시안버전에 이벤트 주기를 줄여줘 다른 유저들이 빠르게 볼수있게" → 일 사이에 걷는 길이를 줄임(5.5~10.5m 한두 번 → 2.2~3.6m 한 번)과 일 안의 긴 기다림(1.4초 넘는 기다림 · 2.6초 넘는 킁킁은 넘는 몫의 40%만), 내가 아무것도 안 할 때 개가 버티는 시간(쉬기 16→7초 · 수레 앞 30→14초)을 줄임. 느긋한 원래 걸음은 ?calm=1
      → 첫 겹 '흔적'을 흉내만: 전봇대·소화전·나무를 맡을 때 오늘 다녀간 개들 얼굴이 떠오르고 몇 마리인지, 쉬를 하면 몇 번째인지. 숫자·견종은 지어낸 것(서버 없음, 아무것도 안 보냄). */
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #2c2018; word-break: keep-all; }
@@ -106,6 +107,7 @@
   // 화면 가로(가상 점) · 렌즈(클수록 망원) · 내 눈높이(m) · 길 반폭(m) · 줄이 다 풀린 거리 · 편하게 걷는 거리 · 견종 컷 1점이 몇 m(비글 선 키 0.66m)
   var VW = 390, F = 340, CAMH = 1.5, PW = 0.95, LMAX = 2.7, LREST = 1.9, PXM = 0.0034;
   var FAST = Math.max(0.25, Math.min(8, Number(Q.get('fast')) || 1));
+  var CALM = Q.get('calm') === '1';   // 시안은 일이 금방금방 이어진다(12/29 "이벤트 주기를 줄여줘 다른 유저들이 빠르게 볼수있게"). ?calm=1 이면 진짜로 할 때의 느긋한 걸음 — 일 사이에 5~20초 그냥 걷는다
   var stage = document.getElementById('stage'), cv = document.getElementById('cv'), g = cv.getContext('2d');
   var W = 0, H = 0, S = 1, VH = 844, HZ = 260, hz = 260;
   var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
@@ -195,7 +197,8 @@
   }
 
   // ── 개 행동 ──
-  function* wait(d, sec) { var t = 0; while (t < sec) { t += d.dt; yield; } }
+  function brief(sec, keep) { return CALM || sec <= keep ? sec : keep + (sec - keep) * 0.4; }   // 시안 — 긴 기다림만 줄인다(짧은 몸짓 박자는 그대로)
+  function* wait(d, sec) { sec = brief(sec, 1.4); var t = 0; while (t < sec) { t += d.dt; yield; } }
   // 앞으로 갈 땐 뒷모습 걷기(그 판이 없는 견종은 뒤통수 컷을 씰룩이며), 옆으로 갈 땐 옆모습 걷기
   var BWALK = ['bw0', 'bw1', 'bw2', 'bw1'], HWALK = ['hw0', 'hw1', 'hw2', 'hw1'], TWALK = ['tw0', 'tw1', 'tw2', 'tw1'];
   var MSP = { happy: 1.22, tired: 0.7 };   // 기분에 따라 걸음 빠르기
@@ -247,7 +250,7 @@
   // tr(흔적): 그 자리에 오늘 다녀간 개들 — 맡는 동안 그 개들 얼굴이 냄새처럼 하나씩 떠오르고, 몇 마리인지 한 줄.
   //   시안이라 숫자·견종은 지어낸 것(서버 없음). 진짜로 하면 자리마다 하루치 숫자와 견종만 오간다 — 글·이름·위치 없음.
   function* sniff(d, sec, okToCut, tr) {
-    d.cut = snf(d); var t = 0, next = 0.3, kk = 0, t0 = d.tugs, gN = 1.2, others = D.order.filter(function (i) { return i !== d.id; });
+    sec = brief(sec, 2.6); d.cut = snf(d); var t = 0, next = 0.3, kk = 0, t0 = d.tugs, gN = 1.2, others = D.order.filter(function (i) { return i !== d.id; });
     while (t < sec) {
       t += d.dt; var deep = t > next - 0.85 && t < next - 0.3; d.cut = snf(d, deep); d.jit = deep && t < next - 0.42 ? Math.sin(T * 44) * 0.7 : 0;   // 킁킁 하는 동안만 눈을 감고 코를 바닥에, 코끝이 떨린다
       if (tr && t > gN) { gN += rr(1.3, 1.9); parts.push({ k: 'ghost', id: others[Math.floor(R() * others.length)], X: tr.X + rr(-0.12, 0.12), z: tr.z - 0.04, up: 0.3, vUp: 0.17, vX: rr(-0.04, 0.04), t: 0, life: 2.4 }); }
@@ -358,7 +361,7 @@
     var d = dog, t0 = d.tugs, t = 0, sc = scene; scene = 'rest';
     d.cut = 'sit'; d.face = 1; cap('쉬어 갑니다'); snd('thud', { v: 0.2 }); yield* wait(d, 1.2);
     if (d.tugs === t0) { d.cut = 'lie'; snd('flop', { v: 0.3 }); sitWant = 1; }
-    while (t < 14 && d.tugs === t0) { t += d.dt; if (t > 1.5 && capNow === '쉬어 갑니다') cap(''); yield; }
+    while (t < (CALM ? 14 : 7) && d.tugs === t0) { t += d.dt; if (t > 1.5 && capNow === '쉬어 갑니다') cap(''); yield; }
     sitWant = 0; d.cut = 'sit'; cap('일어났습니다'); snd('jingle', { v: 0.25 }); yield* wait(d, 0.8); cap(''); scene = sc;
   }
   function* goPoint() {
@@ -384,9 +387,9 @@
     stroll: function* () {
       cap('');
       if (poopBag && !binO) { binO = put('bin', (R() < 0.5 ? -1 : 1) * (PW + 0.42), dog.z + 8); binO.ask = true; }   // 봉투를 들고 있으면 앞에 쓰레기통이 나온다
-      var n = 1 + Math.floor(R() * 2);   // 걷는 구간 하나~둘 — 길이도, 사이에 하는 일도 매번 다르다. 대개는 그냥 걷는다(12/29 "행동을 너무 자주")
+      var n = CALM ? 1 + Math.floor(R() * 2) : 1;   // 걷는 구간 하나~둘(시안은 짧게 하나) — 길이도, 사이에 하는 일도 매번 다르다. 대개는 그냥 걷는다(12/29 "행동을 너무 자주")
       for (var i = 0; i < n; i++) {
-        yield* walkOr(dog, rr(-0.45, 0.45), dog.z + rr(5.5, 10.5), 1.05);
+        yield* walkOr(dog, rr(-0.45, 0.45), dog.z + (CALM ? rr(5.5, 10.5) : rr(2.2, 3.6)), 1.05);
         if (pointAt) { yield* goPoint(); continue; }
         var r = Q.get('gest') ? 0.2 : R();   // ?gest= 로 점검할 땐 구간마다 몸짓
         if (r < 0.1) { var s = R() < 0.5 ? -1 : 1; yield* walkTo(dog, s * (PW - 0.3), dog.z + 0.4, 0.9); dog.face = s; yield* sniff(dog, rr(1.4, 3.2)); }
@@ -465,7 +468,7 @@
       hop(dog, 1.8); snd('hup', { v: 0.45 }); yield* spotted(dog, 0.5);
       yield* walkTo(dog, o.X - 0.45, o.z - 0.95, 2.5);
       dog.face = 1; var t = 0, t0 = dog.tugs, st = 0, flip = 0;
-      while (t < 30) {
+      while (t < (CALM ? 30 : 14)) {   // 아무것도 안 하면 이만큼 버틴다
         if (lured) { lured = false; break; }
         t += dog.dt; flip += dog.dt; var n = dog.tugs - t0;
         if (n > st) {
@@ -561,7 +564,7 @@
       var t = 0, t0 = dog.tugs;
       yield* wait(dog, 1.4); if (dog.tugs === t0) yield* GEST.yawn(dog);
       if (dog.tugs === t0) { dog.cut = 'lie'; snd('flop', { v: 0.3 }); sitWant = 1; }   // 나도 옆에 앉는다
-      while (t < 16 && dog.tugs === t0) { t += dog.dt; if (t > 1.5) cap(''); yield; }
+      while (t < (CALM ? 16 : 7) && dog.tugs === t0) { t += dog.dt; if (t > 1.5) cap(''); yield; }
       sitWant = 0;
       if (dog.tugs !== t0) yield* GEST.tilt(dog);
       dog.cut = 'sit'; cap('일어났습니다'); snd('jingle', { v: 0.25 }); yield* wait(dog, 0.8);
