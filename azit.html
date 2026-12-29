@@ -4273,7 +4273,6 @@
   var profile = WalsonStore.profile() || {};
   var TOUR_ON = /[?&]tour=1/.test(location.search) && !/[?&]house=edit/.test(location.search);   // 12/04 첫 아지트 소개(아래 azitTour) — 샘플 방 안내·첫 만남 카드 대신
   var myName = profile.name ? String(profile.name).slice(0, 12) : '';
-  var hadAzit = false; try { hadAzit = !!localStorage.getItem(AZ.KEY); } catch (e) { /* 모름 */ }   // 열기 전에 저장된 아지트가 있었나(아래 save가 곧 만든다) — 처음 온 사람 샘플(11/29)
   var state = AZ.loadState(), prog = AZ.progress();
   function byLast(a, b) { return (b.last || '') < (a.last || '') ? -1 : (b.last || '') > (a.last || '') ? 1 : 0; }
   var friends = WalsonStore.dex().filter(function (e) {
@@ -12720,7 +12719,6 @@
     view = v; gbShown = 12;
     if (v === -1) { visitBack = false; if (hst().azVisit) backHome(); }
     if (v !== -1 && !full && !HE && zoom !== 1) { zoom = 1; zc = null; CAM = null; }   // 12/09 — 내 방에서 당겨 둔 배율은 다른 방으로 안 가져감
-    if (v === -1 && pendingFirst) { var pf = pendingFirst; pendingFirst = null; setTimeout(pf, 0); }   // 샘플을 보고 내 방으로 오면 첫 만남(이름·견종)
     stopAct(host); stopAct(guest); unseat(host); unseat(guest); host.fast = guest.fast = false; tipFor = null; $('tools').hidden = true;
     var d = v <= -2 && AZ.SHOWROOMS[-2 - v].dogs;   // 모델하우스는 방마다 강아지 서는 자리(꾸민 것이 가려지지 않게)
     var hd = d ? d.host : HOME_DOGS.host, gd = d ? d.guest : HOME_DOGS.guest;
@@ -13867,23 +13865,7 @@
     if (view !== -1) goTo(-1);
     setTimeout(function () { epMain = 'item'; epSub.item = 'item'; epTab = kindOf(it); openAdd(); addItem(it); }, 300);
   })();
-  // 처음 아지트에 온 사람은 샘플(모델하우스 첫 채)부터(11/29) — 아지트를 저장해 둔 적이 있는 사람(예전부터 쓰던 사람)은 그대로 내 방
-  var pendingFirst = null, firstSample = false;
-  (function () {
-    var SEEN = 'walson_azit_seen';
-    try {
-      if (TOUR_ON) { localStorage.setItem(SEEN, '1'); return; }
-      if (localStorage.getItem(SEEN) || HE || SHOP || location.hash || view !== -1) return;
-      localStorage.setItem(SEEN, '1');
-      // 12/21 가르시아 "우리 집 들어가기를 눌렀는데 남의 방" → "그렇게 하는 게 맞지": 첫 별 화면의 [우리 집 들어가기](?first=1)와
-      // 산책을 한 번이라도 끝낸 사람(선물 상자를 보러 온 사람)은 내 방부터. 모델하우스는 내 방 아래 [집 구경 ›]으로
-      if (/[?&]first=/.test(location.search)) return;
-      try { var wk0 = JSON.parse(localStorage.getItem('petwalk_walks') || '[]'); if (Array.isArray(wk0) && wk0.length) return; } catch (e2) { /* 모르면 아래대로 */ }
-      if (hadAzit) return;
-      if (!AZ.SHOWROOMS || !AZ.SHOWROOMS.length) return;
-      firstSample = true; goTo(-2);
-    } catch (e) { /* 저장이 막히면 그대로 내 방 */ }
-  })();
+  // 처음 온 사람도 내 방부터(12/29 가르시아 "내 방 먼저" — 11/29엔 모델하우스 첫 채가 먼저였음). 모델하우스는 방 아래 [집 구경 ›]
   function toMine(deco) {
     goTo(-1);
     if (deco) setTimeout(function () { openEdit('item'); }, 60);   // 12/1 — 고르는 칸은 꾸미기 판 한 곳(예전엔 아래 [방 꾸미기]를 펼쳐 그리로 내려감)
@@ -14120,7 +14102,6 @@
   (function firstMeet() {
     var m = /[?&]first=(\d)/.exec(location.search); if (!m || HE) return;
     try { if (WalsonStore.activeWalk && WalsonStore.activeWalk() || WalsonStore.activeRoute && WalsonStore.activeRoute()) { history.replaceState(null, '', location.pathname); return; } } catch (e) { /* 그대로 */ }   // 12/28 비평 — 산책 중에 뒤로 오면 '나가재요! [산책 나가기]'가 또 떴다
-    if (firstSample) { pendingFirst = run; return; }   // 샘플 방 안내부터 — [내 방 보기]로 오면 시작
     run();
     function run() {
     var card = $('firstcard'), named = !!(profile && profile.name);
