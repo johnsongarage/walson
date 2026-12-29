@@ -1,5 +1,5 @@
 /* 강아지 소리(2026-12-29) — 전역 window.DogSound.
-   가르시아가 구해 온 진짜 강아지 소리(Pixabay)를 상황별로 잘라 둔 것 — sounds/dog/*.mp3. 자른 자리와 원본 이름은 _dev/dog-sound-cut.py.
+   가르시아가 구해 온 진짜 강아지 소리(Pixabay)를 상황별로 잘라 둔 것 — sounds/dog/*.mp3. 자른 자리와 원본 이름은 _dev/dog-sound-cut.py. 새소리·바람·부엉이·킁킁도 같은 날 저녁에 받은 녹음.
    아무 화면에서나 쓸 수 있게 따로 둔다(왈왈광장 소리 plaza-sound.js는 그대로). 끄고 켜는 것은 그쪽과 같은 저장 칸을 쓴다.
 
    쓰는 법
@@ -16,6 +16,13 @@
     breath: { say: '엎드려 쉬는 숨', loop: true },
     rain:   { say: '빗소리(파일 없이 만든다)', loop: true, syn: true },
     whistle: { say: '휘파람 — 개를 부를 때(파일 없이 만든다)', syn: true },
+    bird1:  { say: '새 한 마디 — 몇 초에 한 번, 여섯 가지' }, bird2: {}, bird3: {}, bird4: {}, bird5: {}, bird6: {},
+    wind:   { say: '나뭇잎 스치는 바람 — 낮이나 밤이나 늘 깔린다', loop: true, xf: 2 },
+    owl:    { say: '부엉이 두 번 — 밤에 가끔' },
+    sniff1: { say: '킁킁(두 번)' },
+    sniff2: { say: '킁킁(두 번) 둘' },
+    yawn1:  { say: '하품 — 사람 하품을 높여 개 소리처럼' },
+    yawn2:  { say: '하품 둘' },
     shake:  { say: '부르르 털기' },
     lick:   { say: '발 핥기 — 쉴 때' },
     drink:  { say: '물 마시기' },
@@ -31,7 +38,7 @@
     whine2: { say: '낑낑(짧게)' },
     cry:    { say: '크게 우는 소리 — 지금은 안 씀' }
   };
-  const AC = window.AudioContext || window.webkitAudioContext, XF = 0.4;   // XF: 이어 돌 때 앞뒤를 겹치는 길이(초)
+  const AC = window.AudioContext || window.webkitAudioContext, XF0 = 0.4;   // 이어 돌 때 앞뒤를 겹치는 길이(초) — 긴 둘레 소리는 목록의 xf만큼 길게
   const raw = {}, buf = {}, loops = {};
   let ctx = null, bus = null, muted = false;
   try { muted = localStorage.getItem('walson_plaza_mute') === '1'; } catch (e) { /* 못 읽어도 소리는 켬 */ }
@@ -43,7 +50,7 @@
   function load(names) { (names || Object.keys(LIST)).forEach((n) => { if (LIST[n]) fetchOne(n); }); }
   async function decode(names) {
     await Promise.all((names || Object.keys(LIST)).filter((n) => LIST[n] && !buf[n]).map(async (n) => {
-      if (LIST[n].syn) { buf[n] = n === 'rain' ? rainBuf() : whistleBuf(); return; }
+      if (LIST[n].syn) { buf[n] = ({ rain: rainBuf, whistle: whistleBuf })[n](); return; }
       const a = await fetchOne(n); if (!a) return;
       buf[n] = await new Promise((ok) => { try { ctx.decodeAudioData(a.slice(0), ok, () => ok(null)); } catch (e) { ok(null); } });
     }));
@@ -93,8 +100,8 @@
   function spin(n) {
     const L = loops[n]; if (!L || !L.on || !ctx) return;
     if (ctx.state !== 'running') { L.timer = setTimeout(() => spin(n), 500); return; }
-    const b = buf[n], t = ctx.currentTime, s = ctx.createBufferSource(), g = ctx.createGain(), d = b.duration;
-    s.buffer = b; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1, t + XF); g.gain.setValueAtTime(1, t + d - XF); g.gain.linearRampToValueAtTime(0.0001, t + d);
+    const b = buf[n], t = ctx.currentTime, s = ctx.createBufferSource(), g = ctx.createGain(), rate = LIST[n].rate || 1, d = b.duration / rate, XF = LIST[n].xf || XF0;   // rate: 느리게 돌리기(새소리)
+    s.buffer = b; s.playbackRate.value = rate; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1, t + XF); g.gain.setValueAtTime(1, t + d - XF); g.gain.linearRampToValueAtTime(0.0001, t + d);
     s.connect(g); g.connect(L.g); s.start(t); s.stop(t + d + 0.05);
     L.timer = setTimeout(() => spin(n), (d - XF) * 1000);
   }
