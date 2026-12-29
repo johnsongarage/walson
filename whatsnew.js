@@ -16,7 +16,7 @@
     { id: 'marks', date: '2026-12-08', icon: '📍', img: 'pin', title: '[동네] 지도에 남긴 자리',
       short: '산책 중 남긴 응가·소변 자리를 지도에서',
       desc: '산책 중 핀 줄을 밀어 남긴 응가·소변·친구 자리가 [동네] 지도에 점으로 보여요(지난 30일). 위 칩 [남긴 자리]로 켜고 끄고, 점을 누르면 언제·산책 몇 분째였는지 나와요. 나만 봐요.',
-      go: 'town.html', goLabel: '[동네] 지도 보기' },
+      go: 'town.html', goLabel: '[동네] 지도 보기', drawer: true },
     { id: 'walkmap', date: '2026-12-08', icon: '🗺️', img: 'map', title: '산책마다 작은 지도',
       short: '별을 누르면 그 산책 길이 작은 지도로',
       desc: '하늘에서 별 하나를 누르고 [기록 보기]를 열면 그 산책의 길과 응가·소변·친구 자리가 작은 지도로 나와요. 자리 옆 숫자는 산책 시작부터 몇 분째인지예요.',
@@ -31,6 +31,10 @@
       go: 'index.html', goLabel: '산책 나가기' }
   ];
   var DAYS = 14, KEY = 'walson_news';
+  // 12/29 [동네]는 서랍 — drawer: true인 소식은 서랍 보기(?drawer=1)에서만(눌러도 [산책]으로 넘어가는 줄을 보여 주지 않게)
+  var drawerOn = false;
+  try { drawerOn = window.WalsonDrawer ? WalsonDrawer.on() : sessionStorage.getItem('walson_drawer') === '1'; } catch (e) { drawerOn = false; }
+  if (!drawerOn) NEWS = NEWS.filter(function (it) { return !it.drawer; });
   window.WalsonNews = { list: NEWS };
   if (/news\.html/.test(location.pathname)) return;
 
