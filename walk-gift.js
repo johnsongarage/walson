@@ -59,7 +59,7 @@
     '.wg-front img.wg-bimg{width:82%;height:62%;object-fit:contain}' +
     '.wg-svg{width:78%;height:58%;display:flex;align-items:center;justify-content:center}.wg-svg svg{width:100%;height:100%}' +
     '.wg-card.rare2 .wg-back-f{box-shadow:0 0 14px rgba(255,214,120,.85),inset 0 0 0 3px rgba(255,214,120,.5)}' +
-    '.wg-many{margin-bottom:14px}.wg-btn.wg-allb{background:#f2b52f!important;color:#2c2018!important}.wg-one{font:inherit;font-size:15px;font-weight:700;color:inherit;opacity:.8;background:none!important;border:0!important;box-shadow:none!important;padding:10px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}' +
+    '.wg-many{margin-bottom:14px}.wg-btn.wg-allb{background:#f2b52f!important;color:#2c2018!important}.wg-one{font:inherit;font-size:15px;font-weight:700;color:inherit;opacity:.8;background:none!important;border:0!important;box-shadow:none!important;padding:10px;min-height:44px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}' +
     '.wg-btn.soft{border:1px solid var(--panel-border,var(--line));background:var(--panel);color:var(--ink);font-size:16px}' +
     // 밤 톤(12/02 가르시아 "산책 기록 화면 위에 선물 고르는 화면도 — 같은 톤") — 하늘 화면 기록 판(walk-edit.js)과 같은 남색 투명. WalsonGift.tone = 'night'
     '.wg-back.night{background:rgba(4,5,22,.35)}' +
@@ -106,7 +106,23 @@
   var holds = [], wb = null;
   function arm() { if (!wb && holds.length && window.WalsonBack) wb = window.WalsonBack(function () { wb = null; holds[holds.length - 1](); arm(); }); }
   function hold(f) { holds.push(f); arm(); }
-  function drop(f) { holds = holds.filter(function (x) { return x !== f; }); if (!holds.length && wb) { wb.done(); wb = null; } }
+  function drop(f) { holds = holds.filter(function (x) { return x !== f; }); if (!holds.length) { if (wb) { wb.done(); wb = null; } homeFocus(); } }
+  // 자판·화면 읽어 주기(12/29) — 창이 뜨면 초점을 창으로, Tab은 창 안에서만, 다 닫히면 연 단추(사라졌으면 방 아래 줄)로
+  var fromEl = null;
+  function trap(o) {
+    var a = document.activeElement; if (a && a !== document.body && !(a.closest && a.closest('.wg-back,.wg-rv'))) fromEl = a;
+    o.setAttribute('aria-modal', 'true'); o.tabIndex = -1; o.style.outline = 'none'; try { o.focus({ preventScroll: true }); } catch (e) { /* 그대로 */ }
+    o.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab') return;
+      var f = Array.prototype.filter.call(o.querySelectorAll('button'), function (b) { return !b.disabled && b.offsetParent && getComputedStyle(b).visibility !== 'hidden'; }), n = document.activeElement;
+      if (!f.length) { e.preventDefault(); return; }
+      if (e.shiftKey ? n === f[0] || n === o : n === f[f.length - 1]) { e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus(); }
+    });
+  }
+  function homeFocus() { setTimeout(function () {
+    var a = document.activeElement; if (holds.length || (a && a !== document.body && a.offsetParent)) return;
+    [fromEl].concat(['wl-open', 'wl-house', 'addbtn'].map(function (id) { return document.getElementById(id); })).some(function (b) { if (!b || !b.isConnected || !b.offsetParent) return false; b.focus({ preventScroll: true }); return true; }); fromEl = null;
+  }, 80); }
   // 상자가 온 날(열쇠 가운데 칸) — 지난 상자에 '오늘 산책'이라 하지 않게
   function dayOf(key) {
     var d = String(key).split('|')[1] || '', m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d); if (!m) return '산책이';
@@ -182,7 +198,7 @@
     one.addEventListener('click', function () { if (!busy && gone()) openOne({ k: 1, n: n }); });   // 12/29 끝까지 이어서
     document.addEventListener('keydown', esc);
     back.addEventListener('click', function (e) { if (e.target === back && !busy) cancel(); });   // 아직 안 열었으니 닫아도 상자는 그대로
-    document.body.appendChild(back); hold(cancel);
+    document.body.appendChild(back); hold(cancel); trap(box);
   }
   // 받은 소품을 한 화면에 — 하나씩 톡(작게 → 1.1 → 1, 하나 열 때와 같은 움직임), 누르면 남은 것도 바로, 다 나오면 [꾸미러 가기](아지트에서만) · [닫기]
   function revealAll(list, done) {
@@ -209,7 +225,7 @@
     if (RMO) finish(); else setTimeout(finish, 250 + list.length * step + 500);
     function more() { grid.classList.toggle('wg-more', grid.scrollHeight - grid.clientHeight - grid.scrollTop > 8); }
     grid.addEventListener('scroll', more, { passive: true });
-    rvStyle(); document.body.appendChild(ov); more(); hold(bk);
+    rvStyle(); document.body.appendChild(ov); more(); hold(bk); trap(ov);
   }
   // ser = [하나씩 열기]로 이어 여는 중 { k: 몇째, n: 모두 } — 받으면 다음 상자가 바로 옴(12/29 — 예전엔 하나마다 닫혀 [열기]부터 다시)
   function openOne(ser) {
@@ -274,7 +290,7 @@
     function esc(e) { if (e.key === 'Escape') bk(); }
     document.addEventListener('keydown', esc);
     back.addEventListener('click', function (e) { if (e.target === back && picked) close(); });   // 고르기 전엔 바깥을 눌러도 닫히지 않게(실수로 놓치지 않게)
-    document.body.appendChild(back); hold(bk);
+    document.body.appendChild(back); hold(bk); trap(box);
     return true;
   }
 
@@ -370,7 +386,7 @@
         box.style.setProperty('--fx', Math.round(fr.left + fr.width / 2 - (to.left + to.width / 2)) + 'px'); box.style.setProperty('--fy', Math.round(fr.top + fr.height / 2 - (to.top + to.height / 2)) + 'px');
         box.style.setProperty('--fs', Math.max(.2, Math.min(.5, fr.width / to.width * .6)).toFixed(2)); box.className = 'rv-item come';
       }
-      ov.appendChild(el('div', 'rv-name', it.name));
+      ov.setAttribute('aria-label', (opt.title || '새 소품') + ' ' + it.name); ov.appendChild(el('div', 'rv-name', it.name));
       if (it.sub) ov.appendChild(el('div', 'rv-sub', it.sub));
       ov.appendChild(el('div', 'rv-tap', i < list.length - 1 ? '눌러서 다음' : (opt.more ? '외 ' + opt.more + '개도 생겼어요 · ' : '') + (opt.last || '눌러서 닫기')));
       busy = Date.now() + (RMO ? 200 : 950);
@@ -386,7 +402,7 @@
     function key(e) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } }
     ov.addEventListener('click', function (e) { e.stopPropagation(); next(); });
     document.addEventListener('keydown', key);
-    document.body.appendChild(ov); show(); hold(next);
+    document.body.appendChild(ov); show(); hold(next); ov.setAttribute('role', 'dialog'); trap(ov);
   }
   window.WalsonGift = {
     mount: function (box) { if (box && slots.indexOf(box) < 0) slots.push(box); paintSlots(); },
