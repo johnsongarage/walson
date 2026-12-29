@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""강아지 소리 자르기 (2026-12-29) — 가르시아가 구해 온 Pixabay 소리 21개(16 + 저녁에 5) → sounds/dog/<이름>.mp3
+"""강아지 소리 자르기 (2026-12-29) — 가르시아가 구해 온 Pixabay 소리 24개(16 + 저녁에 5 + 밤에 3) → sounds/dog/<이름>.mp3
 
 저장소 맨 위에서:  python3 _dev/dog-sound-cut.py <원본 mp3가 있는 폴더>
 원본은 저장소에 두지 않는다(통째로 다시 나눠 주는 꼴이 됨) — 파일 이름 끝의 번호가 Pixabay 번호라 다시 받을 수 있다.
@@ -35,6 +35,10 @@ CUTS = [
     ('owl',    'owl-hooting-48028',             0.35,  5.3, -8),   # 부엉이 두 번 — 밤에 가끔
     ('sniff1', 'sniffing-dog-102739',           1.55,  1.93, -5, 'highpass=f=150'),   # 킁킁(두 번) — 콧바람이 마이크에 부딪힌 낮은 소리가 거의 다라 그 아래는 덜어 낸다
     ('sniff2', 'sniffing-dog-102739',           1.93,  2.32, -5, 'highpass=f=150'),   # 킁킁(두 번) 둘
+    # 12/29 밤에 더 받은 셋 — 사람 하품 둘 · 재채기. 개 소리처럼 들리게 높이를 올리고(빨리 돌림) 길이는 조금 늘린다. 끝의 숫자 = 길이가 줄어드는 배수
+    ('yawn1',  'a-yawn-7011',                   2.0,   2.85, -6, 'aresample=44100,asetrate=44100*1.5,aresample=44100,atempo=0.7,highpass=f=150', 1.5 * 0.7),    # 하품 — 올라갔다 내려오는 높은 소리(1.5배 높게)
+    ('yawn2',  'male-yawn-effect-376879',       0.2,   1.5,  -6, 'aresample=44100,asetrate=44100*1.9,aresample=44100,atempo=0.8,highpass=f=150', 1.9 * 0.8),    # 하품 둘 — 내려가는 소리(1.9배 높게)
+    ('sneeze', 'sneeze-ac-1-107135',            1.1,   1.95, -5, 'aresample=44100,asetrate=44100*1.35,aresample=44100,highpass=f=150', 1.35),                   # 재채기(1.35배 높게) — 작게 틀면 킁킁 끝의 콧김
 ]
 src = sys.argv[1]
 os.makedirs(os.path.join(ROOT, 'sounds/dog'), exist_ok=True)
@@ -43,7 +47,8 @@ for name, key, a, b, peak, *more in CUTS:
     assert len(m) == 1, (key, m)
     d = b - a
     base = ['ffmpeg', '-hide_banner', '-nostdin', '-ss', str(a), '-t', str(d), '-i', m[0], '-ac', '1', '-ar', '44100']
-    fade = (more[0] if more else 'highpass=f=70') + ',afade=t=in:d=0.03,afade=t=out:st=%.3f:d=0.1' % (d - 0.1)
+    dd = d / (more[1] if len(more) > 1 else 1)   # 다듬은 뒤의 길이
+    fade = (more[0] if more else 'highpass=f=70') + ',afade=t=in:d=0.03,afade=t=out:st=%.3f:d=0.1' % (dd - 0.1)
     out = subprocess.run(base + ['-af', fade + ',volumedetect', '-f', 'null', '-'], capture_output=True, text=True).stderr
     mx = float(re.search(r'max_volume: ([-0-9.]+) dB', out).group(1))
     dst = os.path.join(ROOT, 'sounds/dog', name + '.mp3')
