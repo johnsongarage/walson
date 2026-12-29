@@ -70,7 +70,7 @@ window.WalsonBack = function (close) {
     '.qs-links a[hidden]{display:none;}' +
     '.qs-links a::after{content:"›";font-size:18px;line-height:1;color:var(--ink-soft);}' +
     '.qs-foot{margin:8px 2px 0;font-size:13px;line-height:1.6;font-weight:700;color:var(--ink-soft);}' +
-    '.qs-foot a{white-space:nowrap;color:var(--ink-soft);}' +
+    '.qs-foot a{display:inline-block;white-space:nowrap;color:var(--ink-soft);padding:12px 4px;margin:-6px 0;}' +
     '.qs-tab{margin-top:4px;padding-top:8px;border-top:1px dashed var(--panel-border);}.qs-tab[hidden]{display:none;}.qs-tab>.qs-label+.qs-sec{margin-top:0;padding-top:0;border-top:0;}' +
     '.quick-set .qs-fold>summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;list-style:none;font-size:14px;color:var(--ink);}.qs-fold>summary::-webkit-details-marker{display:none;}.qs-fold>summary::after{content:"▾";color:var(--ink-soft);}.qs-fold[open]>summary::after{content:"▴";}.qs-fold>.qs-links{margin-top:0;}' +
     '.qs-demo{margin-top:8px;}' +
