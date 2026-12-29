@@ -150,7 +150,9 @@ if os.path.exists(ownp):
     rgba[int(H * 0.889):, int(W * 0.9275):, 3] = 0   # 생성기 표시
     rgba[int(H * 0.909):, :W // 3, 3] = 0            # 줄 쥔 손 — 고리 아래로 늘어진 줄은 자른다(줄은 코드가 개까지 긋는다)
     rgba[int(H * 0.909):, 2 * W // 3:, 3] = 0
-    for i, name in enumerate(['wave0', 'wave1', 'bin', 'ohand_navy', 'owave_navy', 'ohand_gray']):
+    for i, name in enumerate(['wave0', 'wave1', 'bin', 'ohand_navy', None, 'ohand_gray']):   # 다섯째 칸(옆 사람이 흔드는 손)은 안 쓴다
+        if not name:
+            continue
         cx, cy = i % 3, i // 3
         c = group(rgba[cy * H // 2:(cy + 1) * H // 2, cx * W // 3:(cx + 1) * W // 3])
         c.save(os.path.join(ROOT, 'icons/gaemeong', name + '.webp'), quality=90, method=6)
