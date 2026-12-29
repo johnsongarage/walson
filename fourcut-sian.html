@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>왈슨 시안 · 네컷 사진 — 산책 · 우리 방</title>
-<meta name="claude:search" content="왈슨 강아지 산책 다이어리를 포토부스 네 컷 사진 모양으로 다시 짠 시안. 탭은 둘: 산책을 나가거나 다녀온 산책을 적으면 컷이 한 장 뽑히고 네 컷이 띠 한 줄이 되는 오늘 컷, 산책하고 받은 선물 상자를 열어 소품을 놓고 옮기는 우리 방. 흰 바탕(분홍·노랑·연보라·초록·파랑으로 바꿔 볼 수 있다)에 흰 사진 틀과 검은 네 컷 띠, 방에는 치와와 그림이 돌아다닌다.">
+<meta name="claude:search" content="왈슨 강아지 산책 다이어리를 포토부스 네 컷 사진 모양으로 다시 짠 시안. 탭은 둘: 다녀온 산책을 적으면 컷이 한 장 뽑히고 네 컷이 띠 한 줄이 되는 오늘 컷(달마다 다이어리로 쌓인다), 산책하고 받은 선물 상자를 열어 소품을 놓고 옮기는 우리 방. 흰 바탕(분홍·노랑·연보라·초록·파랑으로 바꿔 볼 수 있다)에 흰 사진 틀과 검은 네 컷 띠, 방에는 치와와 그림이 돌아다닌다.">
 <!-- 왈슨 새 모양 시안 — 네컷 사진 · [산책]·[우리 방] (2026-12-29 가르시아 "임패커블로 리디자인 · 기능은 구현하되 전혀 다른 방식으로 · 보여 주는 방식까지" → 방향 넷 가운데 "나 · 네컷 사진"
      → 산책 짜임새 셋 가운데 "너 추천대로 해줘"(오늘 컷부터 + 우리 개 한마디가 제목) · "지금 동네탭을 뺐어 참고하고 진행해줘" → 탭은 둘).
      산책 한 번 = 컷 한 장, 네 컷 = 띠 한 줄. 산책하면 선물 상자가 방에 온다. 지금 앱 화면은 건드리지 않는다. 기록·소품은 예시이고 아무것도 저장·전송하지 않는다(새로 고치면 처음으로).
@@ -156,6 +156,7 @@ h1{font-weight:400;font-size:28px;line-height:1.28;letter-spacing:-.02em;text-wr
 .album h1{margin-top:4px}
 .row{margin-top:22px}
 .row p{font-size:13px;color:var(--on-blue-soft);margin-top:8px}
+.row .days{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:0 7px;text-align:center;font-variant-numeric:tabular-nums}
 
 /* 아래에서 올라오는 판 */
 dialog{border:0;padding:0;color:var(--ink);max-width:none;max-height:none}
@@ -166,9 +167,11 @@ dialog::backdrop{background:rgba(10,14,60,.6)}
 .sheet .btn{margin-top:10px;color:var(--ink);border-color:var(--ink)}
 .sheet .btn.plain{border-color:transparent}
 .sheet .btn.go{margin-top:20px}
-.opt{display:block;width:100%;text-align:left;border:1.5px solid var(--ink);border-radius:6px;background:none;padding:14px 16px;margin-top:12px;min-height:64px;font-size:17px}
-.opt small{display:block;font-size:14px;color:var(--on-paper-soft)}
 fieldset{border:0;margin-top:18px}
+.memo{width:100%;height:52px;border:1.5px solid var(--ink);border-radius:6px;background:#fff;color:var(--ink);padding:0 14px;font:400 26px/1 'Nanum Pen Script',cursive}
+.memo::placeholder{color:var(--on-paper-soft);opacity:1}
+.opt2{font-size:13px;color:var(--on-paper-soft);margin-left:6px}
+.thumb{width:64px;height:64px;background:var(--paper) center/cover;border:4px solid var(--paper);box-shadow:var(--shadow)}
 legend{font-size:15px;margin-bottom:8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips input{position:absolute;opacity:0;width:1px;height:1px}
@@ -183,7 +186,6 @@ legend{font-size:15px;margin-bottom:8px}
 .pick .thumb{margin:0;flex:none}
 .pick label.btn{margin-top:0;width:auto;padding:0 18px;min-height:48px;font-size:15px}
 .facts{font-size:15px;color:var(--on-paper-soft);margin-top:12px}
-.route{margin-top:12px;padding:18px 14px;border:1.5px dashed var(--on-paper-soft);border-radius:6px;font-size:14px;color:var(--on-paper-soft);text-align:center}
 .sheet .cut{box-shadow:none;border:1.5px solid var(--ink);margin-top:4px}
 .sheet .line{font:400 30px/1.15 'Nanum Pen Script',cursive;margin-top:16px;text-wrap:balance}
 
@@ -276,13 +278,14 @@ legend{font-size:15px;margin-bottom:8px}
 
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
   function dayOf(ago) { return new Date(today.getFullYear(), today.getMonth(), today.getDate() - ago); }
-  function makeWalk(ago, min, feel, sniff, poop, photo, hour) {
+  function makeWalk(ago, min, feel, sniff, poop, photo, hour, memo) {
     var d = dayOf(ago);
     var at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), hour, 10 + (min % 40));
     return { id: 'w' + (seq++), ago: ago, d: d, date: d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()),
-      durationMin: min, feel: feel, sniff: sniff, poop: poop, photo: photo, startedAt: at.toISOString(), path: false };
+      durationMin: min, feel: feel, sniff: sniff, poop: poop, photo: photo, startedAt: at.toISOString(), memo: memo || '' };
   }
-  var sample = PLAN.slice().reverse().map(function (p) { return makeWalk(p[0], p[1], p[2], p[3], p[4], p[5] >= 0 ? CROPS[p[5]] : null, p[6]); });
+  var MEMOS = { 0: '노란 니트 입고 나간 날', 2: '눈 밟고 신난 날', 4: '새 친구 만난 날', 9: '비 와서 짧게', 12: '공원 한 바퀴 반' };   // 예시 — 주인이 적은 한 줄(앞에서부터 몇 번째 기록인지)
+  var sample = PLAN.slice().reverse().map(function (p) { return makeWalk(p[0], p[1], p[2], p[3], p[4], p[5] >= 0 ? CROPS[p[5]] : null, p[6], MEMOS[PLAN.indexOf(p)]); });
 
   // 지금 보이는 산책들(오래된 것부터). '걷기 전'이면 예시의 오늘 산책을 뺀다
   function walks() {
@@ -335,12 +338,12 @@ legend{font-size:15px;margin-bottom:8px}
     return 'class="' + cls + ' ' + bdOf(w) + '"';
   }
   function phInner(w) { return w.photo ? '' : '<img src="' + POSE + poseOf(w) + '.webp" alt="">'; }
-  function altOf(w) { return whenWord(w) + ' 컷, ' + tagOf(w) + (w.photo ? ', 사진' : ', ' + DOG + ' 그림'); }
+  function altOf(w) { return whenWord(w) + ' 컷, ' + (w.memo || tagOf(w)) + (w.photo ? ', 사진' : ', ' + DOG + ' 그림'); }
   function cutHtml(w, tap) {
     var tag = tap ? 'button' : 'div';
     return '<' + tag + ' class="cut"' + (tap ? ' data-act="open" data-id="' + w.id + '" aria-label="' + esc(altOf(w)) + ' 크게 보기"' : '') + '>' +
       '<span ' + phAttr(w, 'ph') + '>' + phInner(w) + '</span>' +
-      '<span class="foot"><span class="cap">' + dateShort(w.d) + ' ' + tagOf(w) + '</span><span class="imp">WALSON · ' + w.date.replace(/-/g, '.') + '</span></span></' + tag + '>';
+      '<span class="foot"><span class="cap">' + dateShort(w.d) + ' ' + esc(w.memo || tagOf(w)) + '</span><span class="imp">WALSON · ' + w.date.replace(/-/g, '.') + '</span></span></' + tag + '>';
   }
   function blankCutHtml() {
     return '<div class="cut blank"><span class="ph"><img src="' + POSE + 'lie.webp" alt=""></span>' +
@@ -356,32 +359,34 @@ legend{font-size:15px;margin-bottom:8px}
     return s + '<span class="sfoot">WALSON</span></div>';
   }
   function actsHtml(done) {
-    return '<button class="btn go" data-act="start">' + (done ? '한 번 더 나가기' : '산책 나가기') + '</button>' +
-      '<button class="btn" data-act="log">다녀와서 적기</button>';
+    return '<button class="btn go" data-act="log">' + (done ? '산책 하나 더 적기' : '오늘 산책 적기') + '</button>' +
+      '<button class="btn" data-act="start">시간 재며 걷기</button>';
   }
-  function moreHtml(row) { return '<div class="more"><span>' + rowWord(row.length) + '</span><button data-act="album">' + (today.getMonth() + 1) + '월 앨범 보기</button></div>'; }
+  function moreHtml(row) { return '<div class="more"><span>' + rowWord(row.length) + '</span><button data-act="album">' + (today.getMonth() + 1) + '월 다이어리 보기</button></div>'; }
 
   // 첫 화면 — 오늘 컷이 크게, 옆에 이번 줄, 제목은 우리 개 한마디
   function home() {
     var ts = todays(), t = ts.length ? ts[ts.length - 1] : null, all = walks(), w = t || all[all.length - 1], row = lastRow();
     return '<header class="top"><b class="logo">WALSON</b><span>' + dateLong(today) + '</span></header>' +
       '<section class="stage">' + (t ? cutHtml(t, true) : blankCutHtml()) + stripHtml(row, 'v', t && t.id) + '</section>' +
-      '<section class="words"><h1 class="pen">' + esc(t ? voice(t).line : '오늘은 어디로 갈까, 멍!') + '</h1>' +
+      '<section class="words"><h1 class="pen">' + esc(t ? voice(t).line : '오늘 산책은 어땠어, 멍?') + '</h1>' +
       '<p class="sub">' + DOG + ' · ' + (t ? '오늘 ' + t.durationMin + '분 걷고 와서' : '마지막 산책은 ' + whenWord(w) + ' ' + w.durationMin + '분') + '</p></section>' +
       '<section class="pad"><div class="acts">' + actsHtml(!!t) + '</div>' + moreHtml(row) + '</section>';
   }
 
   // 앨범 — 네 컷 띠가 줄줄이
   function album() {
-    var r = rows().reverse(), s = '<section class="album"><button class="back" data-act="home">오늘 컷으로</button><h1>' + (today.getMonth() + 1) + '월 앨범</h1>' +
-      '<p class="sub">네 번 걸으면 띠 한 줄이 돼요.</p>';
+    var r = rows().reverse(), s = '<section class="album"><button class="back" data-act="home">오늘 컷으로</button><h1>' + (today.getMonth() + 1) + '월 다이어리</h1>' +
+      '<p class="sub">산책을 적을 때마다 컷이 한 장, 네 컷이 띠 한 줄이 돼요.</p>';
     r.forEach(function (row) {
-      s += '<div class="row">' + stripHtml(row, 'h') + '<p>' + dateShort(row[0].d) + (row.length > 1 ? ' – ' + dateShort(row[row.length - 1].d) : '') + (row.length < 4 ? ' · 채우는 중' : '') + '</p></div>';
+      s += '<div class="row">' + stripHtml(row, 'h') + '<p class="days">';
+      for (var i = 0; i < 4; i++) s += '<span>' + (row[i] ? row[i].d.getDate() + '일 ' + '일월화수목금토'.charAt(row[i].d.getDay()) : i === row.length ? '채우는 중' : '') + '</span>';
+      s += '</p></div>';
     });
     return s + '</section>';
   }
 
-  // 산책 중 — 시안이라 1초가 1분
+  // 시간 재며 걷기 — 시안이라 1초가 1분
   var tick = 0, stepTimer = 0;
   function walkingView() {
     var k = state.walking, frames = '', row = lastRow(), ph;
@@ -392,7 +397,7 @@ legend{font-size:15px;margin-bottom:8px}
       '<div class="stage"><div class="cut">' + ph + '<span class="foot"><span class="cap" id="clock">' + dateShort(today) + ' 걷는 중 · ' + k.min + '분</span>' +
       '<span class="imp">WALSON · ' + today.getFullYear() + '.' + pad(today.getMonth() + 1) + '.' + pad(today.getDate()) + '</span></span></div>' +
       stripHtml(row.length >= 4 ? [] : row, 'v', null) + '</div>' +
-      '<section class="words"><h1>' + (k.mode === 'path' ? '길을 기록하며 걷는 중이에요' : '시간만 재는 중이에요') + '</h1><p class="sub">끝내면 이 컷이 뽑혀요. 시안이라 1초가 1분으로 흘러요.</p></section>' +
+      '<section class="words"><h1>시간을 재는 중이에요</h1><p class="sub">끝내면 걸은 시간이 적혀 있어요. 시안이라 1초가 1분으로 흘러요.</p></section>' +
       '<section class="pad"><div class="acts"><button class="btn go" data-act="finish">산책 끝내기</button>' +
       '<label class="btn" tabindex="0">' + (k.photo ? '사진 바꾸기' : '사진 찍기') + '<input type="file" accept="image/*" class="sr" data-file="walk"></label></div></section></section>';
   }
@@ -461,7 +466,7 @@ legend{font-size:15px;margin-bottom:8px}
   }
   function roomHtml() {
     var row = lastRow(), d = room.dog, s = '<div class="room' + (room.deco ? ' deco' : '') + '" id="room"><img class="base" src="icons/first-star/room_real.webp" alt="' + DOG + '네 방">';
-    s += '<button class="wallstrip" data-act="album" aria-label="벽에 걸린 이번 줄, 앨범 보기">';
+    s += '<button class="wallstrip" data-act="album" aria-label="벽에 걸린 이번 줄, 다이어리 보기">';
     for (var i = 0; i < 4; i++) s += row[i] ? '<span ' + phAttr(row[i], '') + '>' + phInner(row[i]) + '</span>' : '<span class="none"></span>';
     s += '</button>';
     Object.keys(room.pos).forEach(function (id) { s += thingHtml(id); });
@@ -487,7 +492,7 @@ legend{font-size:15px;margin-bottom:8px}
       '<div class="cut roomcut">' + roomHtml() + '<span class="foot"><span class="cap">' + DOG + '네 방</span><span class="imp">WALSON · ' + today.getFullYear() + '.' + pad(today.getMonth() + 1) + '.' + pad(today.getDate()) + '</span></span></div>';
     if (room.deco) return top + shelfHtml();
     return top + '<section class="words"><h1 id="roomTitle">' + (n ? '선물 상자가 왔어요' : MOODS[room.mood]) + '</h1>' +
-      '<p class="sub" id="roomSub">' + (n ? '산책하고 받았어요. 열어서 방에 놓아 봐요.' : DOG + '의 오늘 기분이에요. 다음 산책에 선물 상자가 와요.') + '</p></section>' +
+      '<p class="sub" id="roomSub">' + (n ? '산책하고 받았어요. 열어서 방에 놓아 봐요.' : DOG + '의 오늘 기분이에요. 산책을 적으면 선물 상자가 와요.') + '</p></section>' +
       '<section class="pad"><div class="acts"' + (n ? '' : ' style="grid-template-columns:1fr"') + '>' + (n ? '<button class="btn go" data-act="openBox">상자 열기</button><button class="btn" data-act="deco">꾸미기</button>' : '<button class="btn go" data-act="deco">꾸미기</button>') + '</div>' +
       '<div class="more"><span>' + (boxes() > 1 ? '상자가 ' + boxes() + '개 있어요' : '') + '</span><button data-act="tour">집 구경</button></div></section>';
   }
@@ -573,17 +578,11 @@ legend{font-size:15px;margin-bottom:8px}
   var sheet = document.getElementById('sheet'), printer = document.getElementById('print');
   function openSheet(html) { sheet.innerHTML = html; if (!sheet.open) sheet.showModal(); }
   function closeSheet() { if (sheet.open) sheet.close(); }
-  function startSheet() {
-    openSheet('<h2 id="sheetTitle">어떻게 걸을까요?</h2>' +
-      '<button class="opt" data-act="go" data-mode="path">길 기록하며 걷기<small>걸은 길이 남아요. 위치를 써요.</small></button>' +
-      '<button class="opt" data-act="go" data-mode="time">시간만 재기<small>위치 없이 걸은 시간만 재요.</small></button>' +
-      '<button class="btn plain" data-act="close">닫기</button>');
-  }
   function chip(name, val, text, on) { var id = name + '-' + val; return '<input type="radio" name="' + name + '" id="' + id + '" value="' + val + '"' + (on ? ' checked' : '') + '><label for="' + id + '">' + text + '</label>'; }
   function formSheet() {
     var f = state.form, log = f.kind === 'log';
-    openSheet('<form id="form"><h2 id="sheetTitle">' + (log ? '다녀온 산책 적기' : f.min + '분 걷고 왔어요') + '</h2>' +
-      '<p class="hint">고르지 않아도 컷은 뽑혀요.</p>' +
+    openSheet('<form id="form"><h2 id="sheetTitle">' + (log ? '산책 적기' : f.min + '분 걷고 왔어요') + '</h2>' +
+      '<p class="hint">다 고르지 않아도 컷은 뽑혀요.</p>' +
       (log ? '<fieldset><legend>언제</legend><div class="chips">' + chip('ago', 0, '오늘', f.ago === 0) + chip('ago', 1, '어제', f.ago === 1) + '</div></fieldset>' +
         '<fieldset><legend>얼마나</legend><div class="step"><button type="button" data-act="less" aria-label="5분 줄이기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button><output id="minOut">' + f.min + '분</output><button type="button" data-act="more" aria-label="5분 늘리기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button></div></fieldset>' : '') +
       '<fieldset><legend>킁킁은</legend><div class="chips">' + chip('sniff', 'short', '조금', f.sniff === 'short') + chip('sniff', 'ok', '적당히', f.sniff === 'ok') + chip('sniff', 'lots', '실컷', f.sniff === 'lots') + '</div></fieldset>' +
@@ -592,6 +591,9 @@ legend{font-size:15px;margin-bottom:8px}
         (f.photo ? '<div class="thumb" style="background-image:url(\'' + f.photo.src + '\')" role="img" aria-label="고른 사진"></div>' : '') +
         '<label class="btn ink" tabindex="0">' + (f.photo ? '다른 사진 고르기' : '사진 고르기') + '<input type="file" accept="image/*" class="sr" data-file="form"></label></div>' +
         '<p class="hint">사진이 없으면 ' + DOG + ' 그림이 대신 서요.</p></fieldset>' +
+      '<fieldset><legend><label for="memo">한 줄 <span class="opt2">안 적어도 돼요</span></label></legend>' +
+        '<input class="memo" type="text" id="memo" name="memo" maxlength="14" autocomplete="off" placeholder="예: 눈 밟고 신난 날" value="' + esc(f.memo || '') + '">' +
+        '<p class="hint">컷 아래에 손글씨로 들어가요. 비워 두면 왈슨이 알아서 한 줄 붙여요.</p></fieldset>' +
       '<button class="btn go" type="submit">컷 뽑기</button><button class="btn plain" type="button" data-act="close">그만두기</button></form>');
   }
   function readForm() {
@@ -600,11 +602,11 @@ legend{font-size:15px;margin-bottom:8px}
     if (g('ago') != null) f.ago = Number(g('ago'));
     if (g('sniff')) f.sniff = g('sniff');
     if (g('poop') != null) f.poop = Number(g('poop'));
+    if (form.memo) f.memo = form.memo.value.trim();
   }
   function detailSheet(w) {
     openSheet('<h2 id="sheetTitle" class="sr">' + esc(altOf(w)) + '</h2>' + cutHtml(w, false) +
       '<p class="line">' + esc(voice(w).line) + '</p><p class="facts">' + whenWord(w) + ' · ' + factsOf(w) + '</p>' +
-      (w.path ? '<p class="route">걸은 길 지도가 들어갈 자리예요. 이 시안에는 지도가 없어요.</p>' : '') +
       '<button class="btn ink" data-act="close">닫기</button>');
   }
   function printCut(w) {
@@ -612,15 +614,15 @@ legend{font-size:15px;margin-bottom:8px}
     printer.innerHTML = '<h2 id="printTitle" class="sr">컷이 뽑혔어요</h2><div class="mouth"></div><div class="chute">' + cutHtml(w, false) + '</div>' +
       '<p class="line">' + esc(voice(w).line) + '</p>' + stripHtml(lastRow(), 'h', w.id).replace(/<button /g, '<span ').replace(/<\/button>/g, '</span>') +
       '<p class="sub">' + rowWord(n) + (boxes() ? ' 우리 방에 선물 상자가 왔어요.' : '') + '</p>' +
-      '<button class="btn go" data-act="done">' + (n >= 4 ? '앨범에서 보기' : '확인') + '</button>';
+      '<button class="btn go" data-act="done">' + (n >= 4 ? '다이어리에서 보기' : '확인') + '</button>';
     printer.dataset.next = n >= 4 ? 'album' : 'home';
     printer.showModal();
   }
   function saveWalk() {
     readForm();
     var f = state.form, hour = f.kind === 'log' ? 18 : now.getHours();
-    var w = makeWalk(f.ago, Math.max(1, f.min), f.sniff === 'short' ? 'short' : 'enough', f.sniff === 'lots' ? 5 : f.sniff === 'ok' ? 3 : 2, f.poop, f.photo, hour);
-    if (f.kind === 'walk') { w.startedAt = new Date().toISOString(); w.path = !!(state.walking && state.walking.mode === 'path'); }
+    var w = makeWalk(f.ago, Math.max(1, f.min), f.sniff === 'short' ? 'short' : 'enough', f.sniff === 'lots' ? 5 : f.sniff === 'ok' ? 3 : 2, f.poop, f.photo, hour, f.memo);
+    if (f.kind === 'walk') w.startedAt = new Date().toISOString();
     state.added.push(w); state.form = null; state.walking = null; state.view = 'home';
     closeSheet(); render(); printCut(w);
   }
@@ -633,8 +635,7 @@ legend{font-size:15px;margin-bottom:8px}
     var b = e.target.closest('[data-act],[data-tab]'); if (!b) return;
     if (b.dataset.tab) { if (state.view !== 'walking') { state.tab = b.dataset.tab; state.view = 'home'; room.deco = false; room.sel = null; render(); } return; }
     var a = b.dataset.act;
-    if (a === 'start') startSheet();
-    else if (a === 'go') { state.walking = { mode: b.dataset.mode, min: 0, photo: null }; state.view = 'walking'; closeSheet(); render(); }
+    if (a === 'start') { state.walking = { min: 0, photo: null }; state.view = 'walking'; render(); }
     else if (a === 'finish') { stopTimers(); state.form = { kind: 'walk', ago: 0, min: Math.max(1, state.walking.min), sniff: 'ok', poop: 0, photo: state.walking.photo }; formSheet(); }
     else if (a === 'log') { state.form = { kind: 'log', ago: 0, min: 30, sniff: 'ok', poop: 0, photo: null }; formSheet(); }
     else if (a === 'less' || a === 'more') { readForm(); state.form.min = Math.min(180, Math.max(5, state.form.min + (a === 'more' ? 5 : -5))); document.getElementById('minOut').textContent = state.form.min + '분'; }
