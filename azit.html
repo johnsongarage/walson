@@ -436,6 +436,7 @@
   .stg-strip button.on { background: var(--accent-tint, rgba(0,0,0,.05)); }
   .stg-strip button[aria-current="true"] { border-color: var(--ink); }
   .stg-strip canvas { max-width: 40px; max-height: 40px; width: auto !important; height: auto !important; }
+  .editpanel [aria-selected="true"] > .ndot { background: var(--accent); }   /* 노란 탭 위 노란 점이 안 보이던 것(12/29) */
   .stg-strip .ndot { position: absolute; top: 2px; right: 2px; }
   .editpanel .ep-note { margin: 0 0 8px; font-size: 14px; line-height: 1.5; color: var(--ink-soft); word-break: keep-all; }
   .editpanel .ep-note:empty { display: none; }
@@ -540,6 +541,9 @@
     padding: 3px 7px; font-size: 15px; line-height: 1.3; width: max-content; max-width: 78%; text-align: center; word-break: keep-all;
     pointer-events: none; z-index: 3; display: flex; align-items: center; gap: 4px; }
   .bubble[hidden] { display: none; }
+  /* 12/29 비평 — 꼬리 없는 네모 → 둥근 말풍선 + 말하는 개 쪽 꼬리(--tail = 가장자리에서 밀린 만큼) */
+  html body .bubble { border-radius: 12px; padding: 4px 10px; box-shadow: none; margin-top: -5px; }
+  .bubble::after { content: ''; position: absolute; left: calc(50% + var(--tail, 0px)); bottom: -6px; width: 8px; height: 8px; margin-left: -5px; background: inherit; border: solid; border-color: inherit; border-width: 0 2px 2px 0; transform: rotate(45deg); }
   #bubble.away { visibility: hidden !important; }   /* 꾸미기 동안 외출(12/03) — 기분 말풍선도 같이 숨김 */
   /* 다녀간 친구(12/01) — 방 위 띠(이름표·기분 칸 아래 가운데) · 문 앞 발자국(문 위 편지는 같은 날 뺌) */
   .vband { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 10px; max-width: 88%;
@@ -878,7 +882,12 @@
   .wm-knob { position: absolute; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; border: 3px solid var(--panel);
     box-shadow: 0 0 0 1.5px var(--line), 0 2px 6px rgba(0, 0, 0, 0.25); pointer-events: none; }
   .wm-note { margin: 0 6px; font-size: 11.5px; line-height: 1.45; color: var(--ink-soft); word-break: keep-all; }
-  .skies .slot { min-width: 54px; }
+  .walls.floors, .walls.skies, #walls { display: grid; grid-template-columns: repeat(4, 1fr); }
+  #walls { grid-template-columns: repeat(5, 1fr); } .walls.skies { grid-template-columns: repeat(3, 1fr); }
+  #walls .slot, .floors .slot, .skies .slot { min-width: 0; padding: 4px 4px 6px; }
+  .slot .sw-pic { display: block; height: 40px; margin-bottom: 5px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14); }
+  .wm-pats button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+  .wm-pats i { flex: none; width: 22px; height: 22px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18); }
   /* 방 분위기(12/12) — 칸마다 지금 방을 작게 그려 그 분위기로 보여 줌 */
   .walls.vibes { display: grid; grid-template-columns: repeat(3, 1fr); }   /* 아홉 = 3×3 */
   /* 방 스타일(12/25) — 빈 방 그림 칸. 안 열린 것은 흐리게, 눌러서 미리 보기 */
@@ -1067,6 +1076,13 @@
     .fc-breeds button::after { content: ""; position: absolute; inset: -4px 0; }   /* 줄 사이까지 누르는 칸 44 */
     .fc-go { margin-top: 8px; }
     .shell:has(.firstcard:not([hidden])) .addbtn { display: none; }
+  }
+  @media (max-width: 340px) {   /* 12/29 가장 작은 폰(320) — 견종을 세 줄로 줄여 [우리 개 만나기]가 탭 위로, [스킨] 작은 탭 여섯이 한 줄에 */
+    .firstcard { margin-top: 4px; padding-top: 7px; } .fc-title { margin: 0; font-size: 16px; }
+    .fc-breeds { gap: 6px 4px; }
+    .fc-breeds button { padding: 5px 7px; font-size: 14px; }
+    .editpanel .ep-sub { gap: 4px; }
+    .editpanel .ep-sub button { padding: 6px 7px; }
   }
   .toast { position: fixed; left: 50%; bottom: calc(var(--tabbar-h, 58px) + 18px); transform: translateX(-50%); z-index: 1200; width: max-content; max-width: min(340px, calc(100vw - 32px)); text-wrap: balance;   /* 12/23 화면 반 폭에서 세 줄로 꺾이던 것 */
     background: #f6d77a; color: #2c2018; border: 1.5px solid #e9c25a; font-weight: 700; padding: 10px 14px; font-size: 15px; line-height: 1.45; border-radius: 10px; word-break: keep-all; text-align: center;   /* 12/21 가르시아 "알림이 남색 바탕이면 노란 걸로" */
@@ -1422,7 +1438,7 @@
           <div class="wall-mine" id="vibe-mine" hidden></div>
         </div>
         <div class="ep-pane" id="pane-skin-sky" hidden>
-          <p class="ep-note">시간 따라 = 낮·노을·밤이 저절로</p>
+          <p class="ep-note">저절로 = 지금 시간과 날씨 그대로</p>
           <div class="walls skies" id="skies"></div>
         </div>
       </div>
@@ -1467,7 +1483,7 @@
          세 줄(꾸미기 판의 큰 탭과 같은 이름) — 누르면 꾸미기 판이 그 탭으로 열린다 -->
     <!-- 방 아래 한 줄(12/09) — 산책과 잇기: 안 연 선물이 있으면 [열기], 아니면 다음 산책에 오는 것 + 모은 소품 · 끝에 [집 구경 ›]. 내 방에서만(아래 목차 네 칸 대신) -->
     <div class="walkline" id="walkline" hidden>
-      <span class="wl-gift" aria-hidden="true"><img src="icons/ui/gift_closed.webp?v=1" alt=""></span>
+      <span class="wl-gift" aria-hidden="true"><img src="icons/mungmaeul/box_0.webp" alt=""></span>
       <span class="wl-tx" id="wl-tx"></span>
       <button type="button" class="wl-open" id="wl-open" hidden>열기</button>
       <button type="button" class="wl-x" id="wl-x" aria-label="다음에 하기" hidden>×</button>
@@ -1510,7 +1526,7 @@
 <script src="kit-bake-data.js?v=2"></script>
 <script src="shop-data.js?v=3"></script>
 <script src="azit-room.js?v=141"></script>
-<script src="walk-gift.js?v=28"></script>
+<script src="walk-gift.js?v=29"></script>
 <script src="notice-queue.js?v=3"></script>
 <script src="azit-movein.js?v=18"></script>
 <script src="azit-rooms.js?v=5"></script>
@@ -1666,7 +1682,7 @@
   // 벽지 넷(방 모습 글자 j·l·n·p 그대로) — 크림 발바닥 = 받은 크림 방 원본, 라일락·밤 블랙 핑크·분홍은 원본이 없어 크림 방의 벽만 색을 바꾼 것
   // (_dev/azit-hd-app.py — 창·커튼·선반·문은 그대로, 밤은 바닥도 어둡게). 원본을 받으면 바꾼다. paper = 벽지 고르기 견본 색
   var ROOM = {
-    jelly: { name: '크림 발바닥', img: 'room', paper: '#f3e9da', ink: '#2a2026' },
+    jelly: { name: '크림', img: 'room', paper: '#f3e9da', ink: '#2a2026' },
     lilac: { name: '라일락', img: 'room_lilac', paper: '#e4d2f4', ink: '#2a2026' },
     night: { name: '밤', img: 'room_night', paper: '#3b2a3e', ink: '#ffffff' },
     pink: { name: '분홍', img: 'room_pink', paper: '#ffbcba', ink: '#2a2026' }   // 11/26 고해상도 방부터 줄무늬 대신 분홍 발바닥 벽지(원본이 없어 크림 방 색만 바꿈)
@@ -6304,10 +6320,11 @@
   // 말풍선 — 강아지 머리 위, 방 가장자리에 걸리면 방 안쪽으로(폭은 글자가 바뀔 때·크기가 바뀔 때만 잰다)
   var bubbleW = 0;
   function measureBubble() { var b = $('bubble'); bubbleW = b.hidden ? 0 : b.offsetWidth; }
+  function tailX(d, half) { var m = Math.max(0, half - 16); return Math.round(Math.max(-m, Math.min(m, d))) + 'px'; }
   function placeBubble(x, y) {
     var b = $('bubble'); if (b.hidden) return;
     var rw = VW * K, half = bubbleW / 2, left = Math.max(half + 2, Math.min(rw - half - 2, (x - OX) * K));
-    b.style.left = left + 'px'; b.style.top = Math.max(0, (y - OY - 6) * K) + 'px';
+    b.style.left = left + 'px'; b.style.top = Math.max(0, (y - OY - 6) * K) + 'px'; b.style.setProperty('--tail', tailX((x - OX) * K - left, half));
   }
 
   // ── 화면 글자 ──
@@ -6964,6 +6981,7 @@
     if (big) g.drawImage(GRID_V.indexOf(name) >= 0 ? pixelCopy(big, cw, ch) : smallCopy(big, cw, ch), 0, 0);   // 12/01 도트로 바꾼 소품은 점째 · 11/26 원본이 있으면 곱게(사진·단짝 액자는 속이 빈 원본이라 점 그림 그대로)
     else if (ch >= s.height) { g.imageSmoothingEnabled = false; g.drawImage(s, 0, 0, cw, ch); }
     else g.drawImage(smallCopy(s, cw, ch), 0, 0);
+    if (big && SIGN_TEXT[name] && SOFT_SRC[name]) signText(c, name, false, 0, 0, cw, ch);   // 팻말 글씨(12/29 — 칸에서 빈 팻말이던 것)
     if (dim) {
       var d = g.getImageData(0, 0, cw, ch), a = d.data;
       for (var k = 0; k < a.length; k += 4) if (a[k + 3]) { var v = Math.round(168 + (a[k] * 0.299 + a[k + 1] * 0.587 + a[k + 2] * 0.114) * 0.3); a[k] = a[k + 1] = a[k + 2] = v; }
@@ -6996,16 +7014,14 @@
     var wl = $('walls'); wl.innerHTML = '';
     AZ.THEMES.forEach(function (k) {
       var b = el('button', 'slot', ROOM[k].name); b.type = 'button';
-      b.style.background = ROOM[k].paper; b.style.color = k === 'night' ? '#ffffff' : '#2a2026';   // 벽지 견본(그림 색) — 글자도 견본에 맞춰
+      swatch(b, wallBg(ROOM[k].paper, ROOM[k].paper));   // 견본 — 위 벽·띠·아래 판벽(12/29 색 칸에 글씨뿐이던 것)
       b.setAttribute('aria-pressed', !state.wall && state.theme === k ? 'true' : 'false');
       b.addEventListener('click', function () { state.theme = k; state.wall = null; save(); refreshModel(); ui(); });
       wl.appendChild(b);
     });
     // 벽지 내 색(11/30) — 누르면 아래에 위 벽·아래 판벽 색 막대. 처음 누르면 연분홍 위 벽 + 조금 진한 판벽으로 시작
     var mb = el('button', 'slot wall-mine-btn', '내 색'); mb.type = 'button';
-    mb.style.background = state.wall ? 'linear-gradient(180deg, ' + wallCss(state.wall.up) + ' 58%, ' + wallCss(state.wall.down) + ' 58%)'
-      : 'linear-gradient(90deg, #f6c6c6, #f6e3b8, #cfe9c8, #c6dcf3, #dccaf0)';
-    mb.style.color = state.wall && state.wall.up.t > 0.6 ? '#ffffff' : '#2a2026';
+    swatch(mb, state.wall ? wallBg(wallCss(state.wall.up), wallCss(state.wall.down)) : 'linear-gradient(90deg, #f6c6c6, #f6e3b8, #cfe9c8, #c6dcf3, #dccaf0)');
     mb.setAttribute('aria-pressed', state.wall ? 'true' : 'false');
     mb.addEventListener('click', function () {
       if (!state.wall) { state.wall = { up: { h: 335, t: 0.12, pat: 'paw' }, down: { h: 335, t: 0.42, pat: 'none' } }; save(); refreshModel(); }
@@ -7016,13 +7032,12 @@
     floorChips(); floorEditor(); zonePane();   // 바닥 색·재질(11/30) · 바닥 구역(12/10 모델하우스 편집)
     fillCurtains($('curtains'));
     vibePane();   // 방 분위기(12/12)
-    var SKY_NAME = { '': '날씨·시간 따라', day: '낮', sunset: '노을', night: '밤', rain: '비', snow: '눈' };
+    var SKY_NAME = { '': '저절로', day: '낮', sunset: '노을', night: '밤', rain: '비', snow: '눈' };
     var SKY_BG = { '': 'linear-gradient(90deg,#9fd3f5 33%,#f59a7a 33% 66%,#26305a 66%)', day: '#9fd3f5', sunset: '#f59a7a', night: '#26305a', rain: '#8d9db0', snow: '#e6e9ef' };
     var sk = $('skies'); sk.innerHTML = '';
     (AZ.SKIES || []).forEach(function (k) {
       var b = el('button', 'slot', SKY_NAME[k]); b.type = 'button';
-      b.style.background = SKY_BG[k]; b.style.color = (k === 'night' || k === '') ? '#ffffff' : '#2a2026';   // 하늘 견본(그림 색)
-      if (k === '') b.style.textShadow = '0 1px 0 #2a2026';
+      swatch(b, SKY_BG[k]);   // 하늘 견본(그림 색)
       b.setAttribute('aria-pressed', (state.sky || '') === k ? 'true' : 'false');
       b.addEventListener('click', function () { state.sky = k; save(); staticDirty = true; refreshModel(); ui(); });
       sk.appendChild(b);
@@ -7612,8 +7627,7 @@
   function hueAt(h) { return h < 0 ? HUE_GRAY / 2 : HUE_GRAY + (1 - HUE_GRAY) * h / 360; }
   function wallChipBg() {
     var b = document.querySelector('#walls .wall-mine-btn'); if (!b || !state.wall) return;
-    b.style.background = 'linear-gradient(180deg, ' + wallCss(state.wall.up) + ' 58%, ' + wallCss(state.wall.down) + ' 58%)';
-    b.style.color = state.wall.up.t > 0.6 ? '#ffffff' : '#2a2026';
+    swatch(b, wallBg(wallCss(state.wall.up), wallCss(state.wall.down)));
   }
   function vibePane() {
     var box = $('vibes'), ed = $('vibe-mine'); if (!box) return;
@@ -7743,7 +7757,7 @@
     box.appendChild(wmLab('무늬', wallPart === 'up' ? '위 벽' : '아래 판벽'));
     var pats = el('div', 'wm-pats');
     WALL_PATS.forEach(function (q) {
-      var b = el('button', null, q[1]); b.type = 'button';
+      var b = el('button', null, q[1]), pi = el('i'); b.type = 'button'; pi.style.background = PAT_BG[q[0]] + '#f3e3cf'; b.insertBefore(pi, b.firstChild);   // 무늬 조각(12/29)
       b.setAttribute('aria-pressed', (p.pat || 'none') === q[0] ? 'true' : 'false');
       b.addEventListener('click', function () { p.pat = q[0]; save(); refreshModel(); kick(); wallEditor(); });
       pats.appendChild(b);
@@ -7780,15 +7794,26 @@
     box.appendChild(el('p', 'wm-note', '판벽 홈·그늘은 그대로 두고 색과 무늬만 바뀌어요. 친구에게는 가장 가까운 기본 벽지로 보여요.'));
   }
   // 바닥 색·재질 판(11/30) — 고른 재질([나무][타일][카펫]) 아래 색 막대 + 톤 막대. 끄는 동안 방만 다시 그리고 손을 떼면 저장
+  // 스킨 견본(12/29) — 칸 위에 그 재질 조각, 아래에 이름
+  function swatch(b, bg) { var i = b.querySelector('.sw-pic'); if (!i) { i = el('i', 'sw-pic'); b.insertBefore(i, b.firstChild); } i.style.background = bg; }
+  function wallBg(up, down) { return 'linear-gradient(180deg, transparent 60%, rgba(60,30,20,.22) 60% 65%, transparent 65%), linear-gradient(180deg, transparent 65%, rgba(60,30,20,.06) 65%), linear-gradient(180deg, ' + up + ' 62%, ' + down + ' 62%)'; }
+  var FLOOR_BG = { wood: 'repeating-linear-gradient(0deg, rgba(90,50,20,.22) 0 1.5px, transparent 1.5px 9px), ', tile: 'repeating-linear-gradient(90deg, rgba(0,0,0,.2) 0 1.5px, transparent 1.5px 13px), repeating-linear-gradient(0deg, rgba(0,0,0,.2) 0 1.5px, transparent 1.5px 13px), ',
+    carpet: 'radial-gradient(circle, rgba(0,0,0,.16) .8px, transparent 1.2px) 0 0 / 5px 5px, radial-gradient(circle, rgba(255,255,255,.3) .8px, transparent 1.2px) 2.5px 2.5px / 5px 5px, ' };
+  var PAT_L = 'rgba(80,45,30,.42)', PAT_BG = { none: '',
+    paw: 'radial-gradient(ellipse 4px 3.4px at 50% 66%, ' + PAT_L + ' 96%, transparent), radial-gradient(circle 1.9px at 27% 42%, ' + PAT_L + ' 96%, transparent), radial-gradient(circle 1.9px at 50% 27%, ' + PAT_L + ' 96%, transparent), radial-gradient(circle 1.9px at 73% 42%, ' + PAT_L + ' 96%, transparent), ',
+    stripe: 'repeating-linear-gradient(90deg, ' + PAT_L + ' 0 3px, transparent 3px 7px), ', dot: 'radial-gradient(circle 1.7px, ' + PAT_L + ' 96%, transparent) 0 0 / 7px 7px, ',
+    check: 'repeating-linear-gradient(90deg, rgba(80,45,30,.26) 0 4px, transparent 4px 8px), repeating-linear-gradient(0deg, rgba(80,45,30,.26) 0 4px, transparent 4px 8px), ',
+    board: 'repeating-linear-gradient(90deg, ' + PAT_L + ' 0 1px, transparent 1px 5px), ', board_w: 'repeating-linear-gradient(90deg, ' + PAT_L + ' 0 1px, transparent 1px 10px), ',
+    flute: 'repeating-linear-gradient(90deg, rgba(80,45,30,.5) 0, transparent 1.6px, transparent 2.4px, rgba(80,45,30,.5) 4px), ', shiplap: 'repeating-linear-gradient(0deg, ' + PAT_L + ' 0 1px, transparent 1px 6px), ',
+    wainscot: 'linear-gradient(' + PAT_L + ', ' + PAT_L + ') 50% 3px / 14px 1px no-repeat, linear-gradient(' + PAT_L + ', ' + PAT_L + ') 50% 18px / 14px 1px no-repeat, linear-gradient(' + PAT_L + ', ' + PAT_L + ') 4px 50% / 1px 15px no-repeat, linear-gradient(' + PAT_L + ', ' + PAT_L + ') 17px 50% / 1px 15px no-repeat, ',
+    brick: 'repeating-linear-gradient(0deg, ' + PAT_L + ' 0 1px, transparent 1px 6px), repeating-linear-gradient(90deg, ' + PAT_L + ' 0 1px, transparent 1px 10px), ' };
   function floorChips() {
     var fl = $('floors'); if (!fl) return;
     fl.innerHTML = ''; fl.hidden = false;   // 12/10 — 모델하우스 편집에서도(집마다 바닥은 rooms[k].floor에)
     [''].concat(AZ.FLOOR_MATS || []).forEach(function (m) {
       var mine = m && state.floor && state.floor.m === m, p = mine ? state.floor : m ? FLOOR_DEF[m] : null;
       var b = el('button', 'slot', m ? FLOOR_NAMES[m] : '원래 바닥'); b.type = 'button';
-      b.style.background = p ? floorCss(p) : '#cf9e6c';   // 원래 바닥 = 마루 색
-      if (m === 'tile') b.style.backgroundImage = 'repeating-linear-gradient(90deg, rgba(0,0,0,.16) 0 2px, transparent 2px 14px), repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 2px, transparent 2px 14px)';
-      b.style.color = p && p.t > 0.62 ? '#ffffff' : '#2a2026';
+      swatch(b, FLOOR_BG[m || 'wood'] + (p ? floorCss(p) : '#f1dcbc'));   // 원래 바닥 = 밝은 마루(방 그림 색)
       b.setAttribute('aria-pressed', (m ? mine : !state.floor) ? 'true' : 'false');
       b.addEventListener('click', function () {
         state.floor = m ? (mine ? state.floor : { m: m, h: FLOOR_DEF[m].h, t: FLOOR_DEF[m].t }) : null;   // 재질을 바꾸면 그 재질 처음 색으로
@@ -9033,7 +9058,7 @@
     // 11/26 가르시아 "아이템 누르면 텍스트가 너무 많네" — 표(얻는 법·배치·반응·놀이)와 아래 안내를 빼고 한 줄만:
     // 내 것이면 우리 개가 어떻게 노는지, 아직 없으면 얻는 법(얼마나 남았는지). 옮기기·던지기는 버튼이 알려 준다
     var how = h.how === '처음부터 있어요' ? '처음부터 가지고 있어요' : h.how;
-    $('ic-line').textContent = h.mine === '나도 있어요' ? '우리 개가 ' + KIND_TXT[r[0]] : how + ' · ' + h.mine;
+    $('ic-line').textContent = h.mine === '나도 있어요' ? '우리 개가 ' + KIND_TXT[r[0]] : how + (h.mine ? ' · ' + h.mine : '');
     // 모델하우스 구경(12/10 가르시아 "8번부터" — 얻는 길): 갖고 싶어진 소품을 산책으로 잇는 한 줄 "산책 ○번 더 하면 내 방에도 와요"
     if (cur && cur.show && !cur.shop && !HE) $('ic-line').textContent = AZ.hasItem(it, prog) ? '내 방에도 있어요' : AZ.wantText(it.need, prog);
     var bx = $('ic-btns'); bx.textContent = '';
@@ -9591,7 +9616,7 @@
   function placeReact(x, y) {
     var r = $('react'); if (r.hidden) return;
     var rw = VW * K, half = reactW / 2, left = Math.max(half + 2, Math.min(rw - half - 2, (x - OX) * K));
-    r.style.left = left + 'px'; r.style.top = Math.max(0, (y - OY - 6) * K) + 'px';
+    r.style.left = left + 'px'; r.style.top = Math.max(0, (y - OY - 6) * K) + 'px'; r.style.setProperty('--tail', tailX((x - OX) * K - left, half));
   }
   // ── 공 던지기(11/24 가르시아 "공을 상호작용하면 던지기 버튼이 뜨게, 누르고 던질 곳을 찍으면 강쥐가 물어 오게. 여러 번 하면 반항도") ──
   // 내 방 공(다섯 가지)·뼈다귀·밧줄 장난감·당근 인형·닭 인형을 톡 → 안내에 [던지기] → 바닥을 누르면 지금 놓인 자리에서 출발해 공은 굴러, 나머지는 날아가고 →
@@ -9695,7 +9720,8 @@
   function endMove() { moveSel = null; canvas.classList.remove('aim'); $('tip').hidden = true; }
   // 휴대폰 꾸미기 — 소품을 고르면(도구 줄) 그 소품 쪽으로 EZ_K배 당겨 보고, 놓고 고른 게 없어지면 1.5초 뒤 원래대로(12/12 가르시아 "놓을 때 작아서 불편").
   // 끄는 중엔 배율을 바꾸지 않는다(손가락 밑 자리가 튐). 손으로 키우고 줄이면(setZoom) 돌려놓지 않음
-  var EZ = null, EZ_K = 1.5;
+  // 12/29 비평 '누를 때마다 확 당겨짐' — 1.5 → 1.3배, 이미 큰 소품(화면에서 긴 쪽 72px 넘음)은 당기지 않음
+  var EZ = null, EZ_K = 1.3;
   function ezIn(s) {
     // 12/28 이미 당겨 본 채로 또 넣은 소품이 화면 밖·가장자리(+− 단추 밑)면 그쪽으로 한 번 옮겨 보기 — 풍선만 뜨고 소품이 안 보이던 것
     if (quietEdit() && s && moveSel && moveSel.added && !moveSel.seen && !drag && !pan && !pz && zoom > 1.01) {
@@ -9704,7 +9730,7 @@
       if (ex < OX + VW * 0.15 || ex > OX + VW * 0.8 || ey < OY + VH * 0.12 || ey > OY + VH * 0.88) { camZoom(zoom, { x: ex, y: ey }); reselect(s.id); return; }
     }
     if (!quietEdit() || EZ || drag || pan || pz || !s || zoom * EZ_K > ZMAX + 0.01) return;
-    if (zoom > 1.01) return;   // 이미 키워 둔 화면은 그대로
+    if (zoom > 1.01 || Math.max(s.w, s.h) * K > 72) return;   // 이미 키워 둔 화면은 그대로
     EZ = { z0: zoom, c0: zc ? { x: zc.x, y: zc.y } : null, t: Date.now() };
     camZoom(zoom * EZ_K, { x: s.x + s.w / 2, y: s.y + s.h / 2 });
     if (!moveSel || moveSel.added) reselect(s.id);   // camZoom이 도구 줄을 닫으니 새 자리에서 다시 고름
