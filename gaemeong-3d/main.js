@@ -1,15 +1,15 @@
 // 개멍 3D — 본체: 장면을 짓고, 개가 가자는 대로 끌려 걷는다(목줄 · 카메라 · 개 행동 · 다른 견주 흉내 · 소리)
-import { THREE, rng, clamp, lerp, damp, smooth, noise2, U } from './core.js?v=3';
-import * as W from './world.js?v=3';
-import { createSky, TODS } from './sky.js?v=3';
-import { createPost } from './post.js?v=3';
-import { makeGrass, makeFlowers, makeTrees, leafFade } from './flora.js?v=3';
+import { THREE, rng, clamp, lerp, damp, smooth, noise2, U } from './core.js?v=4';
+import * as W from './world.js?v=4';
+import { createSky, TODS } from './sky.js?v=4';
+import { createPost } from './post.js?v=4';
+import { makeGrass, makeFlowers, makeTrees, leafFade } from './flora.js?v=4';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
 const fail = (e) => { const el = $('err'); el.style.display = 'block'; el.textContent = '그리다 멈췄습니다: ' + (e && (e.stack || e.message) || e); console.error(e); };
 addEventListener('error', (e) => fail(e.error || e.message)); addEventListener('unhandledrejection', (e) => fail(e.reason));
 
-const [DOGM, HUMM, PROPM] = await Promise.all(['./dog.js?v=3', './human.js?v=3', './props.js?v=3'].map((p) => import(p).catch((e) => { console.warn('[3d] 못 불러옴', p, e.message); return null; })));
+const [DOGM, HUMM, PROPM] = await Promise.all(['./dog.js?v=4', './human.js?v=4', './props.js?v=4'].map((p) => import(p).catch((e) => { console.warn('[3d] 못 불러옴', p, e.message); return null; })));
 
 // ── 화질: 기기에 맞춰 고르고, 느리면 스스로 낮춘다
 const coarse = matchMedia('(pointer: coarse)').matches, tierName = Q.get('q') || (coarse ? 'mid' : 'high');
@@ -100,7 +100,8 @@ function tagSprite(text) { const c = document.createElement('canvas'); c.width =
   g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.roundRect((320 - w) / 2, 12, w, 56, 28); g.fill(); g.fillStyle = '#20302c'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 160, 42);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); sp.scale.set(1.5, 0.375, 1); sp.renderOrder = 5; return sp; }
 if (humKit && Q.get('npc') !== '0') NAMES.forEach(([name, breed], i) => {
-  const n = { name, s: (i + 0.6) * W.PATH_LEN / NAMES.length + rnd() * 20, dir: i % 3 === 0 ? 1 : -1, v: 0.78 + rnd() * 0.3, lat: (i % 2 ? 0.55 : -0.55), human: humKit.spawn(20 + i * 7), dog: spawnDog(breed), rope: new Rope(2.2, 10, ['#f2a65a', '#e58fb4', '#7aa7e0', '#f4c93e', '#9bd17a', '#c9a0e8'][i]), greet: 0, cool: 0, ds: 0, yaw: 0, dyaw: 0, mins: 3 + Math.floor(rnd() * 40) };
+  const n = { name, s: (i + 0.6) * W.PATH_LEN / NAMES.length + rnd() * 20, dir: -1, v: 0.78 + rnd() * 0.3, lat: 0.8 + (i % 2) * 0.25,   // 모두 마주 오는 쪽 — 한쪽으로 비켜 지나간다(뒤에서 나를 뚫고 지나가지 않게)
+    human: humKit.spawn(20 + i * 7), dog: spawnDog(breed), rope: new Rope(2.2, 10, ['#f2a65a', '#e58fb4', '#7aa7e0', '#f4c93e', '#9bd17a', '#c9a0e8'][i]), greet: 0, cool: 0, ds: 0, yaw: 0, dyaw: 0, mins: 3 + Math.floor(rnd() * 40) };
   n.tag = tagSprite(name + ' · ' + n.mins + '분째'); n.human.group.add(n.tag); n.tag.position.set(0, 1.95 / (n.human.group.scale.y || 1), 0); scene.add(n.human.group, n.dog.group, n.rope.mesh); npcs.push(n);
 });
 
@@ -162,7 +163,7 @@ const ACT = {
     D.act = 'bow'; if (!(yield* wait(1.6))) { D.act = 'sniff'; snd('sniff1', 0.5); yield* wait(rr(3.5, 6)); } D.act = 'stand'; n.greet = 0; n.cool = 60; greetCool = rr(80, 130); },
 };
 let greetCool = 45;
-function greetNear() { if (greetCool > 0) return null; for (const n of npcs) { if (n.cool > 0 || n.greet) continue; const d = Math.hypot(n.dog.group.position.x - D.pos.x, n.dog.group.position.z - D.pos.z); if (d < 2.6) return n; } return null; }
+function greetNear() { if (greetCool > 0) return null; for (const n of npcs) { if (n.cool > 0 || n.greet) continue; const d = Math.hypot(n.dog.group.position.x - D.pos.x, n.dog.group.position.z - D.pos.z), ahead = (((n.s - 1.5 - D.s) % W.PATH_LEN) + W.PATH_LEN) % W.PATH_LEN; if (d < 2.8 && ahead > 0.6 && ahead < 4) return n; } return null; }   // 앞에서 마주 올 때만(이미 지나친 개는 보내 준다)
 const ORDER = ['sniff', 'post', 'pigeon', 'sit', 'sniff', 'look', 'post', 'shake', 'pigeon', 'sniff', 'zoom', 'post', 'sit'];
 function* director() { let i = Math.floor(rnd() * ORDER.length); if (Q.get('act') && ACT[Q.get('act')]) { yield* stroll(3); yield* ACT[Q.get('act')](npcs[0]); }
   for (;;) { yield* stroll(rr(14, 30)); const n = greetNear(); if (n) yield* ACT.greet(n); else yield* ACT[ORDER[i++ % ORDER.length]]();

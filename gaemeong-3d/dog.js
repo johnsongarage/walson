@@ -1,7 +1,7 @@
 // 개멍 3D — 개. 그림 파일 없이 코드로만 만든다: 거리장으로 이어 붙인 한 덩어리 몸(creature.js) + 뼈대 + 절차적 움직임(클립 없음).
 // 개는 제자리에서 +Z를 보고 발바닥이 y=0. 왼쪽이 +X.
-import { THREE, clamp, lerp, damp, smooth, rng } from './core.js?v=3';
-import { buildCreature } from './creature.js?v=3';
+import { THREE, clamp, lerp, damp, smooth, rng } from './core.js?v=4';
+import { buildCreature } from './creature.js?v=4';
 
 // 품종 — 같은 뼈대·움직임에 비율과 색만 다르다
 const BREEDS = {
