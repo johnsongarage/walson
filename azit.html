@@ -1499,9 +1499,9 @@
 <script src="kit-bake-data.js?v=2"></script>
 <script src="shop-data.js?v=3"></script>
 <script src="azit-room.js?v=140"></script>
-<script src="walk-gift.js?v=26"></script>
+<script src="walk-gift.js?v=27"></script>
 <script src="notice-queue.js?v=3"></script>
-<script src="azit-movein.js?v=16"></script>
+<script src="azit-movein.js?v=17"></script>
 <script src="azit-rooms.js?v=4"></script>
 <script src="photo-dot.js?v=2"></script>
 <script src="dog-sheet.js?v=4"></script>
@@ -8758,7 +8758,14 @@
     var cw = VW * K, tw = t.offsetWidth, th = t.offsetHeight;
     var cx = (s.x + s.w / 2 - OX) * K, top = (s.y - OY) * K - 6;
     if (top - th < 4) { top = (s.y + s.h - OY) * K + 6; t.classList.add('below'); }
-    t.style.left = Math.round(Math.max(tw / 2 + 4, Math.min(cw - tw / 2 - 4, cx))) + 'px';
+    var lx = Math.max(tw / 2 + 4, Math.min(cw - tw / 2 - 4, cx));
+    // 12/29 비평 — 작은 폰에서 [다 했어요]를 덮던 것: 왼쪽으로 비키고, 폭이 모자라면 소품 아래로, 거기도 없으면 단추 바로 아래로
+    var fd = $('fab-done'), dl = fd.offsetLeft - 6, db = fd.offsetTop + fd.offsetHeight + 6;
+    if (fd.offsetWidth && lx + tw / 2 > dl && (t.classList.contains('below') ? top : top - th) < db) {
+      if (tw + 4 <= dl) lx = dl - tw / 2;
+      else { var bt = Math.max(db, (s.y + s.h - OY) * K + 6); t.classList.add('below'); top = bt + th <= VH * K - 4 ? bt : db; }
+    }
+    t.style.left = Math.round(lx) + 'px';
     t.style.top = Math.round(top) + 'px';
     tipFor = s.id;
     if (editMode) { kick(); ezIn(s); }   // 고른 소품 테두리 · 휴대폰은 그 소품 쪽으로 당겨 보기(12/12)
@@ -10168,7 +10175,10 @@
     $('stage').classList.toggle('zoomed', zoom > 1);
   }
   // 방 화면 [⋯] — 펼치면 −·+·사진(짤). 닫으면 확대도 처음대로
+  var vtWb = null;   // 12/29 비평 — 바깥 누르기·Esc·뒤로 가기·고른 뒤에 접힘
   function vtOpen(on) {
+    if (on && !vtWb) vtWb = WalsonBack(function () { vtWb = null; vtOpen(false); });
+    else if (!on && vtWb) { vtWb.done(); vtWb = null; }
     $('stage').classList.toggle('vt-open', on); $('vtbtn').setAttribute('aria-expanded', String(on)); $('vtbtn').textContent = on ? '×' : '⋯';
     $('vt-gif').hidden = $('gifbtn').hidden; $('vt-shot').hidden = $('snapbtn').hidden;
     friendsSync();
@@ -10176,11 +10186,13 @@
     $('vt-show').hidden = $('mine-box').hidden || !drawerOn();   // 화면 표시(12/09 A안 — 아래 판에서 옮김)는 내 방에서만 · 12/09 등급·기분 칸을 뺀 뒤로는 서랍 보기에서만
   }
   $('vtbtn').addEventListener('click', function (e) { e.stopPropagation(); vtOpen(!$('stage').classList.contains('vt-open')); });
+  document.addEventListener('pointerdown', function (e) { if ($('stage').classList.contains('vt-open') && !(e.target.closest && e.target.closest('.vtrow, #vtbtn'))) vtOpen(false); }, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !e.defaultPrevented && $('stage').classList.contains('vt-open')) { e.preventDefault(); vtOpen(false); $('vtbtn').focus({ preventScroll: true }); } });
   $('vt-in').addEventListener('click', function (e) { e.stopPropagation(); setZoom(zoom * 1.5, zc || { x: XC, y: (RY0 + RY1) / 2 }); });
   $('vt-out').addEventListener('click', function (e) { e.stopPropagation(); setZoom(zoom / 1.5, zc); });
-  $('vt-shot').addEventListener('click', function (e) { e.stopPropagation(); $('snapbtn').click(); });
+  $('vt-shot').addEventListener('click', function (e) { e.stopPropagation(); vtOpen(false); $('snapbtn').click(); });
   $('vt-full').addEventListener('click', function (e) { e.stopPropagation(); vtOpen(false); $('fullbtn').click(); });   // 12/09 — 내 방은 [전체 화면]을 ⋯ 안에
-  $('vt-gif').addEventListener('click', function (e) { e.stopPropagation(); $('gifbtn').click(); });
+  $('vt-gif').addEventListener('click', function (e) { e.stopPropagation(); vtOpen(false); $('gifbtn').click(); });
   if (window.WalsonCafeIcons) $('vt-cafe').innerHTML = WalsonCafeIcons.html('cup', 18) + '<span>멍카페</span>';
   $('vt-cafe').addEventListener('click', function (e) { e.stopPropagation(); location.href = $('cafebtn').getAttribute('href'); });
   // 12/21 가르시아 "QR 찍은 친구 어디서 확인" → 추천안: 아지트 방 [⋯] 안 [만난 친구 N] — 받아 둔 카드가 있으면 [⋯]에 점, 누르면 넣을지 고르기부터
@@ -12628,6 +12640,7 @@
     if (moveSel) endMove();
     if (v !== view) { visitPos = {}; staticDirty = true; }   // 친구 방에서 던져 옮긴 공은 나가면 원래 자리로
     view = v; gbShown = 12;
+    if (v === -1) { visitBack = false; if (hst().azVisit) backHome(); }
     if (v !== -1 && !full && !HE && zoom !== 1) { zoom = 1; zc = null; CAM = null; }   // 12/09 — 내 방에서 당겨 둔 배율은 다른 방으로 안 가져감
     if (v === -1 && pendingFirst) { var pf = pendingFirst; pendingFirst = null; setTimeout(pf, 0); }   // 샘플을 보고 내 방으로 오면 첫 만남(이름·견종)
     stopAct(host); stopAct(guest); unseat(host); unseat(guest); host.fast = guest.fast = false; tipFor = null; $('tools').hidden = true;
@@ -12660,7 +12673,7 @@
     if (!HE && ROOMS && ROOMS.open()) return;
     houseGo(0);
   }
-  function houseGo(k) { goTo(-2 - k); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  function houseGo(k) { var home = view === -1 || visitBack; goTo(-2 - k); if (home) { visitBack = true; backIn('azVisit'); } window.scrollTo({ top: 0, behavior: 'smooth' }); }
   $('houselist').addEventListener('click', houseOpen);
   $('toc-house').addEventListener('click', houseOpen);
 
@@ -12950,8 +12963,29 @@
     $('tools').hidden = true; staticDirty = true; kick();
   });
   // 전체 화면 켜고 끄기(11/27) — 방 칸을 화면 가득 + 브라우저 전체 화면(안 되는 브라우저는 화면 안에서만). Esc·버튼으로 나온다
+  // 뒤로 가기 한 칸(12/29 아지트 비평) — 전체 화면은 전체 화면만, 집 구경에서 놀러 간 방은 내 방으로. 예전엔 둘 다 아지트를 떠났음.
+  // 버튼으로 내 방에 오면 놀러 간 칸을 빈 칸(azHome)으로 바꿔 두고, 거기서 뒤로 가면 그 아래 칸까지 한 번에 지나감. 꾸미기(azEdit)·크게 보기(azView)·집 목록(azRooms)은 저마다 처리
+  var fullBack = false, visitBack = false, homePad = false;
+  function hst() { return history.state || {}; }
+  function backIn(k) {
+    if (HE || SHOP) return;
+    try { if (hst()[k]) return; var o = {}; o[k] = 1; if (hst().azHome) { history.replaceState(o, ''); homePad = false; } else history.pushState(o, ''); } catch (e) { /* 뒤로 가기 없이 */ }
+  }
+  function backHome() { try { history.replaceState({ azHome: 1 }, ''); homePad = true; } catch (e) { /* 그대로 */ } }
+  window.addEventListener('popstate', function () {
+    var s = hst();
+    if (s.azFull) { if (!full) history.back(); return; }
+    if (s.azEdit || s.azView || s.azRooms || s.pg) return;
+    if (full && fullBack && !editMode) { fullBack = false; fullEnd(); return; }
+    if (s.azVisit) { if (view === -1) backHome(); return; }
+    if (s.azHome) return;
+    if (visitBack && view <= -2) { visitBack = false; goTo(-1); }
+    else if (homePad) { homePad = false; history.back(); }
+  });
+  if (hst().azVisit || hst().azFull || hst().azHome) backHome();   // 새로 고침 — 늘 내 방부터
   function setFull(on) {
     if (full === on) return;
+    if (!on && fullBack) { fullBack = false; if (hst().azFull) history.back(); }   // 꾸미기까지 열려 있었으면 위 popstate가 마저 지나감
     if (on && gcMode) giftClose();   // 12/22 선물 카드는 전체 화면·꾸미기에 덮이니 접음
     $('tools').hidden = true;   // 자리가 바뀌니 도구 줄은 닫는다
     full = on; zoom = 1; zc = null; CAM = null; vtOpen(false);
@@ -12992,7 +13026,7 @@
   var fsHushT = 0;
   $('fullbtn').addEventListener('click', function () {
     if (!full) {
-      setFull(true); turnHint();
+      setFull(true); fullBack = true; backIn('azFull'); turnHint();
       var de = document.documentElement;
       try {
         // 휴대폰에선 브라우저 전체 화면을 부르지 않는다(12/1 가르시아 "그 알람만 안 뜨게 — 거의 다 알아") — 부르면 브라우저가 "밀어서 종료" 안내를 띄워 버튼을 가림. 방은 화면 안에서 가득
@@ -13002,12 +13036,13 @@
           if (TOUCH && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').then(function () { fit(); measureBubble(); staticDirty = true; kick(); }).catch(function () { /* 눕혀 보임 */ });
         }).catch(function () { /* 화면 안에서만 */ });
       } catch (e) { /* 화면 안에서만 */ }
-    } else {
-      try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) { /* 그대로 */ }
-      try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); } catch (e) { /* 그대로 */ }
-      setFull(false);
-    }
+    } else fullEnd();
   });
+  function fullEnd() {
+    try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) { /* 그대로 */ }
+    try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); } catch (e) { /* 그대로 */ }
+    setFull(false);
+  }
   document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && full) setFull(false); });   // 브라우저 Esc
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape' || !full) return;
@@ -13659,11 +13694,11 @@
     };
     $('giftbtn').addEventListener('click', giftOpenNow);
     // 12/23 가르시아 "과일 바구니가 혼자 따로 놀고 있어" — 아지트에서 연 상자의 소품은 카드 말("꾸미기에 넣어 뒀어요")과 달리 방에 바로 그려졌다(다시 열 때만 stashNew를 거침) → 닫을 때 바로 넣어 둠
-    var giftStash = function (quiet) {
+    var giftStash = function (quiet, each) {
       if (!state.seen) return;
       var ids = AZ.ITEMS.filter(function (it) { return AZ.isGiftItem(it) && AZ.hasItem(it, prog) && state.seen.indexOf(it.id) < 0; }).map(function (it) { return it.id; });
       if (!ids.length) return;
-      if (ids.length === 1 && !quiet && view === -1 && !editMode) { giftPut(ids); return; }   // 12/26 하나면 바로 방에
+      if ((ids.length === 1 || each) && !quiet && view === -1 && !editMode) { giftPut(ids); return; }   // 12/26 하나면 바로 방에
       state.seen = state.seen.concat(ids);
       var put = stashNew(ids, true), had = newList(); save();
       if (!put.length) return;
@@ -13672,7 +13707,7 @@
     };
     WalsonGift.toRoom = true;   // 하나 받은 소품은 이 화면이 방에 놓음(획득 연출의 글)
     WalsonGift.goEdit = function () { setTimeout(function () { if (view === -1 && !editMode) openEdit('item'); }, 60); };   // 12/24 모두 열기 끝 [꾸미러 가기] — 새 소품이 맨 앞
-    WalsonGift.onClose = function (toEdit) { prog = AZ.progress(); giftStash(toEdit === true); refreshModel(); ui(); fillEdit(); giftBtn(); giftFx(); setTimeout(treatNow, 900); giftWatch(); };
+    WalsonGift.onClose = function (toEdit, each) { prog = AZ.progress(); giftStash(toEdit === true, each === true); refreshModel(); ui(); fillEdit(); giftBtn(); giftFx(); setTimeout(treatNow, 900); giftWatch(); };
   }
   // 이사 상자·집들이 할 일(12/23 가르시아 "시안대로 앱에 넣어줘") — 창·셈은 azit-movein.js, 방에 놓기는 여기
   function miHold(id) {   // 받은 것으로 적고(새 소품 연출이 안 뜨게) 놓을 때까지 숨겨 둠
@@ -13710,14 +13745,14 @@
     return cur.items.some(function (id) { var o = AZ.byId(AZ.ITEMS, id), q = o && id !== it.id && o.wall && !o.corner ? posOf(cur, o) : null; return !!q && !!q.wall && wallHit(b, wallBox(o, q)); });
   }
   var costs = {};   // 놓을 때 잰 겹침(소품마다)
-  function giftPut(ids) {   // 하나, 또는 둘짜리 묶음(걸은 날 이정표 — 첫 산책 소파·침실·거실)까지. 셋 이상은 넣어 둠
+  function giftPut(ids) {   // 하나, 또는 둘짜리 묶음(걸은 날 이정표 — 첫 산책 소파·침실·거실)까지. 셋 이상은 넣어 둠 — [하나씩 열기]로 이어 받은 것은 모두(12/29)
     putInRoom(ids, function () {
       var put = [], names;
       ids.forEach(function (id) { var it = AZ.byId(AZ.ITEMS, id); if (it.corner || noRoom(it, costs[id])) putBack(id); else put.push(id); });
       if (!put.length) { toast('빈자리가 없어 꾸미기에 넣어 뒀어요'); return; }
       names = put.map(function (id) { return AZ.byId(AZ.ITEMS, id).name; }).join(', ');
       var c = names.charCodeAt(names.length - 1), jong = c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28;
-      toast(names + (jong ? '을' : '를') + ' 방에 놓았어요', false, function () { put.forEach(putBack); });
+      toast((put.length > 2 ? '소품 ' + put.length + '개를' : names + (jong ? '을' : '를')) + ' 방에 놓았어요', false, function () { put.forEach(putBack); });
     });
   }
   if (window.WalsonMovein && !HE && !SHOP && !(WalsonStore.sampleOn && WalsonStore.sampleOn()) && !/[?&](meme|play|house)=/.test(location.search)) MI = WalsonMovein({
