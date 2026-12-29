@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>시안 — 개멍: 목줄 자리 잡기</title>
+<link rel="stylesheet" href="vendor/pretendard/pretendard.css?v=2">
+<style>
+  /* 2026-12-29 밤 가르시아 "목줄 포인트 잡는거 시안으로 줘 내가 다시 수정해줄게 개 얼굴마다".
+     개멍(뒤에서 보기)에서 줄이 개 그림의 어디에 걸리는지를 컷마다 손으로 찍는 도구. 지금 값은 대부분 그림에서 짐작해 낸 것이라 어긋난 컷이 있다.
+     찍은 자리는 이 기기(localStorage 'walson_gaemeong_neck')에만 적힌다 — 서버로 아무것도 안 보낸다. 같은 기기에서 개멍 시안을 열면 바로 그 자리로 줄이 걸린다.
+     '복사'한 글을 Claude에게 주면 _dev/gaemeong-cut.py 에 넣어 모두에게 반영한다.
+     값: [컷 가운데에서 가로(컷 너비에 대한 비율 · 얼굴 쪽이 +), 발바닥에서 위로(컷 높이에 대한 비율)] */
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: #f4efe4; font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #2c2018; word-break: keep-all; }
+  #top { position: sticky; top: 0; z-index: 2; display: flex; gap: 8px; align-items: center; padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 10px; background: rgba(244, 239, 228, .94); }
+  .chip { height: 34px; padding: 0 12px; border-radius: 99px; border: 0; background: #fff; font: 700 14px Pretendard, sans-serif; color: #2c2018; display: flex; align-items: center; text-decoration: none; }
+  #copy { margin-left: auto; background: #58c4a8; color: #fff; }
+  #copy:disabled { background: #d8d2c4; }
+  main { max-width: 720px; margin: 0 auto; padding: 0 12px 40px; }
+  p.how { margin: 4px 2px 10px; font-size: 14px; font-weight: 600; line-height: 1.5; }
+  h2 { margin: 18px 2px 8px; font-size: 14px; font-weight: 800; opacity: .7; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+  .cell { position: relative; padding: 0; border: 2px solid transparent; border-radius: 14px; background: #cfe0a8; overflow: hidden; }
+  .cell.fix { border-color: #58c4a8; }
+  .cell canvas { display: block; width: 100%; aspect-ratio: 1; }
+  .cell span { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 4px; background: rgba(255, 253, 246, .82); font: 700 12px Pretendard, sans-serif; color: #2c2018; }
+  #out { width: 100%; height: 90px; margin-top: 8px; padding: 8px; border-radius: 12px; border: 1px solid #d8d2c4; background: #fff; font: 12px ui-monospace, Menlo, monospace; color: #2c2018; }
+  #clear { margin-top: 8px; background: #fff; }
+  #ed { position: fixed; inset: 0; z-index: 5; display: none; flex-direction: column; align-items: center; background: #cfe0a8; padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px calc(env(safe-area-inset-bottom, 0px) + 12px); }
+  #ed.on { display: flex; }
+  #edtop { width: 100%; max-width: 520px; display: flex; gap: 8px; align-items: center; }
+  #edname { flex: 1; font-size: 16px; font-weight: 800; }
+  #edname small { display: block; font-size: 12px; font-weight: 600; opacity: .65; }
+  #big { flex: 1; min-height: 0; width: 100%; max-width: 520px; margin: 8px 0; border-radius: 16px; touch-action: none; cursor: crosshair; }
+  #edbot { width: 100%; max-width: 520px; display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
+  #pad { display: grid; grid-template-columns: repeat(3, 40px); grid-template-rows: repeat(2, 36px); gap: 4px; justify-content: center; }
+  #pad button { border: 0; border-radius: 10px; background: #fff; font: 800 16px Pretendard, sans-serif; color: #2c2018; padding: 0; }
+  #pad .u { grid-column: 2; grid-row: 1; } #pad .l { grid-column: 1; grid-row: 2; } #pad .d { grid-column: 2; grid-row: 2; } #pad .r { grid-column: 3; grid-row: 2; }
+  #prev { justify-self: start; } #next { justify-self: end; }
+  #same { margin-top: 8px; }
+</style>
+</head>
+<body>
+<div id="top">
+  <a class="chip" href="sian.html">‹ 시안</a>
+  <select class="chip" id="breed" aria-label="견종"></select>
+  <button class="chip" id="copy" type="button">복사</button>
+</div>
+<main>
+  <p class="how">컷을 누르고, 줄이 걸릴 자리(목걸이)를 찍어요. 고친 컷은 테두리가 민트색. 산책 중 엎드린 모습은 ‘몸짓’의 엎드려 헥헥 1~3이에요.<br>이 기기에서 <a href="gaemeong-back-sian.html">개멍 시안</a>을 열면 바로 그 자리로 걸려요. 다 되면 ‘복사’한 글을 Claude에게.</p>
+  <div id="groups"></div>
+  <h2>고친 값</h2>
+  <textarea id="out" readonly></textarea>
+  <button class="chip" id="clear" type="button">고친 것 모두 지우기</button>
+</main>
+<div id="ed">
+  <div id="edtop"><div id="edname"></div><button class="chip" id="reset" type="button">처음 값</button><button class="chip" id="close" type="button">닫기</button></div>
+  <canvas id="big"></canvas>
+  <div id="edbot"><button class="chip" id="prev" type="button">‹ 앞 컷</button><div id="pad"><button class="u" type="button" aria-label="위로">↑</button><button class="l" type="button" aria-label="왼쪽으로">←</button><button class="d" type="button" aria-label="아래로">↓</button><button class="r" type="button" aria-label="오른쪽으로">→</button></div><button class="chip" id="next" type="button">다음 컷 ›</button></div>
+  <button class="chip" id="same" type="button">다음 컷에도 같은 자리 ›</button>
+</div>
+<script src="plaza-data.js?v=2"></script>
+<script src="gaemeong-data.js?v=7"></script>
+<script>
+(function () {
+  'use strict';
+  var D = window.PLAZA_DATA, GM = window.GAEMEONG_DATA, KEY = 'walson_gaemeong_neck', MINT = '#58c4a8', DEF = [0.16, 0.66];
+  var BREEDS = D.order.filter(function (id) { return GM.breeds[id] && GM.breeds[id].cuts.sitback; });
+  var NAME = { sit: '앉기', stand: '서기', beg: '조르기', bow: '놀자', belly: '배 보이기', sniff: '킁킁', growl: '으르렁', sleep: '잠', lie: '엎드리기', poop: '응가',
+    brace: '버티기', look: '올려다보기', pull: '끌기(옆)', pee: '쉬', kick: '뒷발차기', sitback: '뒤돌아 앉기', lookback: '돌아보기', bpull: '끌기(뒤)',
+    shake0: '털기 1', shake1: '털기 2', scratch: '긁기', yawn: '하품', airsniff: '공기 킁킁', alert: '쫑긋', tilt: '갸웃', pant: '헥헥', sneeze: '재채기', dig: '파기', rollrub: '뒹굴기', flat: '납작 엎드리기',
+    shakeL: '털기 왼쪽', shakeC: '털기 가운데', shakeR: '털기 오른쪽', sniffa: '킁킁 a', sniffb: '킁킁 b', drink: '물 마시기', spot: '발견', crouch: '웅크림', brake: '멈춤' };
+  function label(c) { var m = /^(w|bw|hw|tw|run|liep|pant)(\d)$/.exec(c); return m ? { w: '옆걸음 ', bw: '뒷모습 걸음 ', hw: '신난 걸음 ', tw: '지친 걸음 ', run: '달리기 ', liep: '엎드려 헥헥 ', pant: '서서 헥헥 ' }[m[1]] + (+m[2] + 1) : NAME[c] || c; }
+  var IMS = {};
+  function img(src) { if (IMS[src]) return IMS[src]; var im = new Image(); im.onload = function () { im.rdy = true; paintAll(); if (cur) paintBig(); }; im.src = src; IMS[src] = im; return im; }
+  // 견종의 컷 묶음 — 개멍 시안이 그리는 것과 같은 그림 · 같은 자리
+  function groupsOf(id) {
+    var a = [{ t: '앞 · 옆에서 본 자세', src: 'icons/plaza/' + id + '.webp?v=2', cuts: D.breeds[id].cuts }, { t: '개멍 자세', src: 'icons/gaemeong/' + id + '.webp?v=1', cuts: GM.breeds[id].cuts }];
+    [['back', '_back', '뒷모습'], ['act', '_act', '몸짓'], ['mood', '_mood', '기분 걸음'], ['run', '_run', '달리기']].forEach(function (x) { var e = (GM[x[0]] || {})[id]; if (e) a.push({ t: x[2], src: 'icons/gaemeong/' + id + x[1] + '.webp?v=4', cuts: e.cuts }); });
+    return a;
+  }
+  var fix = {}; try { fix = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { fix = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(fix)); } catch (e) { /* 못 적어도 화면의 글은 복사할 수 있다 */ } show(); }
+  function base(id, c) { return ((GM.neck || {})[id] || {})[c] || DEF; }
+  function at(id, c) { return (fix[id] || {})[c] || base(id, c); }
+  function count() { var n = 0; Object.keys(fix).forEach(function (b) { n += Object.keys(fix[b]).length; }); return n; }
+  var outEl = document.getElementById('out'), copyBtn = document.getElementById('copy');
+  function show() { var n = count(); outEl.value = n ? JSON.stringify(fix) : ''; copyBtn.textContent = n ? '복사 ' + n : '복사'; copyBtn.disabled = !n; }
+
+  var sel = document.getElementById('breed'), breed = BREEDS[0], cells = [], list = [];
+  BREEDS.forEach(function (id) { var o = document.createElement('option'); o.value = id; o.textContent = D.breeds[id].name; sel.appendChild(o); });
+  sel.addEventListener('change', function () { breed = sel.value; build(); });
+  function build() {
+    var host = document.getElementById('groups'); host.innerHTML = ''; cells = []; list = [];
+    groupsOf(breed).forEach(function (gr) {
+      var h = document.createElement('h2'); h.textContent = gr.t; host.appendChild(h);
+      var box = document.createElement('div'); box.className = 'grid'; host.appendChild(box);
+      Object.keys(gr.cuts).forEach(function (c) {
+        var b = document.createElement('button'), cv = document.createElement('canvas'), sp = document.createElement('span'), it = { c: c, r: gr.cuts[c], im: img(gr.src), cv: cv, el: b, i: list.length };
+        b.type = 'button'; b.className = 'cell'; sp.textContent = label(c); b.appendChild(cv); b.appendChild(sp); box.appendChild(b);
+        b.addEventListener('click', function () { open(it.i); }); list.push(it); cells.push(it);
+      });
+    });
+    paintAll();
+  }
+  // 컷 하나 — 그림을 칸에 맞춰 그리고, 줄이 걸리는 자리에 고리와 줄을 그린다. 그린 자리(x0 y0 w h)를 돌려준다
+  function paint(cv, it, pad, big) {
+    var dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return null;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    var g = cv.getContext('2d'), r = it.r, k = Math.min((W - pad * 2) / r[2], (H - pad * 2 - (big ? 0 : 18)) / r[3]), w = r[2] * k, h = r[3] * k, x0 = (W - w) / 2, y0 = (H - (big ? 0 : 18) - h) / 2;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    if (big) { g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(x0, y0, w, h); }
+    if (it.im.rdy) g.drawImage(it.im, r[0], r[1], r[2], r[3], x0, y0, w, h);
+    var n = at(breed, it.c), nx = x0 + (0.5 + n[0]) * w, ny = y0 + (1 - n[1]) * h, lw = big ? 3 : 2;
+    if (big) { g.strokeStyle = 'rgba(44,32,24,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, ny); g.lineTo(W, ny); g.moveTo(nx, 0); g.lineTo(nx, H); g.stroke(); }   // 손가락에 가려도 자리가 보이게
+    g.lineCap = 'round'; g.strokeStyle = 'rgba(60,40,20,.5)'; g.lineWidth = lw + 1.6; g.beginPath(); g.moveTo(W / 2, H + 6); g.quadraticCurveTo(W / 2 + (nx - W / 2) * 0.2, (H + ny) / 2, nx, ny); g.stroke();
+    g.strokeStyle = MINT; g.lineWidth = lw; g.stroke();
+    g.fillStyle = '#e9edf0'; g.strokeStyle = '#5b6770'; g.lineWidth = 1.2; g.beginPath(); g.arc(nx, ny, big ? 5 : 3, 0, 7); g.fill(); g.stroke();
+    return { x0: x0, y0: y0, w: w, h: h };
+  }
+  function paintAll() { cells.forEach(function (it) { paint(it.cv, it, 6, false); it.el.classList.toggle('fix', !!(fix[breed] || {})[it.c]); }); }
+
+  // ── 크게 보고 찍기 ──
+  var ed = document.getElementById('ed'), big = document.getElementById('big'), cur = null, box = null;
+  function paintBig() {
+    box = paint(big, cur, 26, true); var n = at(breed, cur.c), was = base(breed, cur.c), fx = (fix[breed] || {})[cur.c];
+    document.getElementById('edname').innerHTML = label(cur.c) + '<small>' + cur.c + ' · [' + n[0] + ', ' + n[1] + ']' + (fx ? ' · 처음 [' + was[0] + ', ' + was[1] + ']' : '') + '</small>';
+    document.getElementById('reset').style.visibility = fx ? 'visible' : 'hidden';
+  }
+  function open(i) { cur = list[(i + list.length) % list.length]; ed.classList.add('on'); paintBig(); }
+  function put(nx, ny) {
+    var v = [Math.round(Math.max(-0.6, Math.min(0.6, nx)) * 1000) / 1000, Math.round(Math.max(-0.1, Math.min(1.1, ny)) * 1000) / 1000];
+    fix[breed] = fix[breed] || {}; fix[breed][cur.c] = v; save(); paintBig();
+  }
+  function touch(e) { if (!box) return; var b = big.getBoundingClientRect(); put((e.clientX - b.left - box.x0) / box.w - 0.5, 1 - (e.clientY - b.top - box.y0) / box.h); }
+  var down = false;
+  big.addEventListener('pointerdown', function (e) { down = true; try { big.setPointerCapture(e.pointerId); } catch (er) { /* 못 잡아도 찍힌다 */ } touch(e); });
+  big.addEventListener('pointermove', function (e) { if (down) touch(e); });
+  ['pointerup', 'pointercancel'].forEach(function (k) { big.addEventListener(k, function () { down = false; }); });
+  function nudge(dx, dy) { if (!box) return; var n = at(breed, cur.c); put(n[0] + dx / box.w, n[1] + dy / box.h); }   // 화면 한 점씩
+  [['.u', 0, 1], ['.d', 0, -1], ['.l', -1, 0], ['.r', 1, 0]].forEach(function (x) { document.querySelector('#pad ' + x[0]).addEventListener('click', function () { nudge(x[1], x[2]); }); });
+  document.getElementById('reset').addEventListener('click', function () { if (fix[breed]) { delete fix[breed][cur.c]; if (!Object.keys(fix[breed]).length) delete fix[breed]; } save(); paintBig(); });
+  document.getElementById('close').addEventListener('click', function () { ed.classList.remove('on'); cur = null; paintAll(); });
+  document.getElementById('prev').addEventListener('click', function () { open(cur.i - 1); });
+  document.getElementById('next').addEventListener('click', function () { open(cur.i + 1); });
+  document.getElementById('same').addEventListener('click', function () { var n = at(breed, cur.c); open(cur.i + 1); put(n[0], n[1]); });   // 혀만 다른 같은 자세(엎드려 헥헥 1~3 등)는 한 번에
+  document.addEventListener('keydown', function (e) { if (!cur) return; var k = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]; if (k) { e.preventDefault(); nudge(k[0], k[1]); } else if (e.key === 'Escape') document.getElementById('close').click(); });
+  window.addEventListener('resize', function () { paintAll(); if (cur) paintBig(); });
+
+  copyBtn.addEventListener('click', function () {
+    var t = outEl.value, done = function () { copyBtn.textContent = '복사됨'; setTimeout(show, 1200); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { outEl.focus(); outEl.select(); });
+    else { outEl.focus(); outEl.select(); try { document.execCommand('copy'); done(); } catch (e) { /* 글 상자에서 손으로 복사 */ } }
+  });
+  var clr = document.getElementById('clear'), sure = 0;
+  clr.addEventListener('click', function () {   // 한 번 더 눌러야 지워진다
+    if (Date.now() - sure > 3000) { sure = Date.now(); clr.textContent = '한 번 더 누르면 지워요'; setTimeout(function () { clr.textContent = '고친 것 모두 지우기'; }, 3000); return; }
+    fix = {}; sure = 0; clr.textContent = '고친 것 모두 지우기'; save(); paintAll();
+  });
+  build(); show();
+  window.__neck = { fix: function () { return fix; }, open: open, list: function () { return list.map(function (x) { return x.c; }); } };
+})();
+</script>
+</body>
+</html>
