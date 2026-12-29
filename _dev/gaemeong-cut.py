@@ -141,6 +141,17 @@ for sheet, nx, ny, names in SHEETS:
         sizes[name] = list(c.size)
 print(sizes)
 
+# 물그릇(12/29 "물그릇의 크기를 줄여서라도 고개 숙이고 먹는 장면") — 받침 다리를 떼고 수도꼭지 기둥(tap)과 그릇(basin)으로 나눈다.
+#   화면에서는 기둥 → 개 → 그릇 순으로 겹쳐, 고개 숙인 개의 코끝이 그릇 앞벽 뒤로 들어가 보인다
+bw = os.path.join(ROOT, 'icons/gaemeong/bowl.webp')
+if os.path.exists(bw):
+    b = Image.open(bw).convert('RGBA')
+    if b.size == (358, 343):
+        b.crop((140, 0, 218, 150)).save(os.path.join(ROOT, 'icons/gaemeong/tap.webp'), quality=90, method=6)
+        b.crop((0, 146, 358, 300)).save(os.path.join(ROOT, 'icons/gaemeong/basin.webp'), quality=90, method=6)
+        print('tap (78, 150) basin (358, 154)')
+    os.remove(bw)
+
 # 다른 견주(12/29) — 손 판: 내 왼손 흔들기 둘 · 쓰레기통 · 옆에 선 사람의 손 셋
 ownp = os.path.join(ROOT, 'sian-ref/gaemeong/owner_sheet.webp')
 if os.path.exists(ownp):
