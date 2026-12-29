@@ -61,7 +61,7 @@ def body_h(im):
 out = {'unit': UNIT, 'breeds': {}}
 for path in sorted(glob.glob(os.path.join(ROOT, 'sian-ref/gaemeong/*_sheet.webp'))):
     breed = os.path.basename(path)[:-len('_sheet.webp')]
-    if breed in ('hand', 'props', 'passers', 'plants', 'town', 'far') or re.search(r'_(back|act\d?|mood)$', breed):   # 자홍 바탕 판 · 뒷모습·몸짓·기분 판은 아래에서 따로
+    if breed in ('hand', 'props', 'passers', 'plants', 'town', 'far', 'owner') or re.match(r'legs\d$', breed) or re.search(r'_(back|act\d?|mood)$', breed):   # 자홍 바탕 판 · 뒷모습·몸짓·기분 판은 아래에서 따로
         continue
     sheet = Image.open(path)
     W, H = sheet.size
@@ -140,6 +140,48 @@ for sheet, nx, ny, names in SHEETS:
         c.save(os.path.join(ROOT, 'icons/gaemeong', name + '.webp'), quality=90, method=6)
         sizes[name] = list(c.size)
 print(sizes)
+
+# 다른 견주(12/29) — 손 판: 내 왼손 흔들기 둘 · 쓰레기통 · 옆에 선 사람의 손 셋
+ownp = os.path.join(ROOT, 'sian-ref/gaemeong/owner_sheet.webp')
+if os.path.exists(ownp):
+    im = Image.open(ownp)
+    W, H = im.size
+    rgba = key_magenta(im)
+    rgba[int(H * 0.889):, int(W * 0.9275):, 3] = 0   # 생성기 표시
+    rgba[int(H * 0.909):, :W // 3, 3] = 0            # 줄 쥔 손 — 고리 아래로 늘어진 줄은 자른다(줄은 코드가 개까지 긋는다)
+    rgba[int(H * 0.909):, 2 * W // 3:, 3] = 0
+    for i, name in enumerate(['wave0', 'wave1', 'bin', 'ohand_navy', 'owave_navy', 'ohand_gray']):
+        cx, cy = i % 3, i // 3
+        c = group(rgba[cy * H // 2:(cy + 1) * H // 2, cx * W // 3:(cx + 1) * W // 3])
+        c.save(os.path.join(ROOT, 'icons/gaemeong', name + '.webp'), quality=90, method=6)
+        print(name, c.size)
+
+# 다른 견주 다리 — 한 사람이 한 줄(서기 · 왼발 · 오른발) → legs<N>.webp 세 칸 띠. 허리 가운데를 맞추고, 허리 위는 흐려 지운다
+ln = 0
+for sheet in ('legs1_sheet', 'legs2_sheet', 'legs3_sheet'):
+    path = os.path.join(ROOT, 'sian-ref/gaemeong', sheet + '.webp')
+    if not os.path.exists(path):
+        continue
+    im = Image.open(path)
+    W, H = im.size
+    rgba = key_magenta(im)
+    rgba[int(H * 0.889):, int(W * 0.9275):, 3] = 0
+    for row in range(2):
+        fr = [group(rgba[row * H // 2:(row + 1) * H // 2, c * W // 3:(c + 1) * W // 3]) for c in range(3)]
+        mid = []
+        for f in fr:
+            xs = np.where(np.asarray(f)[:12, :, 3] > 60)[1]
+            mid.append((xs.min() + xs.max()) / 2)
+        half = int(max(max(m, f.width - m) for m, f in zip(mid, fr))) + 2
+        hh = max(f.height for f in fr)
+        strip = Image.new('RGBA', (half * 2 * 3, hh), (0, 0, 0, 0))
+        for i, (f, m) in enumerate(zip(fr, mid)):
+            strip.paste(f, (i * half * 2 + half - int(round(m)), hh - f.height))
+        a = np.asarray(strip).copy()
+        a[..., 3] = (a[..., 3] * np.clip(np.arange(hh) / (0.2 * hh), 0, 1)[:, None]).astype(np.uint8)
+        Image.fromarray(a).save(os.path.join(ROOT, 'icons/gaemeong', 'legs%d.webp' % ln), quality=90, method=6)
+        print('legs%d' % ln, strip.size)
+        ln += 1
 
 # 먼 풍경 띠(12/29) — 하늘은 비워 받았다(하늘빛은 코드가 때에 맞춰 칠한다). 오른쪽 아래 생성기 표시는 잘라 낸다
 farp = os.path.join(ROOT, 'sian-ref/gaemeong/far_sheet.webp')
