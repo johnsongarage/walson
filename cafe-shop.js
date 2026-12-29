@@ -40,7 +40,22 @@ window.WalsonCafeShop = function (E) {
   // 주문 그림(12/08 가르시아 — 받은 카툰 그림 icons/soft/shop, _dev/shop-art-cut.py; 못 읽으면 이모지) · 아이스 아메리카노('아아')는 4단계부터(SH_MENU_LV4)
   var SH_MENU = [{ e: '🥧', n: '개파이', img: 'pie' }, { e: '☕', n: '멍푸치노', img: 'puccino' }, { e: '🍠', n: '고구마 라떼', img: 'latte' }, { e: '🥤', n: '아이스 아메리카노', s: '아아', img: 'americano' }];
   var SH_MENU_LV4 = 4, SH_PIC = {};
-  var SH_SWITCH_GRACE = 600;   // 변덕 손님이 주문을 바꾼 뒤 예전 메뉴를 봐주는 시간(ms)
+  var SH_SWITCH_GRACE = 900;   // 변덕 손님이 주문을 바꾼 뒤 예전 메뉴를 봐주는 시간(ms)
+  // 12/29 가르시아 "정답을 골라도 오답 처리되는 게 아직도 남은 것 같으니" — 화면을 보고 손가락이 닿기까지 0.4~0.8초 사이에 바뀐 것은 틀림으로 세지 않는다:
+  //   걸어오는 손님(말풍선은 이미 보임)도 바로 받음 · 막대가 다 닳고도 SH_LATE만큼 더 기다림 · 방금 나간 손님·같이 받아 간 솜뭉치·피버가 낸 메뉴는 SH_RECENT 동안, 두 번 눌린 것은 SH_TWICE 동안 한 번씩만 넘어감(마구 누르면 그대로 틀림) · 단추가 섞인 직후 SH_SHUF_GRACE는 누른 자리의 예전 메뉴로
+  var SH_LATE = 300, SH_RECENT = 800, SH_TWICE = 350, SH_SHUF_GRACE = 700;
+  function shRecent(g, m, why) {   // why: left 나감 · with 내가 안 눌렀는데 나간 것(솜뭉치·피버) · twice 내가 방금 낸 것
+    var R = g.recent = g.recent || {}, q = R[m]; if (q && q.n && q.why !== 'twice' && g.t - q.t <= SH_RECENT) { if (why !== 'twice') { q.n++; q.t = g.t; } return; }
+    R[m] = { t: g.t, why: why, n: 1 };
+  }
+  function shForgive(g, m) {   // 방금 있었던 주문이면 틀림 대신 까닭만 — true면 넘어감(하나에 한 번)
+    var q = g.recent && g.recent[m]; if (!q || !q.n || g.t - q.t > (q.why === 'twice' ? SH_TWICE : SH_RECENT)) return false;
+    q.n--; shPop(E.host, q.why === 'left' ? '방금 나갔어요' : '방금 냈어요', '#8a7f72'); return true;
+  }
+  function shShufFix(g, m, ok) {   // 단추 자리가 막 바뀌었으면 — 누른 메뉴가 안 맞고 그 자리의 예전 메뉴가 맞을 때 그걸로
+    if (!g.shufOld || g.t - g.shufT > SH_SHUF_GRACE || ok(m)) return m;
+    var o = g.shufOld[m]; return o != null && ok(o) ? o : m;
+  }
   function shMenuN(lv) { return lv >= SH_MENU_LV4 ? 4 : 3; }
   if (E.SHOP || (E.HE && E.HE.shop)) ['pie', 'puccino', 'latte', 'americano', 'laptop', 'bell', 'menu', 'counter', 'rope', 'beans', 'callbell', 'beret', 'pos'].forEach(function (n) { var im = new Image(); im.onload = function () { SH_PIC[n] = im; E.kick(); }; im.src = 'icons/soft/shop/' + n + '.webp'; });
   function shIcon(c, n, x, y, sz) {   // 그림 하나를 (x, y) 가운데·sz 칸 안에 — 없으면 false
@@ -591,6 +606,8 @@ window.WalsonCafeShop = function (E) {
     var vis = [].filter.call(bb.children, function (b) { return !b.hidden; }); if (vis.length < 2) return;
     var cur = vis.map(function (b, k) { return b.style.order === '' ? k : +b.style.order; }), nx;
     do { nx = cur.slice(); for (var i = nx.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = nx[i]; nx[i] = nx[j]; nx[j] = t; } } while (nx.join() === cur.join());
+    var all = [].slice.call(bb.children), at = {}; vis.forEach(function (b, k) { at[cur[k]] = all.indexOf(b); });
+    g.shufT = g.t; g.shufOld = {}; vis.forEach(function (b, k) { g.shufOld[all.indexOf(b)] = at[nx[k]]; });   // 새 자리에 있던 예전 메뉴
     vis.forEach(function (b, k) { b.style.order = nx[k]; b.classList.remove('shuf'); void b.offsetWidth; b.classList.add('shuf'); });
     if (!g.shufN) { shBanner('메뉴 자리가 바뀌어요!', true); E.sayFor(E.host, '어? 단추가 움직였어!', 1.4); }
     g.shufN = (g.shufN | 0) + 1; shBuzz(15);
@@ -668,7 +685,7 @@ window.WalsonCafeShop = function (E) {
       var c = E.SHOP.slot[i];
       if (!c || c.st !== 'slot' || c.born < 0) continue;
       if (fever) c.born = Math.max(c.born, g.t - c.pat * 0.5);   // 피버 동안은 안 지침
-      else if (!c.reg && g.t - c.born > c.pat) shLose(c, i);   // 지쳐서 나감
+      else if (!c.reg && g.t - c.born > c.pat + SH_LATE) shLose(c, i);   // 지쳐서 나감
       else if (c.sp === 'fickle' && !c.switched && g.t - c.born > c.pat * 0.45 && shMenuN(g.lv) > 1) {   // 변덕 — 한 번 주문을 바꿈
         var nw = (c.want[0] + 1 + Math.floor(Math.random() * (shMenuN(g.lv) - 1))) % shMenuN(g.lv);
         c.switched = true; c.prevWant = c.want[0]; c.swT = g.t; c.want[0] = nw; c.pop = E.nowSec(); c.pat += 1200 / g.sp; shPop(c, '역시 이거!', SH_SP.fickle.col, true, 14); shSnd('order');
@@ -687,6 +704,7 @@ window.WalsonCafeShop = function (E) {
   }
   function shLose(c, i) {   // 손님을 놓침 — 지쳐서 · 까칠이 화남
     var g = E.SHOP.g;
+    if (c.want.length) shRecent(g, c.want[0], 'left');
     g.lost++; (g.lostDogs = g.lostDogs || []).push({ b: c.b, want: c.want.slice() }); g.combo = 0; if (!g.ready) g.charge = 0; g.sp = Math.max(g.sp0 * 0.75, g.sp * 0.93); g.nextSpawn[i] = g.t + (500 + Math.random() * 400) / g.sp;
     shLeave(c, false); shSnd('fail');
   }
@@ -697,6 +715,7 @@ window.WalsonCafeShop = function (E) {
     if (g.mode === 'reg') return rgServe(m, btn, auto);   // 단골 모드 — 차례 손님에게
     var fever = g.t < g.feverEnd, pk = -1, best = 1e12;
     if (fever && !auto) return;   // 피버는 꼬리콥터 구경 시간 — 단추는 쉬고 주문은 저절로(shGameTick, 12/08 가르시아 "피버타임에는 랜덤으로 주문 클리어")
+    if (!auto) m = shShufFix(g, m, function (x) { return E.SHOP.slot.some(function (q) { return q && q.st === 'slot' && q.born >= 0 && q.want[0] === x; }); });
     var ok = [];
     for (var i = 0; i < 3; i++) {
       var c0 = E.SHOP.slot[i]; if (!c0 || c0.st !== 'slot' || c0.born < 0 || !c0.want.length) continue;
@@ -707,9 +726,15 @@ window.WalsonCafeShop = function (E) {
     }
     if (auto) { if (!ok.length) return; pk = ok[Math.floor(Math.random() * ok.length)]; }   // 저절로 — 아무 손님이나
     else shSnd('pop');   // 내가 누름 — 팝(팝 방식일 때만)
+    if (pk < 0 && !auto) {   // 자리로 걸어오는 손님 — 말풍선이 보이면 온 것으로 치고 받음
+      for (var gi = 0; gi < 3; gi++) { var gc = E.SHOP.slot[gi]; if (gc && gc.st === 'go' && gc.al >= 0.5 && gc.want[0] === m) { pk = gi; gc.born = g.t; gc.pat = gc.max = gc.reg ? 1e9 : shPatience(g.t); break; } }
+      if (pk < 0 && shForgive(g, m)) return;
+      if (pk < 0 && !E.SHOP.slot.some(function (q) { return q && q.want.length && (q.st === 'slot' || (q.st === 'go' && q.al >= 0.5)); })) { shPop(E.host, '앗! 주문이 없어요', '#8a7f72'); return; }   // 보이는 주문이 하나도 없을 때 — 틀림 아님
+    }
     if (pk < 0) {   // 틀림
       var wantW = -1, wantR = 1e12;   // 틀린 이유 — 가장 급한 손님이 기다리던 메뉴(12/13 가르시아 "틀린 이유 보여주기")
       for (var wi = 0; wi < 3; wi++) { var wc = E.SHOP.slot[wi]; if (!wc || wc.st !== 'slot' || wc.born < 0 || !wc.want.length) continue; var wr = wc.pat - (g.t - wc.born); if (wr < wantR) { wantR = wr; wantW = wc.want[0]; } }
+      if (wantW < 0) E.SHOP.slot.forEach(function (q) { if (wantW < 0 && q && q.st === 'go' && q.want.length) wantW = q.want[0]; });   // 걸어오는 손님만 있을 때
       g.combo = 0; if (!g.ready) g.charge = 0; g.miss++; shBuzz(40); shSnd('fail'); shShake(); shPop(E.host, wantW >= 0 ? (SH_MENU[wantW].s || SH_MENU[wantW].n) + ' 먼저!' : '앗! 주문이 없어요', '#b0453b', wantW >= 0);
       if (btn) { btn.classList.add('bad'); setTimeout(function () { btn.classList.remove('bad'); }, 180); }
       if (E.JOB_CUTS[E.host.gid]) E.jobSet(E.host, 'r_oops', 0.45); else E.host.wag = { t0: E.nowSec(), sec: 0.45 };
@@ -717,6 +742,7 @@ window.WalsonCafeShop = function (E) {
       return;
     }
     var c = E.SHOP.slot[pk], item = c.want[0], quick = g.t - c.born < 900;
+    shRecent(g, item, auto ? 'with' : 'twice');
     c.ate = c.want.shift(); c.qk = c.qk || quick; g.served++; if (!auto) { g.combo++; g.maxCombo = Math.max(g.maxCombo, g.combo); }   // 저절로 낸 잔은 콤보에 안 셈(피버가 끝나면 다음 피버까지 다시 열 잔)
     var pts = (10 + Math.max(0, Math.round((c.pat - (g.t - c.born)) / 400))) * (fever ? 2 : 1);
     if (c.reg) { pts = 5; g.refill++; }
@@ -739,6 +765,7 @@ window.WalsonCafeShop = function (E) {
     if (!fever && !auto && !g.ready && g.fevers < shFeverMax(g.lv) && ++g.charge >= g.feverAt) shFeverReady();
     if (c.sp === 'fluff') for (var fi = 0; fi < 3; fi++) {   // 솜뭉치 — 같은 주문인 자리의 솜뭉치도 같이 받음(점수는 반)
       var fc = E.SHOP.slot[fi]; if (!fc || fc === c || fc.sp !== 'fluff' || fc.st !== 'slot' || fc.born < 0 || fc.want[0] !== item) continue;
+      shRecent(g, item, 'with');
       fc.want.shift(); g.served++; g.score += Math.round(pts / 2);
       E.SHOP.flies.push({ e: SH_MENU[item].e, img: SH_MENU[item].img, x0: hh.x, y0: hh.y + 10, c: fc, t: E.nowSec() });
       shPop(fc, '+' + Math.round(pts / 2), '#2f7d55');
@@ -1093,7 +1120,7 @@ window.WalsonCafeShop = function (E) {
       }
       if (!c.want.length) continue;
       if (fever) c.pat = Math.max(c.pat, g.t - c.born + c.max * 0.5);   // 단골 파티 동안은 안 지침(먼저 온 차례는 그대로)
-      else if (!c.lap && g.t - c.born > c.pat) { rgLose(c, i); continue; }
+      else if (!c.lap && g.t - c.born > c.pat + SH_LATE) { rgLose(c, i); continue; }
       if (!c.hinted && !c.show && g.t - c.born >= c.hintAt) { c.hinted = true; c.pop = E.nowSec(); }   // 힌트가 뜸 — 말풍선이 톡
     }
     if (g.peekUntil >= 0 && g.t >= g.peekUntil) { g.peekUntil = -1; rgBk(); }
@@ -1118,7 +1145,16 @@ window.WalsonCafeShop = function (E) {
       var ws = E.SHOP.slot.filter(function (c0) { return c0 && c0.st === 'slot' && c0.born >= 0 && c0.want.length; });
       if (!ws.length) return;
       c = E.pick(ws); m = c.want[0];
-    } else { c = rgTurn(); shSnd('pop'); }
+    } else {
+      m = shShufFix(g, m, function (x) { var q = rgTurn(); return !!q && q.want[0] === x; });
+      c = rgTurn(); shSnd('pop');
+      // 차례 손님 메뉴가 아니어도 자리에서 주문 그림이 보이는 손님 것이면 그 손님에게(12/29) — '늘 먹던 걸로'는 그대로 차례대로
+      if (c && !c.party && c.want[0] !== m) {
+        var see = E.SHOP.slot.filter(function (q) { return q && q !== c && q.st === 'slot' && q.born >= 0 && q.want[0] === m && !q.party && (q.show || q.sulk || (q.peeked && g.t < g.peekUntil)); })[0];
+        if (see) c = see;
+        else if (shForgive(g, m)) return;
+      }
+    }
     if (!c) return;
     if (c.party) { rgPartyServe(c, m, btn); return; }
     var pk = c.s, d = c.rg && g.day[c.rg.id];
@@ -1138,6 +1174,7 @@ window.WalsonCafeShop = function (E) {
     var el0 = g.t - c.born, rest = (c.lap ? g.st.pat : c.pat) - el0;   // 노트북 닥스는 지치지 않으니(1e9) 점수는 보통 기다림으로
     var kind = auto ? 'auto' : c.sulk ? 'sulk' : c.show ? 'told' : c.peeked ? 'peek' : el0 >= c.hintAt ? 'hint' : 'mem';
     var pts = kind === 'auto' ? 20 : kind === 'sulk' ? 3 : kind === 'told' ? 10 + Math.max(0, Math.round(rest / 1000)) : kind === 'mem' ? 20 + Math.max(0, Math.round(rest / 500)) : 8;
+    shRecent(g, m, auto ? 'with' : 'twice');
     c.ate = c.want.shift(); c.qk = c.qk || kind === 'mem'; g.served++; g.score += pts;
     if (!auto) { g.combo++; g.maxCombo = Math.max(g.maxCombo, g.combo); }
     if (kind === 'mem') { g.memOk++; g.mcombo++; g.maxMem = Math.max(g.maxMem, g.mcombo); }
