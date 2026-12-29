@@ -191,6 +191,10 @@ legend{font-size:15px;margin-bottom:8px}
 .pick label.btn{margin-top:0;width:auto;padding:0 18px;min-height:48px;font-size:15px}
 .facts{font-size:15px;color:var(--on-paper-soft);margin-top:12px}
 .sheet .cut{box-shadow:none;border:1.5px solid var(--ink);margin-top:4px}
+.line.sent{font-size:25px;line-height:1.2}
+.say{font-size:14px;line-height:1.4;color:var(--on-blue-soft);margin-top:6px}
+.print .say{animation:show .5s 1.5s both}
+.words h1.sent{font-size:27px;line-height:1.18}
 .sheet .line{font:400 30px/1.15 'Nanum Pen Script',cursive;margin-top:16px;text-wrap:balance}
 
 /* 별자리(개편 안) — 점 잇기 공책 한 쪽. 걸은 날마다 별 스티커 하나 */
@@ -369,6 +373,7 @@ span.hubpic{border-width:1px}
 <dialog class="rew" id="rew" aria-labelledby="rewTitle"></dialog>
 
 <script src="walk-voice.js"></script>
+<script src="star-memory.js"></script>
 <script>
 (function () {
   'use strict';
@@ -535,6 +540,26 @@ span.hubpic{border-width:1px}
     try { v = window.WalsonVoice && window.WalsonVoice.lines(w.raw || w); } catch (e) { v = null; }
     return { line: (v && (v.say || v.ack)) || '오늘도 같이 걸어서 좋았어!' };
   }
+  // 그날 한 문장 — 앱의 산책 끝 문장과 같은 재료(star-memory.js sentence: 있었던 일 · 냄새 · 응가 · 걸은 시간으로 엮는다). 읽기만 한다
+  function sentenceOf(w) {
+    try {
+      var M = window.WalsonMemory; if (!M || !M.sentence) return '';
+      if (!window.WalsonStore) window.WalsonStore = { walks: function () { return walks().map(function (x) { return x.raw || x; }); } };
+      var month = monthWalks(w.d.getFullYear(), w.d.getMonth()), days = {};
+      month.forEach(function (x) { if (x.d <= w.d) days[x.date] = 1; });
+      return (M.sentence(w.raw || w, { nth: Object.keys(days).length, monthStars: month.map(function (x) { return x.raw || x; }) }) || {}).text || '';
+    } catch (e) { return ''; }
+  }
+  // 문장이 먼저, 우리 개 한마디는 그 밑에 작게(앱의 산책 끝 차례와 같다)
+  function saidHtml(w) {
+    var s = sentenceOf(w), v = voice(w).line;
+    return s ? '<p class="line sent">' + esc(s) + '</p><p class="say">' + DOG + ' · ' + esc(v) + '</p>' : '<p class="line">' + esc(v) + '</p>';
+  }
+  function headHtml(t, w, none) {   // 첫 화면 — 오늘 걸었으면 그날 한 문장
+    var s = t ? sentenceOf(t) : '';
+    if (s) return '<h1 class="pen sent">' + esc(s) + '</h1><p class="sub">' + DOG + ' · ' + esc(voice(t).line) + '</p>';
+    return '<h1 class="pen">' + esc(t ? voice(t).line : '오늘 산책은 어땠어, 멍?') + '</h1><p class="sub">' + DOG + ' · ' + (t ? '오늘 ' + t.durationMin + '분 걷고 와서' : w ? '마지막 산책은 ' + whenWord(w) + ' ' + w.durationMin + '분' : none) + '</p>';
+  }
   // 사진 없는 컷은 우리 개 그림이 대신 선다 — 그날에 맞는 자세와 부스 배경
   function numOf(w) { return Number(w.id.slice(1)) || 0; }
   function poseOf(w) {
@@ -685,8 +710,7 @@ span.hubpic{border-width:1px}
     var ts = todays(), t = ts.length ? ts[ts.length - 1] : null, all = walks(), w = t || all[all.length - 1], y = today.getFullYear(), m = today.getMonth();
     return '<header class="top"><b class="logo">WALSON</b><span>' + dateLong(today) + '</span></header>' +
       '<section class="stage solo">' + pageHtml(y, m, { big: true, today: t }) + '</section>' +
-      '<section class="words"><h1 class="pen">' + esc(t ? voice(t).line : '오늘 산책은 어땠어, 멍?') + '</h1>' +
-      '<p class="sub">' + DOG + ' · ' + (t ? '오늘 ' + t.durationMin + '분 걷고 와서' : w ? '마지막 산책은 ' + whenWord(w) + ' ' + w.durationMin + '분' : '아직 적은 산책이 없어요') + '</p></section>' +
+      '<section class="words">' + headHtml(t, w, '아직 적은 산책이 없어요') + '</section>' +
       '<section class="pad"><div class="acts">' + actsHtml(!!t) + '</div><div class="more"><span>' + starWord(monthDays(y, m).length) + '</span><button data-act="album">다이어리 보기</button></div></section>';
   }
   // 달 다이어리(별자리) — 달마다 한 쪽, 그 아래 그달에 걸은 날들
@@ -711,7 +735,7 @@ span.hubpic{border-width:1px}
   function printStar(w) {
     var y = w.d.getFullYear(), m = w.d.getMonth(), days = monthDays(y, m), n = days.length, same = days.some(function (d) { return d.date === w.date && d.list.length > 1; });
     printer.innerHTML = '<h2 id="printTitle" class="sr">별을 붙였어요</h2><div class="stick">' + pageHtml(y, m, { fresh: w.date }) + '</div>' +
-      '<p class="line">' + esc(voice(w).line) + '</p>' +
+      saidHtml(w) +
       '<p class="sub">' + (same ? '그날 별이 하나 더 늘었어요. ' : '') + starWord(n) + (boxes() ? ' 우리 방에 선물 상자가 왔어요.' : '') + '</p>' +
       '<button class="btn go" data-act="done">확인</button>';
     printer.dataset.next = 'home';
@@ -804,8 +828,7 @@ span.hubpic{border-width:1px}
     var ts = todays(), t = ts.length ? ts[ts.length - 1] : null, all = walks(), w = t || all[all.length - 1], y = today.getFullYear(), m = today.getMonth();
     return '<header class="top"><b class="logo">WALSON</b><span>' + dateLong(today) + '</span></header>' +
       '<section class="stage solo">' + pageMap(y, m, { big: true, today: t }) + '</section>' +
-      '<section class="words"><h1 class="pen">' + esc(t ? voice(t).line : '오늘 산책은 어땠어, 멍?') + '</h1>' +
-      '<p class="sub">' + DOG + ' · ' + (t ? '오늘 ' + t.durationMin + '분 걷고 와서' : w ? '마지막 산책은 ' + whenWord(w) + ' ' + w.durationMin + '분' : '아직 적은 산책이 없어요') + '</p></section>' +
+      '<section class="words">' + headHtml(t, w, '아직 적은 산책이 없어요') + '</section>' +
       '<section class="pad"><div class="acts">' + actsHtml(!!t) + '</div><div class="more"><span>' + lineWord(y, m) + '</span><button data-act="album">다이어리 보기</button></div></section>';
   }
   // 달 다이어리(노선도) — 달마다 한 장. 달마다 자란 모양이 다르다
@@ -831,7 +854,7 @@ span.hubpic{border-width:1px}
   function printLine(w) {
     var y = w.d.getFullYear(), m = w.d.getMonth(), L = lineDef(lineOf(w)), n = lineStats(y, m)[L.k].length, bi = BIG.indexOf(n), nb = nextBig(n);
     printer.innerHTML = '<h2 id="printTitle" class="sr">정거장이 생겼어요</h2><div class="stick">' + pageMap(y, m, { fresh: w.id }) + '</div>' +
-      '<p class="line">' + esc(voice(w).line) + '</p>' +
+      saidHtml(w) +
       '<p class="sub">' + L.name + '이 한 정거장 자랐어요.' + (bi >= 0 ? ' 큰 역에 닿아 ‘' + L.badge[bi] + '’ 딱지를 받았어요.' : nb ? ' 큰 역까지 ' + nb + '정거장.' : '') + (boxes() ? ' 우리 방에 선물 상자가 왔어요.' : '') + '</p>' +
       '<button class="btn go" data-act="done">확인</button>';
     printer.dataset.next = 'home';
@@ -1026,8 +1049,7 @@ span.hubpic{border-width:1px}
     var ts = todays(), t = ts.length ? ts[ts.length - 1] : null, all = walks(), w = t || all[all.length - 1], row = lastRow();
     return '<header class="top"><b class="logo">WALSON</b><span>' + dateLong(today) + '</span></header>' +
       '<section class="stage">' + (t ? cutHtml(t, true) : blankCutHtml()) + stripHtml(row, 'v', t && t.id) + '</section>' +
-      '<section class="words"><h1 class="pen">' + esc(t ? voice(t).line : '오늘 산책은 어땠어, 멍?') + '</h1>' +
-      '<p class="sub">' + DOG + ' · ' + (t ? '오늘 ' + t.durationMin + '분 걷고 와서' : '마지막 산책은 ' + whenWord(w) + ' ' + w.durationMin + '분') + '</p></section>' +
+      '<section class="words">' + headHtml(t, w, '') + '</section>' +
       '<section class="pad"><div class="acts">' + actsHtml(!!t) + '</div>' + moreHtml(row) + '</section>';
   }
 
@@ -1278,13 +1300,13 @@ span.hubpic{border-width:1px}
   }
   function detailSheet(w) {
     openSheet('<h2 id="sheetTitle" class="sr">' + esc(altOf(w)) + '</h2>' + cutHtml(w, false) +
-      '<p class="line">' + esc(voice(w).line) + '</p><p class="facts">' + whenWord(w) + ' · ' + factsOf(w) + '</p>' +
+      saidHtml(w) + '<p class="facts">' + whenWord(w) + ' · ' + factsOf(w) + '</p>' +
       '<button class="btn ink" data-act="close">닫기</button>');
   }
   function printCut(w) {
     var n = lastRow().length;
     printer.innerHTML = '<h2 id="printTitle" class="sr">컷이 뽑혔어요</h2><div class="mouth"></div><div class="chute">' + cutHtml(w, false) + '</div>' +
-      '<p class="line">' + esc(voice(w).line) + '</p>' + stripHtml(lastRow(), 'h', w.id).replace(/<button /g, '<span ').replace(/<\/button>/g, '</span>') +
+      saidHtml(w) + stripHtml(lastRow(), 'h', w.id).replace(/<button /g, '<span ').replace(/<\/button>/g, '</span>') +
       '<p class="sub">' + rowWord(n) + (boxes() ? ' 우리 방에 선물 상자가 왔어요.' : '') + '</p>' +
       '<button class="btn go" data-act="done">' + (n >= 4 ? '다이어리에서 보기' : '확인') + '</button>';
     printer.dataset.next = n >= 4 ? 'album' : 'home';
