@@ -61,7 +61,7 @@ def body_h(im):
 out = {'unit': UNIT, 'breeds': {}}
 for path in sorted(glob.glob(os.path.join(ROOT, 'sian-ref/gaemeong/*_sheet.webp'))):
     breed = os.path.basename(path)[:-len('_sheet.webp')]
-    if breed in ('hand', 'props', 'passers', 'plants', 'town', 'far', 'owner') or re.match(r'legs\d$', breed) or re.search(r'_(back|act\d?|mood)$', breed):   # 자홍 바탕 판 · 뒷모습·몸짓·기분 판은 아래에서 따로
+    if breed in ('hand', 'props', 'passers', 'plants', 'town', 'far', 'owner') or re.match(r'legs\d$', breed) or re.search(r'_(back|act\d?|mood|run)$', breed):   # 자홍 바탕 판 · 뒷모습·몸짓·기분 판은 아래에서 따로
         continue
     sheet = Image.open(path)
     W, H = sheet.size
@@ -366,6 +366,19 @@ for path in sorted(glob.glob(os.path.join(ROOT, 'sian-ref/gaemeong/*_mood_sheet.
     print(breed, 'mood k=%.3f' % k, cuts)
 
 
+# ── 뒷모습 달리기(초록 3x2, 12/29 밤) — <견종>_run_sheet.webp → icons/gaemeong/<견종>_run.webp ──
+# 윗줄 spot(뭔가 발견 — 굳음) crouch(뛰쳐나가기 직전 웅크림) brake(미끄러지며 멈춤) / 아랫줄 run0(등 모음) run1(뒷다리 차기) run2(공중). 배율은 뒷모습 판과 같다.
+RUN = ['spot', 'crouch', 'brake', 'run0', 'run1', 'run2']
+RUN_NECK = {'spot': [0.14, 0.76], 'crouch': [0.1, 0.8], 'brake': [0.1, 0.72], 'run0': [0.12, 0.8], 'run1': [0.05, 0.78], 'run2': [0.1, 0.78]}   # [컷 가운데에서 가로, 발바닥에서 위로]
+out['run'] = {}
+for path in sorted(glob.glob(os.path.join(ROOT, 'sian-ref/gaemeong/*_run_sheet.webp'))):
+    breed = os.path.basename(path)[:-len('_run_sheet.webp')]
+    k = plaza_stand_h(breed) / float(np.median([body_h(x) for x in cells_of(path.replace('_run_sheet', '_back_sheet'))[:3]]))
+    cuts = pack([(n, x, k) for n, x in zip(RUN, cells_of(path))], os.path.join(ROOT, 'icons/gaemeong', breed + '_run.webp'))
+    out['run'][breed] = {'cuts': cuts}
+    print(breed, 'run k=%.3f' % k, cuts)
+
+
 # ── 목줄 거는 자리(목덜미) — 견종·컷마다 그림에서 찾는다 ──
 # 값: [가로(컷 가운데에서, 보는 쪽이 +, 컷 너비 대비), 세로(발바닥에서 위로, 컷 키 대비)]
 FRONT = {'sit': 0.47, 'beg': 0.56, 'lie': 0.40}          # 정면 컷 — 턱 바로 아래 가운데
@@ -430,6 +443,8 @@ for breed in out['act']:
     necks[breed].update({n: v for n, v in ACT_NECK.items() if n in out['act'][breed]['cuts']})
 for breed in out['mood']:
     necks[breed].update(MOOD_NECK)
+for breed in out['run']:
+    necks[breed].update(RUN_NECK)
 
 
 # ── 뒤에서 본 컷의 몸 가운데 — 꼬리가 한쪽으로 나가면 컷 가운데와 몸 가운데가 어긋난다. 그 차이(컷 너비 대비)를 적어 두고 그릴 때 몸 가운데를 발 자리에 맞춘다 ──
@@ -457,6 +472,10 @@ for key_, sfx, names in (('back', '_back', ['bw0', 'bw1', 'bw2', 'bw3', 'bpull']
                 dx = spine_x(im.crop((r[0], r[1], r[0] + r[2], r[1] + r[3])))
                 out['cx'].setdefault(breed, {})[n] = dx
                 necks[breed][n] = [round(necks[breed][n][0] + dx, 3), necks[breed][n][1]]
+for breed, e in out['run'].items():   # 달리기 판 — 목덜미는 컷 가운데 기준으로 적어 둔 값 그대로, 몸 가운데만 잰다
+    im = Image.open(os.path.join(ROOT, 'icons/gaemeong', breed + '_run.webp')).convert('RGBA')
+    for n, r in e['cuts'].items():
+        out['cx'].setdefault(breed, {})[n] = spine_x(im.crop((r[0], r[1], r[0] + r[2], r[1] + r[3])))
 print('cx', out['cx'])
 out['neck'] = necks
 with open(os.path.join(ROOT, 'gaemeong-data.js'), 'w', encoding='utf-8') as f:

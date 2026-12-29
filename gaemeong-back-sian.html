@@ -49,6 +49,8 @@
        · 헥헥(서서) · 엎드려 쉴 때 — 소리의 박자에 맞춰 몸이 빠르게 들썩인다. 엎드려 혀 내민 그림은 아직 없어 프롬프트만 씀
      → 12/29 밤 가르시아가 헥헥 판(엎드려 셋 · 서서 셋)을 줌 — 넣음: 엎드려 쉴 때와 서서 헥헥거릴 때 혀 조금 ↔ 혀 길게가 소리 박자로 돌고, 가끔 눈을 감는다(비글)
      → 12/29 밤 가르시아가 하품 둘(사람 하품) · 재채기 녹음을 줌 "하품이 사람 하품인데 개가하는거처럼 해주면 좋긴한데" — 높이를 올려(1.5배 · 1.9배) 하품 몸짓에, 재채기는 재채기 몸짓과 오래 맡고 난 뒤의 콧김(작게)에
+     → 12/29 밤 가르시아 "뭔가 발견후 뛰어갈때 모션이 역동적이여야하는데 한장으로 통통하니까 별로야 추가컷이 필요해보여" → 달리기 판을 받아 넣음(비글):
+       뭔가 발견(굳음) → 웅크림 → 달리기 세 컷(등 모음 · 뒷다리 차기 · 공중, 발 디딜 때 먼지) → 미끄러지며 멈춤
      → 첫 겹 '흔적'을 흉내만: 전봇대·소화전·나무를 맡을 때 오늘 다녀간 개들 얼굴이 떠오르고 몇 마리인지, 쉬를 하면 몇 번째인지. 숫자·견종은 지어낸 것(서버 없음, 아무것도 안 보냄). */
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #2c2018; word-break: keep-all; }
@@ -94,7 +96,7 @@
   <div id="start"><b>개멍</b><p>뒤에서 보기 — 개가 가자는 대로<br>줄을 아래로 당기면 "가자"<br>개도, 길가 것들도 눌러 보세요</p><input id="name" maxlength="8" placeholder="개 이름 (안 적어도 돼요)" autocomplete="off" enterkeyhint="done"><button id="begin" type="button">산책 가자</button><small>다녀간 개 숫자는 시안용으로 지어낸 것</small></div>
 </div>
 <script src="plaza-data.js?v=2"></script>
-<script src="gaemeong-data.js?v=6"></script>
+<script src="gaemeong-data.js?v=7"></script>
 <script src="plaza-sound.js?v=1"></script>
 <script src="dog-sound.js?v=5"></script>
 <script>
@@ -126,8 +128,8 @@
   var dogIm = function (id) { return img('icons/plaza/' + id + '.webp?v=2'); };
   var gmIm = function (id) { return img('icons/gaemeong/' + id + '.webp?v=1'); };
   // 덧붙인 판들(12/29) — 뒤에서 본 걷기·돌아보기·끌기 / 산책 중 몸짓 / 기분별 뒷모습 걸음
-  var GB = GM.back || {}, XS = [['back', '_back'], ['act', '_act'], ['mood', '_mood']], CX = GM.cx || {};
-  function gx(d, cut) { for (var i = 0; i < XS.length; i++) { var e = (GM[XS[i][0]] || {})[d.id]; if (e && e.cuts[cut]) return { c: e.cuts[cut], im: img('icons/gaemeong/' + d.id + XS[i][1] + '.webp?v=3') }; } return null; }
+  var GB = GM.back || {}, XS = [['back', '_back'], ['act', '_act'], ['mood', '_mood'], ['run', '_run']], CX = GM.cx || {};
+  function gx(d, cut) { for (var i = 0; i < XS.length; i++) { var e = (GM[XS[i][0]] || {})[d.id]; if (e && e.cuts[cut]) return { c: e.cuts[cut], im: img('icons/gaemeong/' + d.id + XS[i][1] + '.webp?v=4') }; } return null; }
   Object.keys(GM.breeds).forEach(gmIm); XS.forEach(function (x) { Object.keys(GM[x[0]] || {}).forEach(function (id) { img('icons/gaemeong/' + id + x[1] + '.webp?v=3'); }); });
 
   function fit() {
@@ -204,7 +206,12 @@
       d.X += dX / L * st; d.z += dz / L * st; d.ph += st / (0.16 * d.b.size); d.mv = true; d.speed = v;
       if (back && gb(d, 'bw0')) {
         d.face = 1;
-        if (sp >= 2 && gb(d, 'bpull')) { d.cut = 'bpull'; d.bob = Math.abs(Math.sin(d.ph * 1.5)) * 0.05; d.tilt = Math.sin(d.ph * 1.5) * 0.05; }
+        if (sp >= 2 && gb(d, 'run0')) {   // 달리기 — 등 모음 → 뒷다리 차기 → 공중(12/29 밤에 받은 판). 그림이 오른쪽 앞을 보고 있어 왼쪽으로 갈 땐 뒤집는다
+          if (!/^run/.test(d.cut)) d.rf = dX < -0.15 ? -1 : 1;
+          var ri = Math.floor(d.ph * 0.62) % 3, was = d.cut; d.face = d.rf; d.cut = 'run' + ri; d.bob = [0, 0.035, 0.085][ri]; d.tilt = 0;
+          if (ri === 0 && was !== 'run0') { kickup(d, 3); if (d === dog) snd('patter', { v: 0.3 }); }
+        }
+        else if (sp >= 2 && gb(d, 'bpull')) { d.cut = 'bpull'; d.bob = Math.abs(Math.sin(d.ph * 1.5)) * 0.05; d.tilt = Math.sin(d.ph * 1.5) * 0.05; }
         else {
           var hp = d.mood === 'happy' && gb(d, 'hw0'), td = d.mood === 'tired' && gb(d, 'tw0'), fi = Math.floor(d.ph * (td ? 0.95 : 1.05)) % 4;
           d.cut = (hp ? HWALK : td ? TWALK : BWALK)[fi]; d.bob = fi % 2 ? (hp ? 0.03 : td ? 0 : 0.012) : 0; d.tilt = (fi === 0 ? -1 : fi === 2 ? 1 : 0) * (td ? 0.012 : 0.025);
@@ -218,8 +225,11 @@
       }
       yield;
     }
-    d.mv = false; d.bob = 0; d.tilt = 0; if (/^(bw|hw|tw|bpull)/.test(d.cut)) d.cut = d.mood === 'tired' && gb(d, 'tw1') ? 'tw1' : 'bw1'; else if (d.cut !== 'sitback') d.cut = 'stand';
+    if (/^run/.test(d.cut) && gb(d, 'brake')) { d.bob = 0; d.cut = 'brake'; kickup(d, 7); yield* wait(d, 0.32); d.face = 1; }   // 다 와서 미끄러지며 멈춘다
+    d.mv = false; d.bob = 0; d.tilt = 0; if (/^(bw|hw|tw|bpull|brake)/.test(d.cut)) d.cut = d.mood === 'tired' && gb(d, 'tw1') ? 'tw1' : 'bw1'; else if (d.cut !== 'sitback') d.cut = 'stand';
   }
+  // 뭔가 발견 — 굳어서 고개·꼬리를 세웠다가, 뛰쳐나가기 직전에 웅크린다
+  function* spotted(d, sec) { if (!gb(d, 'spot')) { yield* wait(d, sec); return; } d.face = focus && focus.X < d.X - 0.15 ? -1 : 1; d.cut = 'spot'; yield* wait(d, sec - 0.24); d.cut = 'crouch'; yield* wait(d, 0.24); }
   function puff(d, text) { var m = dims(d); parts.push({ k: 'text', s: text, X: d.X + d.face * m.w * 0.42, z: d.z, up: m.h * 0.55, vX: d.face * 0.12, vUp: 0.2, t: 0, life: 1.1 }); }
   // 킁킁 — 글자 대신 코앞의 공기가 코로 빨려 든다(굽은 숨결 셋이 모이며 작아진다). ux·uy: 코 자리(몸 너비·키에 대한 비율)
   var NOSE = { sniff: [0.47, 0.1], sniffa: [0.47, 0.29], sniffb: [0.45, 0.08], drink: [0.44, 0.24], airsniff: [0.4, 0.86], stand: [0.47, 0.6] };
@@ -232,6 +242,7 @@
       parts.push({ k: 'whiff', X: sx, z: d.z - 0.01, up: su, vX: (nx - sx) / life, vUp: (nu - su) / life, t: -i * 0.06, life: life, r: rr(0.05, 0.075) * d.b.size, f: d.face, rot: a });
     }
   }
+  function kickup(d, n) { for (var i = 0; i < n; i++) parts.push({ k: 'dust', X: d.X + rr(-0.12, 0.12), z: d.z - 0.05, up: 0.03, vX: rr(-0.35, 0.35), vUp: rr(0.2, 0.6), t: 0, life: rr(0.3, 0.55), r: rr(0.03, 0.06) }); }   // 뒤에서 볼 때 — 발밑에서 이는 먼지
   function dust(d) { var m = dims(d); for (var i = 0; i < 4; i++) parts.push({ k: 'dust', X: d.X - d.face * m.w * 0.42, z: d.z, up: 0.03, vX: -d.face * rr(0.3, 0.8), vUp: rr(0.2, 0.6), t: 0, life: rr(0.35, 0.6), r: rr(0.03, 0.07) }); }
   // tr(흔적): 그 자리에 오늘 다녀간 개들 — 맡는 동안 그 개들 얼굴이 냄새처럼 하나씩 떠오르고, 몇 마리인지 한 줄.
   //   시안이라 숫자·견종은 지어낸 것(서버 없음). 진짜로 하면 자리마다 하루치 숫자와 견종만 오간다 — 글·이름·위치 없음.
@@ -387,7 +398,7 @@
     pole: function* () {
       var o = put('pole', PW + 0.45, dog.z + 10);
       yield* walkTo(dog, rr(-0.3, 0.3), o.z - 4.4, 1.05);
-      focus = o; say(dog, '!', 0.7); hop(dog); snd('hup', { v: 0.4 }); cap('전봇대'); yield* wait(dog, 0.9);
+      focus = o; say(dog, '!', 0.7); hop(dog); snd('hup', { v: 0.4 }); cap('전봇대'); yield* spotted(dog, 0.9);
       yield* walkTo(dog, o.X - 0.52, o.z - 0.12, 2.3);
       var tr = { X: o.X - 0.22, z: o.z, n: 24 + Math.floor(R() * 40) };
       dog.face = 1; cap('전봇대 냄새'); yield* sniff(dog, rr(7, 10), '아직 맡는 중', tr);
@@ -451,7 +462,7 @@
       yield* walkTo(dog, rr(-0.3, 0.3), o.z - 5.2, 1.05);
       focus = o; cap('붕어빵 냄새');
       if (gb(dog, 'airsniff')) { dog.face = 1; yield* GEST.airsniff(dog); } else { say(dog, '!', 0.8); yield* wait(dog, 1); }
-      hop(dog, 1.8); snd('hup', { v: 0.45 });
+      hop(dog, 1.8); snd('hup', { v: 0.45 }); yield* spotted(dog, 0.5);
       yield* walkTo(dog, o.X - 0.45, o.z - 0.95, 2.5);
       dog.face = 1; var t = 0, t0 = dog.tugs, st = 0, flip = 0;
       while (t < 30) {
@@ -486,7 +497,7 @@
       var mz = dog.z + 3.4, done = false, r0 = 0.5; npc = mkDog(id, -8, mz + 0.25); npc.cut = 'stand';
       own = { legs: true, n: Math.floor(R() * 6), X: -10.4, z: mz + 0.85, ph: 0, fr: 0, ask: false, hiT: 0, col: LCOL[Math.floor(R() * LCOL.length)] };
       npc.run = (function* () { yield* walkTo(npc, r0, mz + 0.25, 1.5); npc.face = -1; while (!done) yield; })();
-      focus = { X: 0, z: mz }; say(dog, '!', 0.7); hop(dog); if (!ds('bark2', { v: 0.3, pan: -0.6 })) snd('hup', { v: 0.45 }); cap('다른 개'); yield* wait(dog, 0.7);
+      focus = { X: 0, z: mz }; say(dog, '!', 0.7); hop(dog); if (!ds('bark2', { v: 0.3, pan: -0.6 })) snd('hup', { v: 0.45 }); cap('다른 개'); yield* spotted(dog, 0.8);
       yield* walkTo(dog, -r0, mz, 2.3); dog.face = 1; dog.cut = 'stand';
       while (npc.mv) yield;
       own.stay = true; cap('서로 냄새 맡는 중'); dog.wag = 1; npc.wag = 1; own.ask = true; yield* wait(dog, 1.2);   // 견주를 누르면 인사한다
@@ -583,7 +594,7 @@
     leaves: function* () {
       var s = R() < 0.5 ? -1 : 1, o = put('leaves', s * (PW + 0.75), dog.z + 9);
       yield* walkTo(dog, rr(-0.3, 0.3), o.z - 4, 1.05);
-      focus = o; say(dog, '!', 0.7); hop(dog); snd('hup', { v: 0.4 }); cap('낙엽 더미'); yield* wait(dog, 0.8);
+      focus = o; say(dog, '!', 0.7); hop(dog); snd('hup', { v: 0.4 }); cap('낙엽 더미'); yield* spotted(dog, 0.9);
       yield* walkTo(dog, o.X - s * 0.72, o.z - 0.1, 2.3);
       dog.face = s; yield* sniff(dog, rr(1.8, 2.6));
       dog.cut = pick(dog, 'dig', 'sniff'); var t = 0;
