@@ -57,6 +57,8 @@
        · 뒤에서 본 납작 엎드리기(flat)는 헥헥 없음 — 헥헥은 나를 보고 엎드렸을 때만
        · 새소리: 4~10초 울다가 4~11초(가까운 새는 7~17초) 쉼 + 조금 느리게(낮 0.92배 · 가까운 새 0.85배)
      → 12/29 밤 가르시아 "제체기 소리는 안어울리네 새는 띄엄띄엄 우는 녹음으로 바꿔줘" → 재채기 소리 뺌(글자 '에취'로 돌아감 · 킁킁 뒤 콧김도 뺌) / 이어 도는 새소리 둘을 빼고 한 마디씩 자른 여섯 토막을 4~11초(새벽·해 질 녘 3~8초)에 한 번, 좌우 어딘가에서
+     → 12/29 밤 가르시아 "갈림길 만들기"(Claude 제안 가운데 고름) → 길이 두 갈래로 갈리고 개가 가고 싶은 쪽으로 끈다. 그냥 두면 그쪽으로 뛰어 들어가고, 줄을 당기면 돌아보고 다른 쪽으로 간다.
+       길은 코드로 그리는 것이라 그림 없이 만듦 — 고른 갈래가 '길'이 되고 다른 갈래는 거울상으로 멀어진다. 갈래마다 길가 풍경이 다르다. 한 바퀴(열여섯 가지)에 두 번. 점검: ?only=fork
      → 첫 겹 '흔적'을 흉내만: 전봇대·소화전·나무를 맡을 때 오늘 다녀간 개들 얼굴이 떠오르고 몇 마리인지, 쉬를 하면 몇 번째인지. 숫자·견종은 지어낸 것(서버 없음, 아무것도 안 보냄). */
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #2c2018; word-break: keep-all; }
@@ -148,8 +150,17 @@
   window.addEventListener('resize', fit);
 
   // ── 세계 — z: 길 따라 앞으로(m) · X: 길 가운데에서 옆으로(m, 오른쪽 +) · 길은 굽이진다 ──
-  var cz = function (z) { return 3.0 * Math.sin(z / 21) + 1.4 * Math.sin(z / 9.7 + 1); };
-  var cd = function (z) { return 3.0 / 21 * Math.cos(z / 21) + 1.4 / 9.7 * Math.cos(z / 9.7 + 1); };
+  // 갈림길(12/29 밤 "갈림길 만들기") — 길이 두 갈래로 갈린다. 내가 가는 갈래가 '길'(가운데 X=0)이고 다른 갈래는 그 거울상으로 멀어진다.
+  //   forks: { z: 갈리는 곳, dir: 내가 가는 쪽(-1 왼쪽 · 1 오른쪽), g: 펼쳐진 정도 0~1, salt: 갈래마다의 길가 풍경 씨앗 }. 지나간 뒤에도 지우지 않는다(길의 방향이 거기서 꺾였으므로)
+  var forks = [], FSL = 0.3, FK = 5;
+  function fS(u) { return u <= 0 ? 0 : u < FK ? FSL * u * u / (2 * FK) : FSL * (u - FK / 2); }   // 갈림에서 u만큼 간 곳이 옆으로 벗어난 거리
+  function fD(u) { return u <= 0 ? 0 : u < FK ? FSL * u / FK : FSL; }
+  function crotch(gr) { var w = PW / Math.max(gr, 0.03); return w < FSL * FK / 2 ? Math.sqrt(2 * FK * w / FSL) : w / FSL + FK / 2; }   // 두 갈래가 완전히 떨어지는 곳(가랑이)까지의 거리
+  var cz = function (z) { var v = 3.0 * Math.sin(z / 21) + 1.4 * Math.sin(z / 9.7 + 1); for (var i = 0; i < forks.length; i++) v += forks[i].dir * forks[i].g * fS(z - forks[i].z); return v; };
+  var cd = function (z) { var v = 3.0 / 21 * Math.cos(z / 21) + 1.4 / 9.7 * Math.cos(z / 9.7 + 1); for (var i = 0; i < forks.length; i++) v += forks[i].dir * forks[i].g * fD(z - forks[i].z); return v; };
+  function armX(f, z) { return -2 * f.dir * f.g * fS(z - f.z); }   // 다른 갈래의 가운데(내 길에서 본 X)
+  function nearArm(X, z) { var d = 99; for (var i = 0; i < forks.length; i++) { var f = forks[i]; if (z > f.z && z < f.z + 70) d = Math.min(d, Math.abs(X - armX(f, z))); } return d; }   // 가장 가까운 다른 갈래 가운데까지
+  function saltAt(z) { var v = 0; for (var i = 0; i < forks.length; i++) if (z > forks[i].z) v = forks[i].salt[forks[i].dir]; return v; }
   var cam = { z: -LREST, x: 0, yaw: 0, step: 0, tugT: 0, taut: 0, sit: 0 }, camC = 0, camD = 0, eye = CAMH, sitWant = 0;   // eye: 내 눈높이 — 쉬어 갈 때 같이 앉으면 내려간다
   function pj(X, z, up) {   // 세계 → 화면. 너무 가깝거나 뒤면 null
     var zr = z - cam.z; if (zr < 0.3) return null;
@@ -413,6 +424,28 @@
       cap('오늘 ' + (tr.n + 1) + '번째'); yield* kick(dog); yield* wait(dog, 1); cap('');
     },
 
+    // 갈림길 — 개가 가고 싶은 쪽으로 끈다. 그냥 두면 그쪽으로, 줄을 당기면 돌아보고 다른 쪽으로 간다
+    fork: function* () {
+      var c = R() < 0.5 ? -1 : 1, salt = {}, f = { z: dog.z + (CALM ? 20 : 15), dir: c, g: 0, salt: salt }; salt[c] = saltAt(f.z + 1); salt[-c] = (forks.length + 1) * 1000 + 7; forks.push(f);
+      yield* walkTo(dog, rr(-0.2, 0.2), f.z - 3.4, 1.05);
+      focus = { X: c * 2.6, z: f.z + 5 }; cap('갈림길'); yield* spotted(dog, 0.9);
+      yield* walkTo(dog, c * 0.55, f.z - 0.4, 2.3);
+      var t = 0, t0 = dog.tugs, W = CALM ? 6 : 4.2; cap(c < 0 ? '왼쪽으로 끕니다' : '오른쪽으로 끕니다');
+      while (t < W && dog.tugs === t0) {   // 그쪽으로 버티다가 나를 돌아본다
+        t += dog.dt; var lk = t % 2.4 > 1.5 && gb(dog, 'lookback'); dog.face = lk ? -c : 1; dog.cut = lk ? 'lookback' : pick(dog, 'bpull', 'sitback'); dog.jit = lk ? 0 : Math.sin(T * 30) * 0.5; dog.mv = !lk; yield;
+      }
+      dog.jit = 0; dog.mv = false;
+      if (dog.tugs !== t0) {   // 내가 당겼다 — 다른 쪽으로
+        dog.cut = pick(dog, 'lookback', 'sitback'); dog.face = c; cap('돌아봅니다'); yield* wait(dog, 0.8);
+        f.dir = -c; focus = { X: 0, z: f.z + 6 }; cap(c < 0 ? '오른쪽으로 갑니다' : '왼쪽으로 갑니다'); dog.mood = '';
+        yield* walkTo(dog, 0, f.z + 3, 1.05);
+      } else {   // 따라간다 — 신나서 뛰어 들어간다
+        cap(c < 0 ? '왼쪽으로 갑니다' : '오른쪽으로 갑니다'); dog.mood = 'happy'; focus = { X: 0, z: f.z + 6 };
+        yield* walkTo(dog, 0, f.z + 4.5, 2.3);
+      }
+      yield* walkTo(dog, rr(-0.3, 0.3), f.z + 9, 1.05); cap('');
+    },
+
     // 길가 물건 — 왼쪽·오른쪽 번갈아
     spot: function* () {
       var sp = SPOTS[spotN % SPOTS.length], s = spotN++ % 2 ? 1 : -1, o = put(sp.k, s * (PW + sp.off), dog.z + 9);
@@ -645,7 +678,7 @@
 
   function* director() {
     dog.mood = 'happy'; yield* ACT.intro();
-    var order = ['pole', 'leaves', 'rest', 'refuse', 'bike', 'along', 'water', 'spot', 'cart', 'pigeon', 'rest', 'friend', 'spot', 'poop'], only = Q.get('only');
+    var order = ['pole', 'fork', 'leaves', 'rest', 'refuse', 'bike', 'along', 'water', 'fork', 'spot', 'cart', 'pigeon', 'rest', 'friend', 'spot', 'poop'], only = Q.get('only');
     var AFTER = { friend: 'happy', along: 'happy', pigeon: 'happy', leaves: 'happy', water: 'happy', cart: 'tired', refuse: 'tired' }, carry = 'happy';   // 장면이 끝난 뒤의 기분
     if (only) order = only.split(',').filter(function (k) { return ACT[k]; });
     for (;;) {
@@ -762,6 +795,7 @@
     if (mover) mover.X += mover.v * dt;
     objs.forEach(function (o) { if (o.a < 1) o.a = Math.min(1, o.a + dt / 1.2); if (o.va) { o.X += o.vX * dt; o.z += o.vz * dt; o.alt += o.va * dt; } });
     crosses.forEach(function (c) { if (c.a < 1) c.a = Math.min(1, c.a + dt / 1.2); });
+    forks.forEach(function (f) { if (f.g < 1) f.g = Math.min(1, f.g + dt / 1.6); });
     var realStep = DOG && DOG.has('walk');
     if (dog.mv && !realStep) { stepPh += dt * dog.speed / 0.4; if (stepPh > 1) { stepPh = 0; snd('tick', { v: dog.speed > 1.8 ? 0.16 : 0.09 }); } }
     if (DOG && started) {   // 이어 도는 소리 — 발소리 · 뛴 뒤 헥헥 · 엎드려 쉬는 숨 · 비
@@ -887,11 +921,24 @@
     L.forEach(function (p) { g.lineTo(p.x, Math.min(p.y, VH + 60)); }); for (var i = Rt.length - 1; i >= 0; i--) g.lineTo(Rt[i].x, Math.min(Rt[i].y, VH + 60)); g.lineTo(Rt[0].x, VH + 60); g.closePath(); g.fill();
     g.strokeStyle = 'rgba(150,140,80,.4)'; g.lineWidth = 1.4; g.lineJoin = 'round';
     [L, Rt].forEach(function (E) { g.beginPath(); E.forEach(function (p, i) { if (i) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); }); g.stroke(); });
+    // 다른 갈래 — 내 길의 거울상. 내 길 위에 덮어 그려서 갈라지는 어귀의 안쪽 금이 가려진다
+    forks.forEach(function (f) {
+      if (f.z + 70 < cam.z || f.g <= 0) return;
+      var zs = [f.z]; ZS.forEach(function (zr) { if (cam.z + zr > f.z + 0.01 && cam.z + zr < f.z + 75) zs.push(cam.z + zr); }); if (zs[0] < cam.z + ZS[0]) zs.shift(); if (zs.length < 2) return;
+      var A = [], B = [], C = [], uc = crotch(f.g);   // 바깥 금 · 안쪽 금 · 안쪽 금 가운데 가랑이 너머
+      zs.forEach(function (z) { var o = armX(f, z), a = pj(o - f.dir * PW, z), b = pj(o + f.dir * PW, z); if (a && b) { A.push(a); B.push(b); if (z - f.z >= uc) C.push(b); } });
+      if (A.length < 2) return;
+      g.fillStyle = '#ead9b0'; g.beginPath(); A.forEach(function (q, i) { var y = Math.min(q.y, VH + 60); if (i) g.lineTo(q.x, y); else g.moveTo(q.x, y); }); for (var i = B.length - 1; i >= 0; i--) g.lineTo(B[i].x, Math.min(B[i].y, VH + 60)); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(150,140,80,.4)'; g.lineWidth = 1.4; g.lineJoin = 'round';
+      var cr = pj(-f.dir * PW, f.z + uc); if (cr && C.length) C.unshift(cr);
+      [A, C].forEach(function (E) { if (E.length < 2) return; g.beginPath(); E.forEach(function (q, i) { if (i) g.lineTo(q.x, q.y); else g.moveTo(q.x, q.y); }); g.stroke(); });
+    });
     // 길 위 자갈 · 풀포기 · 들꽃 — 자리마다 늘 같은 곳에 있어 걸으면 다가온다
     var tuft = [], peb = [], flw = [];
     for (var j = Math.floor((cam.z + 0.7) / 0.6); j < (cam.z + 24) / 0.6; j++) for (var q = 0; q < 4; q++) {
       var h1 = hs(j * 7 + q), h2 = hs(j * 13 + q * 5 + 2), X = (h1 * 2 - 1) * 8, p = pj(X, j * 0.6 + h2 * 0.6); if (!p || p.x < -20 || p.x > VW + 20) continue;
-      p.h = h2; if (Math.abs(X) < PW - 0.08) { if (h2 < 0.6) peb.push(p); } else if (Math.abs(X) > PW + 0.1) (h2 < 0.13 ? flw : tuft).push(p);
+      var na = forks.length ? nearArm(X, j * 0.6 + h2 * 0.6) : 99;
+      p.h = h2; if (Math.abs(X) < PW - 0.08 || na < PW - 0.08) { if (h2 < 0.6) peb.push(p); } else if (Math.abs(X) > PW + 0.1 && na > PW + 0.1) (h2 < 0.13 ? flw : tuft).push(p);
     }
     g.fillStyle = 'rgba(150,122,78,.34)'; g.beginPath(); peb.forEach(function (p) { var r = p.s * (0.012 + p.h * 0.02); g.moveTo(p.x + r, p.y); g.ellipse(p.x, p.y, r, r * 0.45, 0, 0, 7); }); g.fill();
     g.strokeStyle = 'rgba(88,134,58,.6)'; g.lineCap = 'round'; g.lineWidth = 1.3; g.beginPath();
@@ -900,19 +947,32 @@
   }
   // 길가 풍경 — 3m 칸마다 양쪽에 하나씩(늘 같은 자리)
   var BENCHP = +(Q.get('bench') || 0.025);   // 벤치가 놓일 몫 — ?bench=0.2 는 시안 점검용
+  function sidePick(i, sd, salt) {   // 3m 칸 하나의 한쪽에 놓일 것(없으면 null) — salt: 갈림길 뒤엔 갈래마다 다른 풍경
+    var h = hs(i * 2 + (sd > 0 ? 1 : 0) + 40 + salt), h2 = hs(i * 31 + sd * 7 + salt * 3), k, X;
+    if (h < 0.3) { k = 'zelkova'; X = PW + 2.3 + h2 * 4; } else if (h < 0.42) { k = 'ginkgo'; X = PW + 2 + h2 * 4; } else if (h < 0.5) { k = 'sapling'; X = PW + 1.2 + h2 * 2; }
+    else if (h < 0.6) { k = 'shrub'; X = PW + 1.1 + h2 * 3; } else if (h < 0.68) { k = 'pampas'; X = PW + 0.9 + h2 * 3; } else if (h < 0.76) { k = 'cosmos'; X = PW + 0.45 + h2 * 2.5; }
+    else if (h < 0.76 + BENCHP) { k = 'bench'; X = PW + 1.05; } else if (h < 0.85) { k = 'lamp'; X = PW + 0.5; } else return null;   // 벤치는 드물게(12/29 "너무 자주")
+    return { k: k, X: sd * X, z: i * 3 + h2 * 2, a: 1, sc: 1, face: sd > 0 && k === 'bench' ? -1 : 1 };
+  }
   function scenery(list) {
     for (var i = Math.floor((cam.z + 0.8) / 3); i < (cam.z + 46) / 3; i++) for (var sd = -1; sd <= 1; sd += 2) {
-      var h = hs(i * 2 + (sd > 0 ? 1 : 0) + 40), h2 = hs(i * 31 + sd * 7), k, X, z = i * 3 + h2 * 2;
-      if (h < 0.3) { k = 'zelkova'; X = PW + 2.3 + h2 * 4; } else if (h < 0.42) { k = 'ginkgo'; X = PW + 2 + h2 * 4; } else if (h < 0.5) { k = 'sapling'; X = PW + 1.2 + h2 * 2; }
-      else if (h < 0.6) { k = 'shrub'; X = PW + 1.1 + h2 * 3; } else if (h < 0.68) { k = 'pampas'; X = PW + 0.9 + h2 * 3; } else if (h < 0.76) { k = 'cosmos'; X = PW + 0.45 + h2 * 2.5; }
-      else if (h < 0.76 + BENCHP) { k = 'bench'; X = PW + 1.05; } else if (h < 0.85) { k = 'lamp'; X = PW + 0.5; } else continue;   // 벤치는 드물게(12/29 "너무 자주")
-      var clash = crosses.some(function (c) { return Math.abs(c.z - z) < 1.9; }) || (X < 3.6 && objs.some(function (o) { return o.X * sd > 0 && Math.abs(o.z - z) < 2.6; }));
-      if (!clash) list.push({ k: k, X: sd * X, z: z, a: 1, sc: 1, face: sd > 0 && k === 'bench' ? -1 : 1 });
+      var it = sidePick(i, sd, saltAt(i * 3)); if (!it) continue;
+      var X = Math.abs(it.X), z = it.z;
+      var clash = crosses.some(function (c) { return Math.abs(c.z - z) < 1.9; }) || (X < 3.6 && objs.some(function (o) { return o.X * sd > 0 && Math.abs(o.z - z) < 2.6; })) || (forks.length && nearArm(it.X, z) < PW + 1.1);
+      if (!clash) list.push(it);
     }
+    forks.forEach(function (f) {   // 다른 갈래의 길가 — 그 갈래를 골랐다면 봤을 풍경 그대로
+      if (f.z + 46 < cam.z || f.g <= 0) return;
+      for (var i = Math.floor((Math.max(cam.z + 0.8, f.z + 1)) / 3); i < (cam.z + 46) / 3; i++) for (var sd = -1; sd <= 1; sd += 2) {
+        var it = sidePick(i, sd, f.salt[-f.dir]); if (!it || it.z <= f.z) continue;
+        it.X += armX(f, it.z); it.a = f.g; if (Math.abs(it.X) > PW + 1.1) list.push(it);
+      }
+    });
     // 나무 뒤 멀찍이 — 집(앞에 울타리)과 가게
     for (var j = Math.floor((cam.z + 4) / 13); j < (cam.z + 46) / 13; j++) for (var sd2 = -1; sd2 <= 1; sd2 += 2) {
       var hh = hs(j * 5 + sd2 * 3 + 900); if (hh > 0.45) continue;
       var zz = j * 13 + hs(j * 7 + sd2) * 5, hX = sd2 * (PW + 9 + hs(j * 11 + sd2 * 2) * 3), hk = hh < 0.3 ? 'house' : 'shop';
+      if (forks.length && nearArm(hX, zz) < 5) continue;   // 다른 갈래 위엔 집을 안 짓는다
       list.push({ k: hk, X: hX, z: zz, a: 1 });
       if (hk === 'house') for (var f = -1.5; f <= 1.5; f++) list.push({ k: 'fence', X: hX + f * 1.62, z: zz - 1.7, a: 1 });
     }
