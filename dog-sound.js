@@ -1,5 +1,5 @@
 /* 강아지 소리(2026-12-29) — 전역 window.DogSound.
-   가르시아가 구해 온 진짜 강아지 소리(Pixabay)를 상황별로 잘라 둔 것 — sounds/dog/*.mp3. 자른 자리와 원본 이름은 _dev/dog-sound-cut.py.
+   가르시아가 구해 온 진짜 강아지 소리(Pixabay)를 상황별로 잘라 둔 것 — sounds/dog/*.mp3. 자른 자리와 원본 이름은 _dev/dog-sound-cut.py. 새소리·바람·부엉이·킁킁도 같은 날 저녁에 받은 녹음.
    아무 화면에서나 쓸 수 있게 따로 둔다(왈왈광장 소리 plaza-sound.js는 그대로). 끄고 켜는 것은 그쪽과 같은 저장 칸을 쓴다.
 
    쓰는 법
@@ -16,8 +16,12 @@
     breath: { say: '엎드려 쉬는 숨', loop: true },
     rain:   { say: '빗소리(파일 없이 만든다)', loop: true, syn: true },
     whistle: { say: '휘파람 — 개를 부를 때(파일 없이 만든다)', syn: true },
-    day:    { say: '낮의 둘레 소리 — 바람결과 새(파일 없이 만든 임시 · 진짜 녹음을 받으면 바꾼다)', loop: true, syn: true },
-    night:  { say: '밤의 둘레 소리 — 풀벌레(파일 없이 만든 임시)', loop: true, syn: true },
+    day:    { say: '낮의 새소리 — 늘 깔린다', loop: true, xf: 2 },
+    chirp:  { say: '가까이서 우는 새 한 마리 — 새벽 · 해 질 녘', loop: true, xf: 1.5 },
+    wind:   { say: '나뭇잎 스치는 바람 — 낮이나 밤이나 늘 깔린다', loop: true, xf: 2 },
+    owl:    { say: '부엉이 두 번 — 밤에 가끔' },
+    sniff1: { say: '킁킁(두 번)' },
+    sniff2: { say: '킁킁(두 번) 둘' },
     shake:  { say: '부르르 털기' },
     lick:   { say: '발 핥기 — 쉴 때' },
     drink:  { say: '물 마시기' },
@@ -33,7 +37,7 @@
     whine2: { say: '낑낑(짧게)' },
     cry:    { say: '크게 우는 소리 — 지금은 안 씀' }
   };
-  const AC = window.AudioContext || window.webkitAudioContext, XF = 0.4;   // XF: 이어 돌 때 앞뒤를 겹치는 길이(초)
+  const AC = window.AudioContext || window.webkitAudioContext, XF0 = 0.4;   // 이어 돌 때 앞뒤를 겹치는 길이(초) — 긴 둘레 소리는 목록의 xf만큼 길게
   const raw = {}, buf = {}, loops = {};
   let ctx = null, bus = null, muted = false;
   try { muted = localStorage.getItem('walson_plaza_mute') === '1'; } catch (e) { /* 못 읽어도 소리는 켬 */ }
@@ -45,7 +49,7 @@
   function load(names) { (names || Object.keys(LIST)).forEach((n) => { if (LIST[n]) fetchOne(n); }); }
   async function decode(names) {
     await Promise.all((names || Object.keys(LIST)).filter((n) => LIST[n] && !buf[n]).map(async (n) => {
-      if (LIST[n].syn) { buf[n] = ({ rain: rainBuf, whistle: whistleBuf, day: dayBuf, night: nightBuf })[n](); return; }
+      if (LIST[n].syn) { buf[n] = ({ rain: rainBuf, whistle: whistleBuf })[n](); return; }
       const a = await fetchOne(n); if (!a) return;
       buf[n] = await new Promise((ok) => { try { ctx.decodeAudioData(a.slice(0), ok, () => ok(null)); } catch (e) { ok(null); } });
     }));
@@ -54,38 +58,6 @@
     const sr = ctx.sampleRate, b = ctx.createBuffer(1, sr * 4, sr), d = b.getChannelData(0);
     let lp = 0, s = 12345;
     for (let i = 0; i < d.length; i++) { s = (s * 1664525 + 1013904223) >>> 0; const w = s / 4294967296 * 2 - 1; lp += (w - lp) * 0.35; d[i] = (w - lp) * 0.5 + lp * 0.25; }
-    return b;
-  }
-  function air(d, amp) {   // 아주 여린 바람결 — 가운데 높이만 남긴 잡음이 천천히 세졌다 약해진다(한 벌 안에서 세 번 — 돌려도 이어진다)
-    let a = 0, b = 0, s = 2468;
-    for (let i = 0; i < d.length; i++) { s = (s * 1664525 + 1013904223) >>> 0; const w = s / 4294967296 * 2 - 1; a += (w - a) * 0.12; b += (w - b) * 0.025; d[i] += (a - b) * amp * (0.62 + 0.38 * Math.sin(2 * Math.PI * 3 * i / d.length)); }
-  }
-  function dayBuf() {   // 낮 — 바람결 위에 새 몇 마리가 드문드문(16초, 앞뒤를 겹쳐 돌린다). 받은 녹음이 없어 만든 임시
-    const sr = ctx.sampleRate, b = ctx.createBuffer(1, sr * 16, sr), d = b.getChannelData(0);
-    let s = 97531; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-    air(d, 0.07);
-    for (let k = 0, at = 0.7; at < 15; k++) {   // 한 마디 = 짧은 소리 둘~다섯
-      const kind = r() < 0.5, notes = 2 + Math.floor(r() * 4), f0 = kind ? 2500 + r() * 900 : 3400 + r() * 1300, amp = 0.05 + r() * 0.09;
-      let u = at;
-      for (let j = 0; j < notes; j++) {
-        const len = kind ? 0.09 + r() * 0.06 : 0.05 + r() * 0.04, fa = f0 * (1 + (r() - 0.5) * 0.18), fb = fa * (kind ? 0.72 + r() * 0.1 : 1.18 + r() * 0.2), i0 = Math.floor(u * sr), n = Math.floor(len * sr);
-        let ph = 0;
-        for (let i = 0; i < n && i0 + i < d.length; i++) { const x = i / n, f = fa + (fb - fa) * x * x + (kind ? 0 : Math.sin(x * 38) * 160); ph += 2 * Math.PI * f / sr; d[i0 + i] += Math.sin(ph) * Math.sin(Math.PI * x) ** 2 * amp; }
-        u += len + 0.03 + r() * 0.07;
-      }
-      at = u + 0.5 + r() * 1.7;
-    }
-    return b;
-  }
-  function nightBuf() {   // 밤 — 풀벌레 둘이 서로 다른 박자로(12초). 받은 녹음이 없어 만든 임시
-    const sr = ctx.sampleRate, b = ctx.createBuffer(1, sr * 12, sr), d = b.getChannelData(0);
-    air(d, 0.05);
-    [[4300, 0.62, 0.05, 0], [4850, 0.83, 0.032, 0.31]].forEach(([f, per, amp, off]) => {
-      for (let at = off; at < 11.9; at += per) for (let j = 0; j < 3; j++) {   // 찌-찌-찌 세 번
-        const i0 = Math.floor((at + j * 0.042) * sr), n = Math.floor(0.026 * sr);
-        for (let i = 0; i < n && i0 + i < d.length; i++) { const x = i / n; d[i0 + i] += Math.sin(2 * Math.PI * f * i / sr) * Math.sin(Math.PI * x) * amp; }
-      }
-    });
     return b;
   }
   function whistleBuf() {   // 휘파람 두 마디 — 올라가는 맑은 소리
@@ -127,7 +99,7 @@
   function spin(n) {
     const L = loops[n]; if (!L || !L.on || !ctx) return;
     if (ctx.state !== 'running') { L.timer = setTimeout(() => spin(n), 500); return; }
-    const b = buf[n], t = ctx.currentTime, s = ctx.createBufferSource(), g = ctx.createGain(), d = b.duration;
+    const b = buf[n], t = ctx.currentTime, s = ctx.createBufferSource(), g = ctx.createGain(), d = b.duration, XF = LIST[n].xf || XF0;
     s.buffer = b; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1, t + XF); g.gain.setValueAtTime(1, t + d - XF); g.gain.linearRampToValueAtTime(0.0001, t + d);
     s.connect(g); g.connect(L.g); s.start(t); s.stop(t + d + 0.05);
     L.timer = setTimeout(() => spin(n), (d - XF) * 1000);

@@ -152,6 +152,14 @@ if os.path.exists(bw):
         print('tap (78, 150) basin (358, 154)')
     os.remove(bw)
 
+# 벤치(12/29 "벤치도 방향이 어색해") — 길 왼쪽에 길과 나란히 놓여 길 쪽을 보는 벤치를 끝에서 본 한 장. 오른쪽은 뒤집어 쓴다
+bs = os.path.join(ROOT, 'sian-ref/gaemeong/bench_ref.webp')
+if os.path.exists(bs):
+    b = group(key_magenta(Image.open(bs)))
+    b = b.resize((round(b.width * 720 / b.height), 720), Image.LANCZOS)
+    b.save(os.path.join(ROOT, 'icons/gaemeong/bench.webp'), quality=90, method=6)
+    print('bench', b.size)
+
 # 다른 견주(12/29) — 손 판: 내 왼손 흔들기 둘 · 쓰레기통 · 옆에 선 사람의 손 셋
 ownp = os.path.join(ROOT, 'sian-ref/gaemeong/owner_sheet.webp')
 if os.path.exists(ownp):
@@ -256,7 +264,9 @@ for path in sorted(glob.glob(os.path.join(ROOT, 'sian-ref/gaemeong/*_back_sheet.
 # 크기: 서 있는 옆모습 칸의 등 높이를 원본 서기 그림의 등 높이와 같게.
 ACT = ['shake0', 'shake1', 'scratch', 'yawn', 'airsniff', 'alert']
 ACT2 = ['tilt', 'pant', 'sneeze', 'dig', 'rollrub', 'flat']
-ACT_NECK = {'shake0': [0.06, 0.63], 'shake1': [0.06, 0.63], 'scratch': [0.0, 0.47], 'yawn': [0.04, 0.6], 'airsniff': [0.16, 0.7], 'alert': [0.16, 0.7],
+ACT3 = ['shakeL', 'shakeC', 'shakeR', 'sniffa', 'sniffb', 'drink']   # 12/29 셋째 판: 털기 앞모습(고개 왼쪽·가운데·오른쪽) / 옆모습 킁킁 둘 · 물 마시기
+ACT_NECK = {'shakeL': [0, 0.5], 'shakeC': [0, 0.5], 'shakeR': [0, 0.5], 'sniffa': [0.1, 0.78], 'sniffb': [0.1, 0.78], 'drink': [0.1, 0.78],
+            'shake0': [0.06, 0.63], 'shake1': [0.06, 0.63], 'scratch': [0.0, 0.47], 'yawn': [0.04, 0.6], 'airsniff': [0.16, 0.7], 'alert': [0.16, 0.7],
             'tilt': [0.05, 0.5], 'pant': [0.04, 0.5], 'sneeze': [0.12, 0.72], 'dig': [0.1, 0.5], 'rollrub': [0.2, 0.45], 'flat': [0.0, 0.68]}
 
 
@@ -273,6 +283,24 @@ def cells_of(path):
     W, H = sheet.size
     rgba = key(sheet)
     return [biggest(rgba[(i // 3) * H // 2:(i // 3 + 1) * H // 2, (i % 3) * W // 3:(i % 3 + 1) * W // 3]) for i in range(6)]
+
+
+def same_feet(cells):
+    """제자리에서 번갈아 보일 컷들 — 발 자리가 안 움직이게 같은 크기 판에 발 가운데를 맞춰 놓는다."""
+    feet = []
+    for c in cells:
+        a = np.asarray(c)[..., 3] > 40
+        xs = np.where(a[int(a.shape[0] * 0.92):].any(axis=0))[0]
+        feet.append((xs.min() + xs.max()) / 2)
+    L = max(feet)
+    Rr = max(c.width - f for c, f in zip(cells, feet))
+    Hh = max(c.height for c in cells)
+    out_ = []
+    for c, f in zip(cells, feet):
+        im = Image.new('RGBA', (int(round(L + Rr)), Hh), (0, 0, 0, 0))
+        im.paste(c, (int(round(L - f)), Hh - c.height))
+        out_.append(im)
+    return out_
 
 
 def pack(named, dst):
@@ -306,6 +334,11 @@ for path in sorted(glob.glob(os.path.join(ROOT, 'sian-ref/gaemeong/*_act_sheet.w
         b = cells_of(p2)
         k2 = want / back_h(b[2])                                                 # 재채기 칸(서 있는 옆모습)
         named += [(n, c, k2) for n, c in zip(ACT2, b)]
+    p3 = path.replace('_act_sheet', '_act3_sheet')
+    if os.path.exists(p3):
+        c3 = cells_of(p3)
+        k3 = want / float(np.median([back_h(x) for x in c3[3:]]))                # 아랫줄(옆모습)의 등 높이
+        named += [(n, c, k3) for n, c in zip(ACT3, same_feet(c3[:3]) + same_feet(c3[3:]))]
     cuts = pack(named, os.path.join(ROOT, 'icons/gaemeong', breed + '_act.webp'))
     out['act'][breed] = {'cuts': cuts}
     print(breed, 'act k=%.3f' % k1, cuts)
