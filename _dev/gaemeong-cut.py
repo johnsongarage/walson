@@ -152,6 +152,42 @@ if os.path.exists(bw):
         print('tap (78, 150) basin (358, 154)')
     os.remove(bw)
 
+# 내 손잡이 — 빨강을 민트로(12/29 "지금은 목줄이 빨간색인데 민트로 해줘 덜 정치적이여보여야해"). 빨간 덩어리 가운데 가장 큰 것(손잡이 고리)만, 손 테두리의 붉은 선은 그대로
+def mint_handle(path):
+    import colorsys
+    from PIL import ImageFilter
+    im = Image.open(path).convert('RGBA')
+    a = np.asarray(im).astype(np.float32) / 255
+    mx, mn = a[..., :3].max(-1), a[..., :3].min(-1)
+    d = np.maximum(mx - mn, 1e-6)
+    r, g_, b_ = a[..., 0], a[..., 1], a[..., 2]
+    hue = np.where(mx == r, ((g_ - b_) / d) % 6, np.where(mx == g_, (b_ - r) / d + 2, (r - g_) / d + 4)) * 60
+    sat = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1e-6), 0)
+    red = (a[..., 3] > 0.3) & (sat > 0.42) & ((hue < 14) | (hue > 345))
+    core = ndi.binary_erosion(red, iterations=5)
+    lab, n = ndi.label(core)
+    if n == 0:
+        return
+    big = lab == (int(np.argmax(ndi.sum(core, lab, range(1, n + 1)))) + 1)
+    m = ndi.binary_dilation(big, iterations=8) & (red | ndi.binary_dilation(big, iterations=6))
+    v = mx
+    hsv = np.stack([np.full_like(v, 163 / 360), np.clip(sat * 0.78, 0, 1), np.clip(v * 1.06 + 0.02, 0, 1)], -1)
+    i = np.floor(hsv[..., 0] * 6).astype(int) % 6
+    f = hsv[..., 0] * 6 - np.floor(hsv[..., 0] * 6)
+    pq, q, t = hsv[..., 2] * (1 - hsv[..., 1]), hsv[..., 2] * (1 - f * hsv[..., 1]), hsv[..., 2] * (1 - (1 - f) * hsv[..., 1])
+    vv = hsv[..., 2]
+    rgb = np.select([(i == k)[..., None] for k in range(6)], [np.stack(c, -1) for c in ((vv, t, pq), (q, vv, pq), (pq, vv, t), (pq, q, vv), (t, pq, vv), (vv, pq, q))])
+    w = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2))).astype(np.float32)[..., None] / 255
+    a[..., :3] = a[..., :3] * (1 - w) + rgb * w
+    Image.fromarray((a * 255).round().astype(np.uint8), 'RGBA').save(path, quality=92, method=6)
+    print('mint', os.path.basename(path), int(m.sum()))
+
+
+for hn in ('hand_hold', 'hand_pull'):
+    hp_ = os.path.join(ROOT, 'icons/gaemeong', hn + '.webp')
+    if os.path.exists(hp_):
+        mint_handle(hp_)
+
 # 벤치(12/29 "벤치도 방향이 어색해") — 길 왼쪽에 길과 나란히 놓여 길 쪽을 보는 벤치를 끝에서 본 한 장. 오른쪽은 뒤집어 쓴다
 bs = os.path.join(ROOT, 'sian-ref/gaemeong/bench_ref.webp')
 if os.path.exists(bs):

@@ -16,8 +16,8 @@
     breath: { say: '엎드려 쉬는 숨', loop: true },
     rain:   { say: '빗소리(파일 없이 만든다)', loop: true, syn: true },
     whistle: { say: '휘파람 — 개를 부를 때(파일 없이 만든다)', syn: true },
-    day:    { say: '낮의 새소리 — 늘 깔린다', loop: true, xf: 2 },
-    chirp:  { say: '가까이서 우는 새 한 마리 — 새벽 · 해 질 녘', loop: true, xf: 1.5 },
+    day:    { say: '낮의 새소리 — 늘 깔린다', loop: true, xf: 2, rate: 0.92 },
+    chirp:  { say: '가까이서 우는 새 한 마리 — 새벽 · 해 질 녘', loop: true, xf: 1.5, rate: 0.85 },
     wind:   { say: '나뭇잎 스치는 바람 — 낮이나 밤이나 늘 깔린다', loop: true, xf: 2 },
     owl:    { say: '부엉이 두 번 — 밤에 가끔' },
     sniff1: { say: '킁킁(두 번)' },
@@ -102,8 +102,8 @@
   function spin(n) {
     const L = loops[n]; if (!L || !L.on || !ctx) return;
     if (ctx.state !== 'running') { L.timer = setTimeout(() => spin(n), 500); return; }
-    const b = buf[n], t = ctx.currentTime, s = ctx.createBufferSource(), g = ctx.createGain(), d = b.duration, XF = LIST[n].xf || XF0;
-    s.buffer = b; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1, t + XF); g.gain.setValueAtTime(1, t + d - XF); g.gain.linearRampToValueAtTime(0.0001, t + d);
+    const b = buf[n], t = ctx.currentTime, s = ctx.createBufferSource(), g = ctx.createGain(), rate = LIST[n].rate || 1, d = b.duration / rate, XF = LIST[n].xf || XF0;   // rate: 느리게 돌리기(새소리)
+    s.buffer = b; s.playbackRate.value = rate; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1, t + XF); g.gain.setValueAtTime(1, t + d - XF); g.gain.linearRampToValueAtTime(0.0001, t + d);
     s.connect(g); g.connect(L.g); s.start(t); s.stop(t + d + 0.05);
     L.timer = setTimeout(() => spin(n), (d - XF) * 1000);
   }
