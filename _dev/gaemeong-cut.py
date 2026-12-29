@@ -151,3 +151,69 @@ if os.path.exists(bgp):
     bg.paste(patch, (x0, y0), mask.filter(ImageFilter.GaussianBlur(5)))
     bg.save(os.path.join(ROOT, 'icons/gaemeong/bg-street.webp'), quality=90, method=6)
     print('bg', bg.size)
+
+
+# ── 목줄 거는 자리(목덜미) — 견종·컷마다 그림에서 찾는다 ──
+# 값: [가로(컷 가운데에서, 보는 쪽이 +, 컷 너비 대비), 세로(발바닥에서 위로, 컷 키 대비)]
+FRONT = {'sit': 0.47, 'beg': 0.56, 'lie': 0.40}          # 정면 컷 — 턱 바로 아래 가운데
+FIXED = {'sitback': None, 'belly': (0.12, 0.50), 'sleep': (0.10, 0.55)}
+
+
+def nape(im):
+    """옆모습(오른쪽 봄): 머리 꼭대기에서 뒤로 내려와 등이 시작되는 곳."""
+    a = np.asarray(im)[..., 3] > 60
+    h, w = a.shape
+    top = np.where(a.any(axis=0), a.argmax(axis=0), h).astype(float)
+    top = ndi.uniform_filter1d(top, max(3, w // 40))
+    xs = np.arange(w)
+    right = xs >= w * 0.5
+    hx = int(xs[right][np.argmin(top[right])])                 # 머리(오른쪽 절반에서 가장 높은 곳)
+    back = float(np.median(top[int(w * 0.28):int(w * 0.5)]))   # 등 높이
+    if back <= top[hx] + h * 0.04:                             # 머리가 등보다 안 높다(킁킁) — 어깨 위
+        x = int(w * 0.6)
+    else:
+        lim = top[hx] + (back - top[hx]) * 0.72
+        x = hx
+        while x > int(w * 0.3) and top[x] < lim:
+            x -= 1
+    y = top[x] + h * 0.05
+    return [round((x - w / 2) / w, 3), round((h - y) / h, 3)]
+
+
+def back_nape(im):
+    """뒤통수 앉기: 머리 아래 목이 잘록한 곳 가운데."""
+    a = np.asarray(im)[..., 3] > 60
+    h, w = a.shape
+    rows = a.sum(axis=1).astype(float)
+    seg = rows[int(h * 0.2):int(h * 0.6)]
+    y = int(h * 0.2) + int(np.argmin(ndi.uniform_filter1d(seg, max(3, h // 30))))
+    xs = np.where(a[y])[0]
+    return [round(((xs.min() + xs.max()) / 2 - w / 2) / w, 3), round((h - y - h * 0.03) / h, 3)]
+
+
+def neck_of(name, im):
+    if name in FRONT:
+        return [0, FRONT[name]]
+    if name == 'sitback':
+        return back_nape(im)
+    if name in FIXED:
+        return list(FIXED[name])
+    return nape(im)
+
+
+src = open(os.path.join(ROOT, 'plaza-data.js'), encoding='utf-8').read()
+necks = {}
+for m in re.finditer(r'^\s*(\w+): (\{"name".*\}),?\s*$', src, re.M):
+    breed, cuts = m.group(1), json.loads(m.group(2))['cuts']
+    pl = Image.open(os.path.join(ROOT, 'icons/plaza', breed + '.webp')).convert('RGBA')
+    necks[breed] = {n: neck_of(n, pl.crop((r[0], r[1], r[0] + r[2], r[1] + r[3]))) for n, r in cuts.items()}
+    if breed in out['breeds']:
+        gmim = Image.open(os.path.join(ROOT, 'icons/gaemeong', breed + '.webp')).convert('RGBA')
+        for n, r in out['breeds'][breed]['cuts'].items():
+            necks[breed][n] = neck_of(n, gmim.crop((r[0], r[1], r[0] + r[2], r[1] + r[3])))
+out['neck'] = necks
+with open(os.path.join(ROOT, 'gaemeong-data.js'), 'w', encoding='utf-8') as f:
+    f.write('// 개멍 자세 컷 자리 · 목줄 거는 자리 — _dev/gaemeong-cut.py가 만든다(손으로 고치지 않음). 크기는 plaza-data.js와 같은 축척.\n')
+    f.write('// neck: 견종 → 컷 → [가로(컷 가운데에서 보는 쪽 +, 너비 대비), 세로(발바닥에서 위로, 키 대비)]\n')
+    f.write('window.GAEMEONG_DATA = ' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n')
+print('neck', len(necks), 'breeds')

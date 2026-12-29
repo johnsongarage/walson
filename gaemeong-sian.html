@@ -49,7 +49,7 @@
   <div id="start"><b>개멍</b><p>개가 가자는 대로</p><button id="begin" type="button">산책 가자</button></div>
 </div>
 <script src="plaza-data.js?v=2"></script>
-<script src="gaemeong-data.js?v=1"></script>
+<script src="gaemeong-data.js?v=2"></script>
 <script src="plaza-sound.js?v=1"></script>
 <script>
 (function () {
@@ -368,6 +368,7 @@
   function body(d, dt) {
     if (d.hop > 0 || d.vy > 0) { d.hop += d.vy * dt; d.vy -= 2400 * dt; if (d.hop <= 0) { d.hop = 0; d.vy = 0; } }
     if (d.sayT > 0) { d.sayT -= dt; if (d.sayT <= 0) d.say = null; }
+    var t = neckAt(d), k = Math.min(1, dt * 16); if (d.nx == null) { d.nx = t.x; d.ny = t.y; } d.nx += (t.x - d.nx) * k; d.ny += (t.y - d.ny) * k;
   }
   var stepPh = 0;
   function update(dt) {
@@ -410,9 +411,12 @@
       g.strokeText(d.say, X + d.face * m.w * 0.2, ty); g.fillText(d.say, X + d.face * m.w * 0.2, ty);
     }
   }
-  function neck(d) {   // 줄이 걸리는 목덜미
-    var m = dims(d), low = d.cut === 'sniff' || d.cut === 'lie' || d.cut === 'belly' || d.cut === 'sleep', back = d.cut === 'sitback';
-    return { x: sx(d.x) + d.jit + (back ? 0 : d.face * m.w * (d.cut === 'brace' ? 0.24 : 0.16)), y: sy(d.y) - d.hop - d.bob - m.h * (low ? 0.5 : back ? 0.6 : 0.66) };
+  // 줄이 걸리는 목덜미 — 견종·자세마다 그림에서 찾아 둔 자리(gaemeong-data.js neck). 자세가 바뀌면 툭 튀지 않고 따라간다(body에서)
+  var NECK = GM.neck || {};
+  function neckAt(d) { var m = dims(d), n = (NECK[d.id] || {})[d.cut] || [0.16, 0.66]; return { x: d.face * n[0] * m.w, y: n[1] * m.h }; }
+  function neck(d) { if (d.nx == null) { var t = neckAt(d); d.nx = t.x; d.ny = t.y; } return { x: sx(d.x) + d.jit + d.nx, y: sy(d.y) - d.hop - d.bob - d.ny }; }
+  function clip(n, y) {   // 줄 끝 고리
+    var r = 7 * gy(y); g.fillStyle = '#e4e2dc'; g.strokeStyle = 'rgba(58,42,28,.9)'; g.lineWidth = 3; g.beginPath(); g.arc(n.x, n.y, r, 0, 7); g.fill(); g.stroke();
   }
   function leash(ax, ay, bx, by, taut, col) {
     var sag = (1 - taut) * 150 + 6, mx2 = (ax + bx) / 2, my2 = (ay + by) / 2 + sag;
@@ -462,13 +466,13 @@
       drawObj(o);
     });
     // 다른 개의 줄 — 화면 아래 밖에 있는 그 집 보호자에게
-    if (npc) { var n = neck(npc); leash(sx(npc.x + npc.own), VH + 40, n.x, n.y, 0.45, '#5a8fc0'); }
+    if (npc) { var n = neck(npc); leash(sx(npc.x + npc.own), VH + 40, n.x, n.y, 0.45, '#5a8fc0'); clip(n, npc.y); }
     // 내 손과 줄 — 손 그림은 아래에서 올라온 팔, 손잡이 고리 끝(쇠고리)에서 줄이 시작한다
     var pull = me.tugT > 0, hi = IM[pull ? SRC.hand_pull : SRC.hand_hold], HAND = pull ? { px: 0.65, rx: 0.385 } : { px: 0.63, rx: 0.43 };
     var hx = clamp(VW / 2 + (me.x - cx) * 0.9, 110, VW - 250) + (pull ? -Math.sign(dog.x - me.x || 1) * 34 : 0) + Math.sin(me.step * Math.PI * 2) * 8, hy = VH + 46 + (pull ? 34 : 0);
     var nk = neck(dog), HH = 400, hw = hi.rdy ? HH * hi.naturalWidth / hi.naturalHeight : 190, ha = clamp((nk.x - hx) / 1100, -0.32, 0.32);
     var lx = (HAND.rx - HAND.px) * hw, ly = -HH * 0.972, rx = hx + lx * Math.cos(ha) - ly * Math.sin(ha), ry = hy + lx * Math.sin(ha) + ly * Math.cos(ha);
-    leash(rx, ry, nk.x, nk.y, me.taut, '#c0453f');
+    leash(rx, ry, nk.x, nk.y, me.taut, '#c0453f'); clip(nk, dog.y);
     if (hi.rdy) { g.save(); g.translate(hx, hy); g.rotate(ha); g.drawImage(hi, -HAND.px * hw, -HH, hw, HH); g.restore(); }
     parts.forEach(function (p) {
       var u = p.t / p.life;
@@ -509,7 +513,7 @@
   var sel = document.getElementById('breed');
   D.order.forEach(function (id) { var o = document.createElement('option'); o.value = id; o.textContent = D.breeds[id].name; sel.appendChild(o); });
   sel.value = breedId;
-  sel.addEventListener('change', function () { dog.id = sel.value; dog.b = D.breeds[sel.value]; dog.im = dogIm(sel.value); });
+  sel.addEventListener('change', function () { dog.id = sel.value; dog.b = D.breeds[sel.value]; dog.im = dogIm(sel.value); dog.nx = null; });
 
   fit(); cx = me.x + (dog.x - me.x) * 0.55; showTally();
   if (Q.get('auto')) begin(false);
