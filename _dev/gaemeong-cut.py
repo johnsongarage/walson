@@ -61,7 +61,7 @@ def body_h(im):
 out = {'unit': UNIT, 'breeds': {}}
 for path in sorted(glob.glob(os.path.join(ROOT, 'sian-ref/gaemeong/*_sheet.webp'))):
     breed = os.path.basename(path)[:-len('_sheet.webp')]
-    if breed in ('hand', 'props', 'passers'):   # 자홍 바탕 판은 아래에서 따로
+    if breed in ('hand', 'props', 'passers') or re.search(r'_(back|act\d?|mood)$', breed):   # 자홍 바탕 판 · 뒷모습·몸짓·기분 판은 아래에서 따로
         continue
     sheet = Image.open(path)
     W, H = sheet.size
@@ -153,6 +153,110 @@ if os.path.exists(bgp):
     print('bg', bg.size)
 
 
+# ── 뒷모습 판(초록 3x2, 12/29) — sian-ref/gaemeong/<견종>_back_sheet.webp → icons/gaemeong/<견종>_back.webp ──
+# 칸 차례: bw0 bw1 bw2(뒤에서 본 걷기) / bw3(걷다 고개 돌림) lookback(돌아보기) bpull(앞으로 끌기)
+# 크기: 걷기 세 칸의 키(머리 끝~발)를 광장 서기 컷 키와 같게.
+BACK = ['bw0', 'bw1', 'bw2', 'bw3', 'lookback', 'bpull']
+BACK_NECK = {'bw0': [0, 0.78], 'bw1': [0, 0.78], 'bw2': [0, 0.78], 'bw3': [-0.03, 0.76], 'lookback': [0.05, 0.69], 'bpull': [0, 0.8]}
+out['back'] = {}
+for path in sorted(glob.glob(os.path.join(ROOT, 'sian-ref/gaemeong/*_back_sheet.webp'))):
+    breed = os.path.basename(path)[:-len('_back_sheet.webp')]
+    sheet = Image.open(path)
+    W, H = sheet.size
+    rgba = key(sheet)
+    cells = [biggest(rgba[(i // 3) * H // 2:(i // 3 + 1) * H // 2, (i % 3) * W // 3:(i % 3 + 1) * W // 3]) for i in range(6)]
+    k = plaza_stand_h(breed) / float(np.median([body_h(c) for c in cells[:3]]))
+    cuts, x, hmax, tiles = {}, 0, 0, []
+    for name, c in zip(BACK, cells):
+        w, h = max(1, round(c.width * k)), max(1, round(c.height * k))
+        p = np.asarray(c).astype(np.float32)
+        p[..., :3] *= p[..., 3:4] / 255
+        tiles.append((x, Image.fromarray(np.asarray(Image.fromarray(p.astype(np.uint8), 'RGBa').resize((w, h), Image.LANCZOS).convert('RGBA')))))
+        cuts[name] = [x, 0, w, h]
+        x += w + PAD
+        hmax = max(hmax, h)
+    atlas = Image.new('RGBA', (x - PAD, hmax), (0, 0, 0, 0))
+    for (tx, t) in tiles:
+        atlas.paste(t, (tx, 0))
+    atlas.save(os.path.join(ROOT, 'icons/gaemeong', breed + '_back.webp'), quality=90, method=6)
+    out['back'][breed] = {'cuts': cuts}
+    print(breed, 'back k=%.3f' % k, atlas.size, cuts)
+
+
+# ── 몸짓 판 둘(초록 3x2, 12/29) — <견종>_act_sheet.webp + <견종>_act2_sheet.webp → icons/gaemeong/<견종>_act.webp ──
+# act:  shake0 shake1(부르르 털기 — 번갈아) scratch(귀 긁기) / yawn(하품) airsniff(허공 킁킁) alert(귀 쫑긋 얼어붙기)
+# act2: tilt(갸웃·정면) pant(헥헥·정면) sneeze(재채기) / dig(땅 파기) rollrub(등 비비기) flat(납작 엎드리기·뒤)
+# 크기: 서 있는 옆모습 칸의 등 높이를 원본 서기 그림의 등 높이와 같게.
+ACT = ['shake0', 'shake1', 'scratch', 'yawn', 'airsniff', 'alert']
+ACT2 = ['tilt', 'pant', 'sneeze', 'dig', 'rollrub', 'flat']
+ACT_NECK = {'shake0': [0.06, 0.63], 'shake1': [0.06, 0.63], 'scratch': [0.0, 0.47], 'yawn': [0.04, 0.6], 'airsniff': [0.16, 0.7], 'alert': [0.16, 0.7],
+            'tilt': [0.05, 0.5], 'pant': [0.04, 0.5], 'sneeze': [0.12, 0.72], 'dig': [0.1, 0.5], 'rollrub': [0.2, 0.45], 'flat': [0.0, 0.68]}
+
+
+def back_h(im):
+    """옆모습(오른쪽 봄)의 등 높이 — 꼬리·머리를 뺀 등 가운데에서 발끝까지."""
+    a = np.asarray(im)[..., 3] > 40
+    h, w = a.shape
+    top = np.where(a.any(axis=0), a.argmax(axis=0), h)
+    return h - float(np.median(top[int(w * 0.32):int(w * 0.48)]))
+
+
+def cells_of(path):
+    sheet = Image.open(path)
+    W, H = sheet.size
+    rgba = key(sheet)
+    return [biggest(rgba[(i // 3) * H // 2:(i // 3 + 1) * H // 2, (i % 3) * W // 3:(i % 3 + 1) * W // 3]) for i in range(6)]
+
+
+def pack(named, dst):
+    """(이름, 그림, 배율) 목록 → 한 줄 아틀라스. 컷 자리 dict를 돌려준다."""
+    cuts, x, hmax, tiles = {}, 0, 0, []
+    for name, c, k in named:
+        w, h = max(1, round(c.width * k)), max(1, round(c.height * k))
+        p = np.asarray(c).astype(np.float32)
+        p[..., :3] *= p[..., 3:4] / 255
+        tiles.append((x, Image.fromarray(np.asarray(Image.fromarray(p.astype(np.uint8), 'RGBa').resize((w, h), Image.LANCZOS).convert('RGBA')))))
+        cuts[name] = [x, 0, w, h]
+        x += w + PAD
+        hmax = max(hmax, h)
+    atlas = Image.new('RGBA', (x - PAD, hmax), (0, 0, 0, 0))
+    for (tx, t) in tiles:
+        atlas.paste(t, (tx, 0))
+    atlas.save(dst, quality=90, method=6)
+    return cuts
+
+
+out['act'] = {}
+for path in sorted(glob.glob(os.path.join(ROOT, 'sian-ref/gaemeong/*_act_sheet.webp'))):
+    breed = os.path.basename(path)[:-len('_act_sheet.webp')]
+    ref = Image.open(os.path.join(ROOT, 'icons/soft', breed, 'pose9/stand.webp')).convert('RGBA')
+    want = plaza_stand_h(breed) / ref.height * back_h(ref)                      # 광장 축척에서 등 높이(점)
+    a = cells_of(path)
+    k1 = want / float(np.median([back_h(a[i]) for i in (0, 1, 4, 5)]))
+    named = [(n, c, k1) for n, c in zip(ACT, a)]
+    p2 = path.replace('_act_sheet', '_act2_sheet')
+    if os.path.exists(p2):
+        b = cells_of(p2)
+        k2 = want / back_h(b[2])                                                 # 재채기 칸(서 있는 옆모습)
+        named += [(n, c, k2) for n, c in zip(ACT2, b)]
+    cuts = pack(named, os.path.join(ROOT, 'icons/gaemeong', breed + '_act.webp'))
+    out['act'][breed] = {'cuts': cuts}
+    print(breed, 'act k=%.3f' % k1, cuts)
+
+# ── 기분별 뒷모습 걸음(초록 3x2, 12/29) — <견종>_mood_sheet.webp → icons/gaemeong/<견종>_mood.webp ──
+# 윗줄 hw0 hw1 hw2(신난 걸음 — 꼬리 높이) / 아랫줄 tw0 tw1 tw2(지친 걸음 — 꼬리·고개 내림). 크기는 뒷모습 판과 같은 식(신난 줄의 키 = 광장 서기 키).
+MOOD = ['hw0', 'hw1', 'hw2', 'tw0', 'tw1', 'tw2']
+MOOD_NECK = {'hw0': [0, 0.78], 'hw1': [0, 0.78], 'hw2': [0, 0.78], 'tw0': [0, 0.8], 'tw1': [0, 0.8], 'tw2': [0, 0.8]}
+out['mood'] = {}
+for path in sorted(glob.glob(os.path.join(ROOT, 'sian-ref/gaemeong/*_mood_sheet.webp'))):
+    breed = os.path.basename(path)[:-len('_mood_sheet.webp')]
+    c = cells_of(path)
+    k = plaza_stand_h(breed) / float(np.median([body_h(x) for x in c[:3]]))
+    cuts = pack([(n, x, k) for n, x in zip(MOOD, c)], os.path.join(ROOT, 'icons/gaemeong', breed + '_mood.webp'))
+    out['mood'][breed] = {'cuts': cuts}
+    print(breed, 'mood k=%.3f' % k, cuts)
+
+
 # ── 목줄 거는 자리(목덜미) — 견종·컷마다 그림에서 찾는다 ──
 # 값: [가로(컷 가운데에서, 보는 쪽이 +, 컷 너비 대비), 세로(발바닥에서 위로, 컷 키 대비)]
 FRONT = {'sit': 0.47, 'beg': 0.56, 'lie': 0.40}          # 정면 컷 — 턱 바로 아래 가운데
@@ -211,6 +315,40 @@ for m in re.finditer(r'^\s*(\w+): (\{"name".*\}),?\s*$', src, re.M):
         gmim = Image.open(os.path.join(ROOT, 'icons/gaemeong', breed + '.webp')).convert('RGBA')
         for n, r in out['breeds'][breed]['cuts'].items():
             necks[breed][n] = neck_of(n, gmim.crop((r[0], r[1], r[0] + r[2], r[1] + r[3])))
+for breed in out['back']:
+    necks[breed].update(BACK_NECK)
+for breed in out['act']:
+    necks[breed].update({n: v for n, v in ACT_NECK.items() if n in out['act'][breed]['cuts']})
+for breed in out['mood']:
+    necks[breed].update(MOOD_NECK)
+
+
+# ── 뒤에서 본 컷의 몸 가운데 — 꼬리가 한쪽으로 나가면 컷 가운데와 몸 가운데가 어긋난다. 그 차이(컷 너비 대비)를 적어 두고 그릴 때 몸 가운데를 발 자리에 맞춘다 ──
+def spine_x(im):
+    a = np.asarray(im)[..., 3] > 60
+    h, w = a.shape
+    mids = []
+    for y in range(int(h * 0.12), int(h * 0.95)):
+        lab, n = ndi.label(a[y])
+        if n == 0:
+            continue
+        sizes = ndi.sum(a[y], lab, range(1, n + 1))
+        xs = np.where(lab == int(np.argmax(sizes)) + 1)[0]
+        mids.append((xs.min() + xs.max()) / 2)
+    return round((float(np.median(mids)) - w / 2) / w, 3)
+
+
+out['cx'] = {}
+for key_, sfx, names in (('back', '_back', ['bw0', 'bw1', 'bw2', 'bw3', 'bpull']), ('mood', '_mood', MOOD), ('act', '_act', ['flat'])):
+    for breed, e in out[key_].items():
+        im = Image.open(os.path.join(ROOT, 'icons/gaemeong', breed + sfx + '.webp')).convert('RGBA')
+        for n in names:
+            if n in e['cuts']:
+                r = e['cuts'][n]
+                dx = spine_x(im.crop((r[0], r[1], r[0] + r[2], r[1] + r[3])))
+                out['cx'].setdefault(breed, {})[n] = dx
+                necks[breed][n] = [round(necks[breed][n][0] + dx, 3), necks[breed][n][1]]
+print('cx', out['cx'])
 out['neck'] = necks
 with open(os.path.join(ROOT, 'gaemeong-data.js'), 'w', encoding='utf-8') as f:
     f.write('// 개멍 자세 컷 자리 · 목줄 거는 자리 — _dev/gaemeong-cut.py가 만든다(손으로 고치지 않음). 크기는 plaza-data.js와 같은 축척.\n')

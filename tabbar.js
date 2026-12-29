@@ -38,7 +38,9 @@
   var drawerOn = false;
   try { drawerOn = window.WalsonDrawer ? WalsonDrawer.on() : sessionStorage.getItem('walson_drawer') === '1'; } catch (e) { drawerOn = false; }
   // 12/21 같은 날 가르시아 "동네 탭은 살려야" → "늘 세 칸으로": [산책] · [동네] · [아지트] — [워킹패스]만 서랍
-  if (!drawerOn) TABS = TABS.filter(function (t) { return t.key !== 'card'; });
+  // 12/29 가르시아 "지금은 산책하고 아지트만 남기는게 맞지 … 진짜 앱으로 냈을 때 동네를" → "동네 서랍 작업 시작": 탭은 다시 둘 [산책] · [아지트].
+  //   [동네]는 서랍 보기에서만(town.html은 서랍 밖에서 열면 [산책]으로 넘김) — 12/21 '늘 세 칸' 번복
+  if (!drawerOn) TABS = TABS.filter(function (t) { return t.key !== 'card' && t.key !== 'town'; });
   // 심플 비교판(12/14, site-config.js WalsonSimple): 탭 셋 — [동네]를 막대에서 뺌(화면은 그대로, [산책] 기록 서랍의 한 줄로 들어감)
   try { if ((window.WalsonSimple && WalsonSimple.on()) || sessionStorage.getItem('walson_simple') === '1') TABS = TABS.filter(function (t) { return t.key !== 'town'; }); } catch (e) { /* 넷 그대로 */ }
 
@@ -218,7 +220,7 @@
 
   // 새 기능 알림 띠(12/08 — whatsnew.js, 위에 5초 · 누르면 news.html)
   var wn = document.createElement('script');
-  wn.src = 'whatsnew.js?v=8';
+  wn.src = 'whatsnew.js?v=9';
   document.head.appendChild(wn);
 
   // 탭 속도 개선(12/02 파일 미리 받기 · 12/03 손가락 닿으면 미리 열기·화면 전환)은 12/06 가르시아 "마저 롤백"으로 모두 뺐다 —

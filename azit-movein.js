@@ -102,13 +102,23 @@
       var left = w.mile.d - (H.prog().days || 0); return left > 0 ? '찜한 ' + w.name + '까지 ' + left + '일' : '';
     }
 
-    function close() { if (!back) return; clearTimeout(pickT); back.remove(); back = null; document.removeEventListener('keydown', key); if (lastFocus && lastFocus.isConnected) try { lastFocus.focus({ preventScroll: true }); } catch (e) { /* 그대로 */ }
-      var f = onClose; onClose = null; if (f) f();
+    var wb = null;   // 휴대폰 뒤로 가기는 이 창만(12/29, WalsonBack = quick-set.js)
+    function close() { if (!back) return; if (wb) { wb.done(); wb = null; } clearTimeout(pickT); back.remove(); back = null; document.removeEventListener('keydown', key); if (lastFocus && lastFocus.isConnected) try { lastFocus.focus({ preventScroll: true }); } catch (e) { /* 그대로 */ }
+      var f = onClose; onClose = null; if (f) f(); homeFocus();
     }
-    function key(e) { if (e.key === 'Escape') close(); }
+    function key(e) {
+      if (e.key === 'Escape') { close(); return; }
+      if (e.key !== 'Tab' || !back) return;   // 뒤에 있는 아지트로 넘어가지 않게(12/29)
+      var f = Array.prototype.filter.call(back.querySelectorAll('button,a[href]'), function (b) { return !b.disabled && b.offsetParent; }), a = document.activeElement; if (!f.length) return;
+      if (e.shiftKey ? a === f[0] || f.indexOf(a) < 0 : a === f[f.length - 1] || !back.contains(a)) { e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus(); }
+    }
+    function homeFocus() { setTimeout(function () {   // 연 단추가 사라졌으면 방 아래 줄·꾸미기로
+      var a = document.activeElement; if (back || (a && a !== document.body && a.offsetParent)) return;
+      ['wl-open', 'wl-house', 'addbtn'].some(function (id) { var b = document.getElementById(id); if (!b || !b.offsetParent) return false; b.focus({ preventScroll: true }); return true; });
+    }, 80); }
     function sheet(title, dim) {
       if (!styled) { var c = el('style'); c.textContent = CSS; document.head.appendChild(c); styled = true; }
-      if (!back) { lastFocus = document.activeElement; document.addEventListener('keydown', key); back = el('div', 'mi-back'); back.addEventListener('click', function (e) { if (e.target === back) close(); }); document.body.appendChild(back); }
+      if (!back) { lastFocus = document.activeElement; document.addEventListener('keydown', key); back = el('div', 'mi-back'); back.addEventListener('click', function (e) { if (e.target === back) close(); }); document.body.appendChild(back); if (window.WalsonBack) wb = window.WalsonBack(function () { wb = null; close(); }); }
       back.classList.toggle('dim', !!dim); back.classList.remove('see'); back.innerHTML = '';
       var m = el('div', 'mi'), h = el('h2', '', title), x = el('button', 'mi-x', '×');
       m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', title); h.tabIndex = -1;

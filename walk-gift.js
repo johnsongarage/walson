@@ -59,7 +59,7 @@
     '.wg-front img.wg-bimg{width:82%;height:62%;object-fit:contain}' +
     '.wg-svg{width:78%;height:58%;display:flex;align-items:center;justify-content:center}.wg-svg svg{width:100%;height:100%}' +
     '.wg-card.rare2 .wg-back-f{box-shadow:0 0 14px rgba(255,214,120,.85),inset 0 0 0 3px rgba(255,214,120,.5)}' +
-    '.wg-many{margin-bottom:14px}.wg-btn.wg-allb{background:#f2b52f!important;color:#2c2018!important}.wg-one{font:inherit;font-size:15px;font-weight:700;color:inherit;opacity:.8;background:none!important;border:0!important;box-shadow:none!important;padding:10px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}' +
+    '.wg-many{margin-bottom:14px}.wg-btn.wg-allb{background:#f2b52f!important;color:#2c2018!important}.wg-one{font:inherit;font-size:15px;font-weight:700;color:inherit;opacity:.8;background:none!important;border:0!important;box-shadow:none!important;padding:10px;min-height:44px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}' +
     '.wg-btn.soft{border:1px solid var(--panel-border,var(--line));background:var(--panel);color:var(--ink);font-size:16px}' +
     // 밤 톤(12/02 가르시아 "산책 기록 화면 위에 선물 고르는 화면도 — 같은 톤") — 하늘 화면 기록 판(walk-edit.js)과 같은 남색 투명. WalsonGift.tone = 'night'
     '.wg-back.night{background:rgba(4,5,22,.35)}' +
@@ -102,6 +102,33 @@
   function el(t, c, txt) { var e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; }
   function josa(w, a, b) { var c = w.charCodeAt(w.length - 1); return w + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? a : b); }
   function pending() { try { return AZ.giftPending(); } catch (e) { return []; } }
+  // 휴대폰 뒤로 가기는 맨 위 창만(12/29 아지트 비평) — WalsonBack(quick-set.js)이 있는 화면에서만. 창이 겹치면 맨 위 것의 닫기를 부르고, 아직 열려 있으면 다시 받음
+  var holds = [], wb = null;
+  function arm() { if (!wb && holds.length && window.WalsonBack) wb = window.WalsonBack(function () { wb = null; holds[holds.length - 1](); arm(); }); }
+  function hold(f) { holds.push(f); arm(); }
+  function drop(f) { holds = holds.filter(function (x) { return x !== f; }); if (!holds.length) { if (wb) { wb.done(); wb = null; } homeFocus(); } }
+  // 자판·화면 읽어 주기(12/29) — 창이 뜨면 초점을 창으로, Tab은 창 안에서만, 다 닫히면 연 단추(사라졌으면 방 아래 줄)로
+  var fromEl = null;
+  function trap(o) {
+    var a = document.activeElement; if (a && a !== document.body && !(a.closest && a.closest('.wg-back,.wg-rv'))) fromEl = a;
+    o.setAttribute('aria-modal', 'true'); o.tabIndex = -1; o.style.outline = 'none'; try { o.focus({ preventScroll: true }); } catch (e) { /* 그대로 */ }
+    o.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab') return;
+      var f = Array.prototype.filter.call(o.querySelectorAll('button'), function (b) { return !b.disabled && b.offsetParent && getComputedStyle(b).visibility !== 'hidden'; }), n = document.activeElement;
+      if (!f.length) { e.preventDefault(); return; }
+      if (e.shiftKey ? n === f[0] || n === o : n === f[f.length - 1]) { e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus(); }
+    });
+  }
+  function homeFocus() { setTimeout(function () {
+    var a = document.activeElement; if (holds.length || (a && a !== document.body && a.offsetParent)) return;
+    [fromEl].concat(['wl-open', 'wl-house', 'addbtn'].map(function (id) { return document.getElementById(id); })).some(function (b) { if (!b || !b.isConnected || !b.offsetParent) return false; b.focus({ preventScroll: true }); return true; }); fromEl = null;
+  }, 80); }
+  // 상자가 온 날(열쇠 가운데 칸) — 지난 상자에 '오늘 산책'이라 하지 않게
+  function dayOf(key) {
+    var d = String(key).split('|')[1] || '', m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d); if (!m) return '산책이';
+    var n = new Date(), k = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(+m[1], m[2] - 1, +m[3])) / 864e5);
+    return (k <= 0 ? '오늘' : k === 1 ? '어제' : +m[2] + '월 ' + +m[3] + '일') + ' 산책이';
+  }
   var slots = [];
   function paintSlots() {
     var n = pending().length;
@@ -111,7 +138,7 @@
       b.innerHTML = '<span class="wg-ic">' + PAW + '</span>';
       var t = el('span', '', '선물 도착' + (n > 1 ? ' · ' + n + '개' : ''));   // 12/02 가르시아 "산책 끝나고 글씨가 너무 많아" — 한 줄만(설명 줄 뺌)
       b.appendChild(t); b.appendChild(el('span', 'wg-go', '›'));
-      b.addEventListener('click', open);
+      b.addEventListener('click', function () { open(); });
       box.appendChild(b);
     });
   }
@@ -145,8 +172,9 @@
     var btns = el('div', 'wg-btns'), all = el('button', 'wg-btn wg-allb', '모두 열기'), one = el('button', 'wg-one', '하나씩 열기'); all.type = one.type = 'button';
     btns.appendChild(all); btns.appendChild(one); box.appendChild(btns);
     function stage(k) { Array.prototype.forEach.call(gb.querySelectorAll('img.st'), function (im, q) { im.classList.toggle('on', q === k); }); }
-    function gone() { if (closed) return false; closed = true; back.remove(); document.removeEventListener('keydown', esc); return true; }
-    function esc(e) { if (e.key === 'Escape' && !busy) gone(); }
+    function gone() { if (closed) return false; closed = true; back.remove(); document.removeEventListener('keydown', esc); drop(cancel); return true; }
+    function cancel() { if (!busy && gone() && !window.WalsonGift.toRoom && window.WalsonGift.onClose) window.WalsonGift.onClose(); }   // 안 열고 닫음 — 산책 끝 화면은 다음(하늘)으로 이어지게
+    function esc(e) { if (e.key === 'Escape' && !busy) cancel(); }
     function done(edit) { if (!gone()) return; paintSlots(); if (window.WalsonGift.onClose) window.WalsonGift.onClose(!!edit); if (edit && window.WalsonGift.goEdit) window.WalsonGift.goEdit(); }
     function go() {
       if (busy) return; busy = true;
@@ -167,10 +195,10 @@
       if (window.WalsonTrack && WalsonTrack.send) try { WalsonTrack.send('walk_gift', { why: 'all', bonus: 0 }); } catch (e) { /* 무시 */ }
     }
     gb.addEventListener('click', go); all.addEventListener('click', go);
-    one.addEventListener('click', function () { if (!busy && gone()) openOne(); });
+    one.addEventListener('click', function () { if (!busy && gone()) openOne({ k: 1, n: n }); });   // 12/29 끝까지 이어서
     document.addEventListener('keydown', esc);
-    back.addEventListener('click', function (e) { if (e.target === back && !busy) gone(); });   // 아직 안 열었으니 닫아도 상자는 그대로
-    document.body.appendChild(back);
+    back.addEventListener('click', function (e) { if (e.target === back && !busy) cancel(); });   // 아직 안 열었으니 닫아도 상자는 그대로
+    document.body.appendChild(back); hold(cancel); trap(box);
   }
   // 받은 소품을 한 화면에 — 하나씩 톡(작게 → 1.1 → 1, 하나 열 때와 같은 움직임), 누르면 남은 것도 바로, 다 나오면 [꾸미러 가기](아지트에서만) · [닫기]
   function revealAll(list, done) {
@@ -188,7 +216,8 @@
     if (edit) { edit.type = 'button'; foot.appendChild(edit); } foot.appendChild(x); ov.appendChild(foot);
     var over = false, ended = false;
     function finish() { if (over) return; over = true; ov.classList.add('over'); }
-    function end(go) { if (ended) return; ended = true; document.removeEventListener('keydown', key); ov.style.transition = 'opacity .25s'; ov.style.opacity = '0'; setTimeout(function () { ov.remove(); done(go); }, 250); }
+    function end(go) { if (ended) return; ended = true; document.removeEventListener('keydown', key); drop(bk); ov.style.transition = 'opacity .25s'; ov.style.opacity = '0'; setTimeout(function () { ov.remove(); done(go); }, 250); }
+    function bk() { if (over) end(); else finish(); }
     function key(e) { if (e.key === 'Escape') { e.preventDefault(); if (over) end(); else finish(); } }
     ov.addEventListener('click', function (e) { e.stopPropagation(); finish(); });
     x.addEventListener('click', function () { if (over) end(); }); if (edit) edit.addEventListener('click', function () { if (over) end(true); });
@@ -196,12 +225,13 @@
     if (RMO) finish(); else setTimeout(finish, 250 + list.length * step + 500);
     function more() { grid.classList.toggle('wg-more', grid.scrollHeight - grid.clientHeight - grid.scrollTop > 8); }
     grid.addEventListener('scroll', more, { passive: true });
-    rvStyle(); document.body.appendChild(ov); more();
+    rvStyle(); document.body.appendChild(ov); more(); hold(bk); trap(ov);
   }
-  function openOne() {
-    var keys = pending(); if (!keys.length) return;
+  // ser = [하나씩 열기]로 이어 여는 중 { k: 몇째, n: 모두 } — 받으면 다음 상자가 바로 옴(12/29 — 예전엔 하나마다 닫혀 [열기]부터 다시)
+  function openOne(ser) {
+    var keys = pending(); if (!keys.length) return false;
     var key = keys[0], hand = AZ.giftDeal(key), bonusBox = AZ.giftBox && AZ.giftBox(key) === 'bonus';
-    if (!hand.length) return;
+    if (!hand.length) return false;
     var night = window.WalsonGift.tone === 'night', dot = night && window.WalsonGift.dot !== false;
     var back = el('div', 'wg-back' + (night ? ' night' : '') + (dot ? ' dot' : '')), box = el('div', 'wg-box'); back.appendChild(box);
     box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '산책 선물');
@@ -211,9 +241,9 @@
     if (!draw || !draw.id) draw = { id: hand[0], why: '' };   // giftDraw 없는·실패한 흉내 판(motion-gift.html 등)은 첫 장
     var id = draw.id, bn = id.indexOf('bonus:') === 0 ? AZ.giftBonus(id.slice(6)) : null;
     var it = bn ? { name: bn.name, pool: { r: 0 } } : AZ.byId(AZ.ITEMS, id);
-    if (!it) return;
-    box.appendChild(el('h2', '', bonusBox ? '덤 선물' : '산책 선물'));
-    var sub = el('p', 'wg-sub', bonusBox ? '오늘 둘째 상자예요' : (WHY[draw.why] ? WHY[draw.why] + '이 왔어요' : '오늘 산책이 보낸 상자예요')); box.appendChild(sub);
+    if (!it) return false;
+    box.appendChild(el('h2', '', (bonusBox ? '덤 선물' : '산책 선물') + (ser ? ' ' + ser.k + ' / ' + ser.n : '')));
+    var sub = el('p', 'wg-sub', bonusBox ? '둘째 상자예요' : (WHY[draw.why] ? WHY[draw.why] + '이 왔어요' : dayOf(key) + ' 보낸 상자예요')); box.appendChild(sub);
     var gb = el('button', 'wg-gbox'); gb.type = 'button'; gb.setAttribute('aria-label', '상자 열기');
     gb.innerHTML = boxPics('눌러서 열기');
     box.appendChild(gb);
@@ -222,7 +252,7 @@
     bt.appendChild(cnt); tr.appendChild(fill); bar.appendChild(bt); bar.appendChild(tr); box.appendChild(bar);
     function paintBar() { var have = total - AZ.giftLeft().length; cnt.textContent = have + ' / ' + total; fill.style.width = Math.round(have / total * 100) + '%'; }
     paintBar(); if (bonusBox) bar.hidden = true;
-    var btns = el('div', 'wg-btns'); btns.hidden = true; box.appendChild(btns);
+    if (ser) { var stop = el('button', 'wg-one', '그만 열기'); stop.type = 'button'; stop.style.cssText = 'display:block;margin:6px auto 0;min-height:44px'; stop.addEventListener('click', function () { if (!picked) close(); }); box.appendChild(stop); }
     var picked = null, RMO = false;
     try { RMO = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { RMO = false; }
     var src = srcOf(it, bn);
@@ -248,16 +278,20 @@
         back.style.transition = 'opacity .25s'; back.style.opacity = '0';
         // 화면 가득 획득 연출 — 닫으면 선물 창도 같이 닫힘(받은 소품은 이미 아지트 꾸미기에 들어가 있다)
         reveal([{ src: src, spr: bn ? '' : it.spr, name: it.name, rank: 0, sub: bn ? bsub : window.WalsonGift.toRoom ? '우리 방에 놓을게요' : '아지트 꾸미기에 넣어 뒀어요', isNew: !bn }],
-          { title: bn ? '덤 선물!' : (WHY[draw.why] ? WHY[draw.why] + '!' : '산책 선물!'), done: close, from: fr });
+          { title: bn ? '덤 선물!' : (WHY[draw.why] ? WHY[draw.why] + '!' : '산책 선물!'), done: next, from: fr, last: ser && pending().length ? '눌러서 다음 상자' : '' });
       }, 620 * T);
       if (window.WalsonTrack && WalsonTrack.send) try { WalsonTrack.send('walk_gift', { why: draw.why || 'none', bonus: bn ? 1 : 0 }); } catch (e) { /* 무시 */ }
     });
     var closed = false;
-    function close() { if (closed) return; closed = true; back.remove(); document.removeEventListener('keydown', esc); paintSlots(); if (window.WalsonGift.onClose) window.WalsonGift.onClose(); }
-    function esc(e) { if (e.key === 'Escape') close(); }
+    function shut() { if (closed) return false; closed = true; back.remove(); document.removeEventListener('keydown', esc); drop(bk); paintSlots(); return true; }
+    function close() { if (shut() && window.WalsonGift.onClose) window.WalsonGift.onClose(false, !!ser); }   // 둘째 칸 = 하나씩 이어 받음(아지트가 모두 방에 놓음)
+    function next() { if (!ser || !pending().length) { close(); return; } if (shut() && !openOne({ k: ser.k + 1, n: ser.n }) && window.WalsonGift.onClose) window.WalsonGift.onClose(false, true); }
+    function bk() { if (!picked) close(); }   // 여는 중엔 획득 연출이 받음
+    function esc(e) { if (e.key === 'Escape') bk(); }
     document.addEventListener('keydown', esc);
     back.addEventListener('click', function (e) { if (e.target === back && picked) close(); });   // 고르기 전엔 바깥을 눌러도 닫히지 않게(실수로 놓치지 않게)
-    document.body.appendChild(back);
+    document.body.appendChild(back); hold(bk); trap(box);
+    return true;
   }
 
   // ── 획득 연출(12/16 가르시아 "아이템을 획득하는데 이펙트가 너무 없어") — 화면 가득 소품이 튀어나옴.
@@ -352,9 +386,9 @@
         box.style.setProperty('--fx', Math.round(fr.left + fr.width / 2 - (to.left + to.width / 2)) + 'px'); box.style.setProperty('--fy', Math.round(fr.top + fr.height / 2 - (to.top + to.height / 2)) + 'px');
         box.style.setProperty('--fs', Math.max(.2, Math.min(.5, fr.width / to.width * .6)).toFixed(2)); box.className = 'rv-item come';
       }
-      ov.appendChild(el('div', 'rv-name', it.name));
+      ov.setAttribute('aria-label', (opt.title || '새 소품') + ' ' + it.name); ov.appendChild(el('div', 'rv-name', it.name));
       if (it.sub) ov.appendChild(el('div', 'rv-sub', it.sub));
-      ov.appendChild(el('div', 'rv-tap', i < list.length - 1 ? '눌러서 다음' : (opt.more ? '외 ' + opt.more + '개도 생겼어요 · ' : '') + '눌러서 닫기'));
+      ov.appendChild(el('div', 'rv-tap', i < list.length - 1 ? '눌러서 다음' : (opt.more ? '외 ' + opt.more + '개도 생겼어요 · ' : '') + (opt.last || '눌러서 닫기')));
       busy = Date.now() + (RMO ? 200 : 950);
       try { if (navigator.vibrate) navigator.vibrate([25, 50, 40]); } catch (e) { /* 무시 */ }
     }
@@ -362,13 +396,13 @@
       if (Date.now() < busy) return;
       i++; if (i < list.length) { show(); return; }
       dead = true; ov.style.transition = 'opacity .25s'; ov.style.opacity = '0';
-      document.removeEventListener('keydown', key);
+      document.removeEventListener('keydown', key); drop(next);
       setTimeout(function () { ov.remove(); if (opt.done) opt.done(); }, 250);
     }
     function key(e) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } }
     ov.addEventListener('click', function (e) { e.stopPropagation(); next(); });
     document.addEventListener('keydown', key);
-    document.body.appendChild(ov); show();
+    document.body.appendChild(ov); show(); hold(next); ov.setAttribute('role', 'dialog'); trap(ov);
   }
   window.WalsonGift = {
     mount: function (box) { if (box && slots.indexOf(box) < 0) slots.push(box); paintSlots(); },
