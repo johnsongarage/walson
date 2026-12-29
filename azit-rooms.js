@@ -22,6 +22,7 @@
     '.ro-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;margin:0 -16px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px 16px;background:var(--bg)}.ro-top h1{flex:1;font-size:24px;font-weight:800;line-height:1.3}' +
     '.ro-ic{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none}.ro-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
     '.ro-ph{position:relative;overflow:hidden;background:#efe9de}.ro-ph img{position:absolute;max-width:none;height:auto;display:block;-webkit-user-drag:none;user-select:none}' +
+    '.ro-off{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - 32px);padding:8px 14px;border-radius:12px;background:rgba(44,32,24,.72);text-align:center;color:#fff;font-weight:600}' +
     '.ro-homes{display:grid;grid-template-columns:1fr 1fr;gap:26px 12px;padding-top:12px!important}@media(min-width:900px){.ro-list .ro-in{max-width:860px}.ro-homes{grid-template-columns:repeat(3,1fr)}}' +
     '.ro-homes button{display:block;width:100%;padding:0;border:0;background:none;text-align:left;border-radius:6px}.ro-homes .ro-ph{aspect-ratio:3/4;border-radius:6px}' +
     '.ro-homes b{display:block;margin-top:10px;font-size:18px;font-weight:700;line-height:1.3}' +
@@ -51,10 +52,22 @@
     function own(it) { return AZ.hasItem(it, H.prog()); }
     function wished() { var m = H.mi(), s = m && m.state(); return s ? s.wish : ''; }
 
+    // 12/29 비평 — 인터넷이 끊겨 사진을 못 받으면 빈 칸·깨진 그림 대신 한 줄(목록은 맨 위 한 번, 방은 사진 자리), 이어지면 다시 받음
+    var OFF = '사진은 인터넷이 연결되면 보여요';
+    function lost(im, spot) {
+      im.addEventListener('error', function () {
+        im.style.visibility = 'hidden'; im.dataset.lost = '1';
+        if (spot) { if (!spot.querySelector('.ro-off')) spot.appendChild(el('span', 'ro-off', OFF)); }
+        else { var t = box && box.querySelector('.ro-lead'); if (t) t.textContent = OFF; }
+      });
+      im.addEventListener('load', function () { im.style.visibility = ''; delete im.dataset.lost; var o = spot && spot.querySelector('.ro-off'); if (o) o.remove(); var t = box && box.querySelector('.ro-lead'); if (t && !box.querySelector('img[data-lost]')) t.textContent = LEAD; });
+    }
+    window.addEventListener('online', function () { if (box) Array.prototype.forEach.call(box.querySelectorAll('img[data-lost]'), function (im) { im.src = im.src; }); });
+    var LEAD = '왈슨이 꾸민 집이에요. 놀러 가 보세요.';
     function put(im, v, hw) { im.style.width = 50000 / v[2] + '%'; im.style.left = -v[0] / v[2] * 100 + '%'; im.style.top = -v[1] / (v[2] * hw) * 100 + '%'; }
     function photo(id, v, hw, alt, kind) {
       var d = el('div', 'ro-ph'), im = el('img'); if (VIEW[id].bg) d.style.background = VIEW[id].bg;
-      im.decoding = 'async'; if (kind === 'list') im.loading = 'lazy'; im.src = 'icons/room-card/' + id + '_' + kind + '.webp?v=' + PIC; im.alt = alt; im.draggable = false; put(im, v, hw); d.appendChild(im); return d;
+      lost(im, kind === 'list' ? null : d); im.decoding = 'async'; if (kind === 'list') im.loading = 'lazy'; im.src = 'icons/room-card/' + id + '_' + kind + '.webp?v=' + PIC; im.alt = alt; im.draggable = false; put(im, v, hw); d.appendChild(im); return d;
     }
 
     function shell(cls, label) {
@@ -95,7 +108,7 @@
       cur = null;
       var n = shell('ro-list', '집 구경'), top = el('div', 'ro-top'), h = el('h1', '', '집 구경'), x = el('button', 'ro-ic'), u = el('ul', 'ro-homes'), p = H.prog();
       x.innerHTML = X; x.setAttribute('aria-label', '닫기'); x.addEventListener('click', function () { leave(); });
-      top.appendChild(h); top.appendChild(x); n.appendChild(top); n.appendChild(el('p', '', '왈슨이 꾸민 집이에요. 놀러 가 보세요.')).style.color = 'var(--ink-soft)';
+      top.appendChild(h); top.appendChild(x); n.appendChild(top); n.appendChild(el('p', 'ro-lead', LEAD)).style.color = 'var(--ink-soft)';
       homes().forEach(function (r) {
         var li = el('li'), b = el('button');   // 소품 개수·보유 수는 적지 않음(12/26 가르시아 "별로")
         b.appendChild(photo(r.id, VIEW[r.id].a, 4 / 3, '', 'list')); b.appendChild(el('b', '', r.name));
@@ -142,6 +155,7 @@
 
     function row(i) {
       var li = el('li'), im = el('img'), t = el('div'), mine = own(i), left = i.mile ? i.mile.d - (H.prog().days || 0) : 0, days = !mine && left > 0;
+      im.addEventListener('error', function () { im.style.visibility = 'hidden'; im.dataset.lost = '1'; }); im.addEventListener('load', function () { im.style.visibility = ''; delete im.dataset.lost; });
       im.src = AZ.artSrc(i.spr); im.alt = ''; im.loading = 'lazy';
       t.appendChild(el('b', '', i.name)); t.appendChild(el('small', '', mine ? '나도 있어요' : days ? left + '일 더 걸으면 받아요' : AZ.wantText(i.need, H.prog())));
       li.appendChild(im); li.appendChild(t);
