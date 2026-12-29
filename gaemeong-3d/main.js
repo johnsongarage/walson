@@ -1,15 +1,15 @@
 // 개멍 3D — 본체: 장면을 짓고, 개가 가자는 대로 끌려 걷는다(목줄 · 카메라 · 개 행동 · 다른 견주 흉내 · 소리)
-import { THREE, rng, clamp, lerp, damp, smooth, noise2, U } from './core.js?v=2';
-import * as W from './world.js?v=2';
-import { createSky, TODS } from './sky.js?v=2';
-import { createPost } from './post.js?v=2';
-import { makeGrass, makeFlowers, makeTrees, leafFade } from './flora.js?v=2';
+import { THREE, rng, clamp, lerp, damp, smooth, noise2, U } from './core.js?v=3';
+import * as W from './world.js?v=3';
+import { createSky, TODS } from './sky.js?v=3';
+import { createPost } from './post.js?v=3';
+import { makeGrass, makeFlowers, makeTrees, leafFade } from './flora.js?v=3';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
 const fail = (e) => { const el = $('err'); el.style.display = 'block'; el.textContent = '그리다 멈췄습니다: ' + (e && (e.stack || e.message) || e); console.error(e); };
 addEventListener('error', (e) => fail(e.error || e.message)); addEventListener('unhandledrejection', (e) => fail(e.reason));
 
-const [DOGM, HUMM, PROPM] = await Promise.all(['./dog.js?v=2', './human.js?v=2', './props.js?v=2'].map((p) => import(p).catch((e) => { console.warn('[3d] 못 불러옴', p, e.message); return null; })));
+const [DOGM, HUMM, PROPM] = await Promise.all(['./dog.js?v=3', './human.js?v=3', './props.js?v=3'].map((p) => import(p).catch((e) => { console.warn('[3d] 못 불러옴', p, e.message); return null; })));
 
 // ── 화질: 기기에 맞춰 고르고, 느리면 스스로 낮춘다
 const coarse = matchMedia('(pointer: coarse)').matches, tierName = Q.get('q') || (coarse ? 'mid' : 'high');
@@ -24,7 +24,8 @@ if (TODS.includes(Q.get('tod'))) sky.setTod(Q.get('tod'), true);
 
 // ── 지도
 const rnd = rng(2026);
-scene.add(W.makeTerrain(), W.makeWater(sky), W.makeMountains(sky));
+const water = W.makeWater(sky), waterCol = [water.material.uniforms.uShallow.value.clone(), water.material.uniforms.uDeep.value.clone()];
+scene.add(W.makeTerrain(), water, W.makeMountains(sky));
 const R = (x, z) => Math.hypot(x, z), trees = [];
 const push = (kind, list, smin = 1, smax = 1.3) => list.forEach((t) => { t.kind = kind; t.s = lerp(smin, smax, t.r) * (typeof t.s === 'number' ? t.s : 1); trees.push(t); });
 const inVillage = (x, z) => x > 78 && x < 110 && z > -62 && z < 50;
@@ -124,29 +125,52 @@ const D = { s: S0 + 2.2, lat: 0, latT: 0, v: 0, vT: 0, yaw: 0, pos: { x: 0, y: 0
 const M = { s: S0 - 0.3, lat: 0, v: 0, yaw: 0, pos: { x: 0, y: 0, z: 0 }, pull: 0 };
 let started = Q.get('auto') === '1', T = 0, waitT = 0, goT = 0, lastAct = ''; const LOG = [];
 
+// ── 비둘기(길에서 쪼다가 개가 달려들면 날아오른다) · 연못의 오리
+const pigeons = (() => {
+  const mb = new THREE.MeshLambertMaterial({ color: '#a3abb9' }), mh = new THREE.MeshLambertMaterial({ color: '#56627a' }), mw = new THREE.MeshLambertMaterial({ color: '#c3c9d4', side: THREE.DoubleSide });
+  const gb = new THREE.SphereGeometry(1, 10, 8).scale(0.07, 0.065, 0.12), gh = new THREE.SphereGeometry(0.042, 8, 6), gw = new THREE.BufferGeometry(); gw.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.07, 0.26, 0, -0.01, 0, 0, -0.1], 3)); gw.computeVertexNormals();
+  const make = (b = mb, h = mh) => { const g = new THREE.Group(), body = new THREE.Mesh(gb, b), head = new THREE.Mesh(gh, h), wl = new THREE.Mesh(gw, mw), wr = new THREE.Mesh(gw, mw); body.position.y = 0.085; body.castShadow = true; head.position.set(0, 0.16, 0.09); wl.position.set(0.04, 0.12, 0); wr.position.set(-0.04, 0.12, 0); wr.scale.x = -1; g.add(body, head, wl, wr); g.userData = { wl, wr, st: 0, t: 0, ph: rnd() * 6, vx: 0, vy: 0, vz: 0 }; g.visible = false; scene.add(g); return g; };
+  const list = [0, 1, 2, 3, 4, 5, 6].map(() => { const g = make(); g.scale.setScalar(1.4); return g; }), o = {}, api = { list, s: 0, lat: 0, on: false,
+    place(s, lat) { api.s = s; api.lat = lat; api.on = true; list.forEach((g, i) => { const u = g.userData; place(s + (rnd() - 0.5) * 1.6, lat + (rnd() - 0.5) * 1.5, o); g.position.set(o.x, o.y, o.z); g.rotation.set(0, rnd() * 6.28, 0); u.st = 1; u.t = 0; g.visible = true; u.wl.visible = u.wr.visible = false; }); },
+    scare(x, z) { if (!api.on) return; api.on = false; list.forEach((g) => { const u = g.userData; let dx = g.position.x - x, dz = g.position.z - z; const l = Math.hypot(dx, dz) || 1; dx = dx / l + (rnd() - 0.5) * 0.9; dz = dz / l + (rnd() - 0.5) * 0.9; u.vx = dx * 3.2; u.vz = dz * 3.2; u.vy = 2.6 + rnd() * 1.6; u.st = 2; u.t = -rnd() * 0.25; u.wl.visible = u.wr.visible = true; g.rotation.set(0, Math.atan2(dx, dz), 0); }); },
+    update(dt) { for (const g of list) { const u = g.userData; if (u.st === 1) g.rotation.x = Math.max(0, Math.sin(T * 3.2 + u.ph)) * 0.55;
+      else if (u.st === 2) { u.t += dt; if (u.t < 0) continue; g.rotation.x = -0.25; g.position.x += u.vx * dt; g.position.y += u.vy * dt; g.position.z += u.vz * dt; u.vx *= 1 + dt * 0.25; u.vz *= 1 + dt * 0.25; const f = Math.sin(u.t * 26 + u.ph) * 1.0; u.wl.rotation.z = f; u.wr.rotation.z = -f; if (u.t > 7) { u.st = 0; g.visible = false; } } }
+      if (api.on && Math.hypot(D.pos.x - list[0].position.x, D.pos.z - list[0].position.z) < 2.0) api.scare(D.pos.x, D.pos.z); } };
+  // 오리 넷은 연못을 돈다
+  const white = new THREE.MeshLambertMaterial({ color: '#f6f3ea' }), green = new THREE.MeshLambertMaterial({ color: '#2f6b4a' }); api.ducks = [0, 1, 2, 3].map((i) => { const d = make(white, i % 2 ? green : white); d.scale.setScalar(2.3); d.visible = true; d.userData.wl.visible = d.userData.wr.visible = false; d.children[0].position.y = 0.03; d.children[1].position.y = 0.12; return d; });
+  api.swim = () => api.ducks.forEach((d, i) => { const a = T * 0.07 * (i % 2 ? 1 : -0.8) + i * 1.7, r = 5 + i * 1.3 + Math.sin(T * 0.2 + i) * 0.8, P = W.PLACES.pond; d.position.set(P.x + Math.cos(a) * r, W.WATER + 0.02 + Math.sin(T * 1.6 + i) * 0.012, P.z + Math.sin(a) * r * 0.8); d.rotation.y = Math.atan2(-Math.sin(a) * (i % 2 ? 1 : -1), Math.cos(a) * 0.8 * (i % 2 ? 1 : -1)); });
+  return api; })();
 // 개가 하는 일들 — 하나씩 차례로(제너레이터). yield 하면 한 프레임 쉰다
 const rr = (a, b) => a + rnd() * (b - a), tugged = () => D.tug > 0;
 function* wait(sec, cut = true) { let t = 0; while (t < sec) { if (cut && tugged()) return true; t += DT; yield; } return false; }
-function* stroll(dist) { const s0 = D.s; D.act = 'stand'; D.vT = rr(0.95, 1.25); D.nose = 0; D.look = null; D.wag = 0.35; while (D.s - s0 < dist) { D.latT = (noise2(D.s * 0.06, 3.3) - 0.5) * 1.7; if (greetNear()) return; yield; } }
+function* stroll(dist) { const s0 = D.s; D.act = 'stand'; D.vT = rr(0.95, 1.25); D.nose = 0; D.look = null; D.wag = 0.35; while (D.s - s0 < dist) { D.latT = (noise2(D.s * 0.06, 3.3) - 0.5) * 1.7; if (greetNear()) return; if (tugged()) { D.look = [Math.PI * 0.85, -0.2]; D.vT = 0.5; yield* wait(1.1, false); D.look = null; D.vT = rr(0.95, 1.25); D.tug = 0; } yield; } }
 const ACT = {
   *sniff() { const sd = rnd() < 0.5 ? -1 : 1; D.latT = sd * rr(1.5, 3.1); D.vT = 0.55; D.act = 'sniff'; D.wag = 0.5; while (Math.abs(D.lat - D.latT) > 0.25) { if (tugged()) return; yield; } D.vT = 0; snd('sniff' + (1 + Math.floor(rnd() * 2)), 0.5); if (yield* wait(rr(5, 9))) return; if (rnd() < 0.5) { D.vT = 0.3; snd('sniff1', 0.4); if (yield* wait(rr(2, 4))) return; } },
   *post() { const nx = posts.find((p) => { const d = ((p.s - D.s) % W.PATH_LEN + W.PATH_LEN) % W.PATH_LEN; return d > 2 && d < 16; }); if (!nx) return; D.vT = 1.3; D.wag = 0.7;
     while ((((nx.s - 0.35) - D.s) % W.PATH_LEN + W.PATH_LEN) % W.PATH_LEN < 20 && (((nx.s - 0.35) - D.s) % W.PATH_LEN + W.PATH_LEN) % W.PATH_LEN > 0.15) { D.latT = nx.lat * 0.92; if (tugged()) return; yield; }
-    D.vT = 0; D.act = 'sniff'; snd('sniff2', 0.5); if (yield* wait(rr(7, 12))) { D.act = 'stand'; return; } D.act = 'pee'; yield* wait(2.6, false); D.act = 'stand'; yield* wait(0.5, false); },
+    D.vT = 0; D.act = 'sniff'; snd('sniff2', 0.5); if (yield* wait(rr(7, 12))) { D.tug = 0; D.look = [Math.PI * 0.8, -0.2]; yield* wait(1.0, false); D.look = null; snd('sniff1', 0.5); if (yield* wait(rr(4, 6))) { D.act = 'stand'; return; } } D.act = 'pee'; yield* wait(2.6, false); D.act = 'stand'; yield* wait(0.5, false); },
   *sit() { D.vT = 0; yield* wait(0.4, false); D.act = 'sit'; D.look = [Math.PI * 0.82, -0.25]; D.pant = 0.8; D.wag = 0.6; hold('pant', 0.3); const cut = yield* wait(rr(6, 11)); hold('pant', 0); D.pant = 0; D.look = null; D.act = 'stand'; if (!cut) yield* wait(0.5, false); },
   *shake() { D.vT = 0; yield* wait(0.5, false); dog.trigger('shake'); snd('shake', 0.6); yield* wait(1.9, false); },
   *zoom() { D.vT = 3.3; D.wag = 1; D.act = 'stand'; let t = 0; while (t < 4.5) { t += DT; D.latT = Math.sin(t * 1.6) * 1.2; yield; } D.vT = 0; D.pant = 1; hold('pant', 0.4); D.look = [Math.PI * 0.8, -0.2]; yield* wait(rr(3, 5)); hold('pant', 0); D.pant = 0; D.look = null; },
   *look() { D.vT = 0; D.act = 'stand'; D.mood = 'alert'; D.look = [rr(-1.2, 1.2), -0.15]; if (yield* wait(rr(2.5, 4.5))) { D.mood = 'happy'; D.look = null; return; } D.look = [Math.PI * 0.85, -0.2]; yield* wait(1.6); D.look = null; D.mood = 'happy'; },
+  *pigeon() { const s = D.s + 15, lat = rr(-0.7, 0.7); pigeons.place(s, lat); D.vT = 1.1; D.act = 'stand';
+    while (s - D.s > 6.5) { D.latT = lat * 0.6; if (tugged()) { D.tug = 0; } yield; }
+    D.vT = 0; D.mood = 'alert'; D.look = [0, 0.1]; D.wag = 0; if (yield* wait(1.5)) { D.mood = 'happy'; D.look = null; D.wag = 0.4; D.tug = 0; return; }
+    D.mood = 'happy'; D.look = null; D.vT = 3.6; D.wag = 1; D.latT = lat; snd(rnd() < 0.5 ? 'yap1' : 'yap2', 0.45); while (pigeons.on && s - D.s > 0.5) yield;
+    pigeons.scare(D.pos.x, D.pos.z); D.vT = 0; D.look = [rr(-0.5, 0.5), -0.7]; D.pant = 0.9; hold('pant', 0.3); yield* wait(rr(3, 4.5)); hold('pant', 0); D.pant = 0; D.look = null; },
   *greet(n) { D.vT = 0; n.greet = 1; D.act = 'stand'; D.wag = 1; D.look = null; snd(rnd() < 0.5 ? 'yap1' : 'yap2', 0.5); n.human.trigger && n.human.trigger('wave'); if (yield* wait(1.2)) { n.greet = 0; n.cool = 40; greetCool = 50; return; }
     D.act = 'bow'; if (!(yield* wait(1.6))) { D.act = 'sniff'; snd('sniff1', 0.5); yield* wait(rr(3.5, 6)); } D.act = 'stand'; n.greet = 0; n.cool = 60; greetCool = rr(80, 130); },
 };
 let greetCool = 45;
 function greetNear() { if (greetCool > 0) return null; for (const n of npcs) { if (n.cool > 0 || n.greet) continue; const d = Math.hypot(n.dog.group.position.x - D.pos.x, n.dog.group.position.z - D.pos.z); if (d < 2.6) return n; } return null; }
-const ORDER = ['sniff', 'post', 'sit', 'sniff', 'look', 'post', 'shake', 'sniff', 'zoom', 'post', 'sit'];
+const ORDER = ['sniff', 'post', 'pigeon', 'sit', 'sniff', 'look', 'post', 'shake', 'pigeon', 'sniff', 'zoom', 'post', 'sit'];
 function* director() { let i = Math.floor(rnd() * ORDER.length); if (Q.get('act') && ACT[Q.get('act')]) { yield* stroll(3); yield* ACT[Q.get('act')](npcs[0]); }
   for (;;) { yield* stroll(rr(14, 30)); const n = greetNear(); if (n) yield* ACT.greet(n); else yield* ACT[ORDER[i++ % ORDER.length]]();
     if (D.tug > 0) { D.look = [Math.PI * 0.85, -0.2]; D.vT = 0; D.act = 'stand'; yield* wait(0.7, false); D.look = null; D.tug = 0; } } }
 const run = director(); let DT = 1 / 60;
+const hearts = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#ff7d9c'; g.beginPath(); g.moveTo(32, 54); g.bezierCurveTo(4, 34, 8, 10, 24, 10); g.bezierCurveTo(30, 10, 32, 16, 32, 18); g.bezierCurveTo(32, 16, 34, 10, 40, 10); g.bezierCurveTo(56, 10, 60, 34, 32, 54); g.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return [0, 1, 2].map(() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false, fog: false, opacity: 0 })); s.scale.setScalar(0.16); s.userData.t = 9; s.renderOrder = 6; scene.add(s); return s; }); })();
+function pet() { if (!started) return; D.pet = 2.2; hearts.forEach((h, i) => { h.userData.t = -i * 0.28; h.userData.x = (rnd() - 0.5) * 0.3; }); }
 function tug() { if (!started) return; D.tug = 1; M.pull = 1; }
 
 // ── 소리(전에 구해 주신 진짜 개 소리를 그대로 쓴다)
@@ -161,7 +185,8 @@ function update(dt) {
   D.v = damp(D.v, D.vT, D.vT > D.v ? 2.2 : 4.5, dt); D.lat = damp(D.lat, D.latT, 0.9 + D.v * 0.5, dt);
   const px = D.pos.x, pz = D.pos.z; D.s += D.v * dt; place(D.s, D.lat, D.pos);
   const mvx = D.pos.x - px, mvz = D.pos.z - pz, sp = Math.hypot(mvx, mvz) / Math.max(dt, 1e-4), yawPrev = D.yaw; if (sp > 0.08 && T > 0.1) D.yaw = angDamp(D.yaw, Math.atan2(mvx, mvz), 7, dt); else if (T <= 0.1) D.yaw = Math.atan2(D.pos.tx, D.pos.tz);
-  pose(dog.group, D.pos, D.yaw, dt); dog.set({ speed: Math.min(sp, 4), turn: (D.yaw - yawPrev) / Math.max(dt, 1e-4), act: D.act, look: D.look, wag: D.wag, pant: D.pant, mood: D.mood }); dog.update(dt);
+  pose(dog.group, D.pos, D.yaw, dt); D.pet = Math.max(0, (D.pet || 0) - dt);
+  dog.set({ speed: Math.min(sp, 4), turn: (D.yaw - yawPrev) / Math.max(dt, 1e-4), act: D.act, look: D.pet > 0 ? [Math.PI * 0.85, -0.3] : D.look, wag: D.pet > 0 ? 1 : D.wag, pant: D.pet > 0 ? Math.max(D.pant, 0.6) : D.pant, mood: D.mood }); dog.update(dt);
   // 나 — 개 뒤를 따라간다. 줄이 팽팽해지면 끌려간다
   const gap = D.s - M.s, want = clamp((gap - 2.35) * 1.8, 0, 3.6); M.v = damp(M.v, want, 3, dt); M.s += M.v * dt; M.lat = damp(M.lat, D.lat * 0.45, 1.1, dt); place(M.s, M.lat, M.pos);
   M.yaw = angDamp(M.yaw, Math.atan2(D.pos.x - M.pos.x, D.pos.z - M.pos.z), 4, dt); M.pull = damp(M.pull, 0, 3, dt);
@@ -188,11 +213,13 @@ function update(dt) {
   if (D.act !== lastAct) { lastAct = D.act; if (LOG.length < 400) LOG.push(Math.round(T) + ':' + D.act); }
   for (const b of birds) { const u = b.userData, t = T * 0.11 + 1.3, k = u.i % 3 - 1, row = Math.floor(u.i / 3), cx = Math.sin(t) * 70, cz = Math.cos(t * 0.8) * 80, hx = Math.cos(t) * 70, hz = -Math.sin(t * 0.8) * 64, hl = Math.hypot(hx, hz) || 1;
     b.position.set(cx - hx / hl * (row * 2.4 + Math.abs(k) * 1.3) + hz / hl * k * 2.2, 38 + Math.sin(t * 2 + u.i) * 1.5, cz - hz / hl * (row * 2.4 + Math.abs(k) * 1.3) - hx / hl * k * 2.2); b.rotation.y = Math.atan2(hx, hz); const fl = Math.sin(T * 5 + u.ph); b.scale.set(1.2, 1, 1.2); b.geometry === birds[0].geometry && (b.rotation.z = 0); b.position.y += fl * 0.12; b.visible = sky.cur.night < 0.6; }
+  for (const h of hearts) { const u = h.userData; u.t += dt; const k = clamp(u.t / 1.3, 0, 1); h.material.opacity = u.t < 0 || k >= 1 ? 0 : Math.sin(k * Math.PI); dog.collar.getWorldPosition(h.position); h.position.y += 0.18 + k * 0.5; h.position.x += u.x || 0; h.scale.setScalar(0.1 + k * 0.08); }
+  pigeons.update(dt); pigeons.swim();
   // 기다리는 시계
   const idle = started && D.v < 0.08; if (idle) { waitT += dt; goT = 0; } else { goT += dt; if (goT > 0.8) waitT = 0; }
   const txt = waitT >= 3 ? '기다리는 중 ' + Math.floor(waitT / 60) + ':' + ('0' + Math.floor(waitT % 60)).slice(-2) : ''; if (txt !== waitShown) { waitShown = txt; if (txt) $('waitc').textContent = txt; $('waitc').classList.toggle('on', !!txt); }
   // 소리
-  if (heard) { hold('walk', clamp(D.v * 0.35, 0, 0.5)); birdT -= dt; if (birdT < 0 && sky.cur.night < 0.5) { birdT = rr(3.5, 9); snd('bird' + (1 + Math.floor(rnd() * 6)), rr(0.12, 0.3), { pan: rr(-0.8, 0.8), r: rr(0.94, 1.06) }); } }
+  if (heard) { hold('walk', Math.round(clamp(D.v * 0.35, 0, 0.5) * 10) / 10); birdT -= dt; if (birdT < 0 && sky.cur.night < 0.5) { birdT = rr(3.5, 9); snd('bird' + (1 + Math.floor(rnd() * 6)), rr(0.12, 0.3), { pan: rr(-0.8, 0.8), r: rr(0.94, 1.06) }); } }
 }
 let waitShown = '';
 
@@ -204,7 +231,7 @@ function updateCamera(dt) {
   const portrait = camera.aspect < 0.8; camera.fov = lerp(portrait ? 70 : 54, portrait ? 58 : 44, CAM.blend);
   // 눈높이 시점
   const bob = Math.sin(T * 6.2) * 0.012 * clamp(M.v, 0, 1.5), ey = M.pos.y + 1.52 + bob, ahead = place(D.s + 9, D.lat * 0.4, tp);
-  const near = clamp((Math.hypot(D.pos.x - M.pos.x, D.pos.z - M.pos.z) - 1.6) / 1.4, 0.05, 0.6) * (D.v < 0.3 ? 0.45 : 1);
+  const near = clamp((Math.hypot(D.pos.x - M.pos.x, D.pos.z - M.pos.z) - 1.6) / 1.4, 0.05, 0.6) * (D.v < 0.3 ? 0.45 : 1) * (portrait ? 1 : 0.55);
   v3.set(lerp(D.pos.x, ahead.x, near), lerp(D.pos.y + 0.35, ahead.y + 1.25, near), lerp(D.pos.z, ahead.z, near));
   if (T - CAM.lastDrag > 2.5) { CAM.yawU = damp(CAM.yawU, 0, 1.6, dt); CAM.pitchU = damp(CAM.pitchU, 0, 1.6, dt); }
   const dx = v3.x - M.pos.x, dz = v3.z - M.pos.z, yaw = Math.atan2(dx, dz) + CAM.yawU, pitch = Math.atan2(v3.y - ey, Math.hypot(dx, dz)) + CAM.pitchU, cp = Math.cos(pitch);
@@ -224,6 +251,10 @@ function updateCamera(dt) {
   dog.collar.getWorldPosition(collar); leash.update(Math.min(dt, 1 / 30), hand, collar);
 }
 
+const lampL = [0, 1].map(() => { const l = new THREE.PointLight('#ffc98a', 0, 13, 1.6); scene.add(l); return l; }), lv = new THREE.Vector3();
+function nightLamps(night) { if (night < 0.02 || !lamps.length) { lampL[0].intensity = lampL[1].intensity = 0; return; }
+  const near = lamps.map((l) => [(l.position.x - D.pos.x) ** 2 + (l.position.z - D.pos.z) ** 2, l]).sort((a, b) => a[0] - b[0]);
+  lampL.forEach((L, i) => { const l = near[i] && near[i][1]; if (!l) { L.intensity = 0; return; } lv.copy(l.userData.lightPos || lv.set(0, 2.8, 0)); l.localToWorld(lv); L.position.copy(lv); L.position.y -= 0.35; L.intensity = night * 26; }); }
 // ── 그리기
 let W0 = 0, H0 = 0;
 function resize() { const w = innerWidth, h = innerHeight; if (w === W0 && h === H0) return; W0 = w; H0 = h; renderer.setPixelRatio(pixelRatio); renderer.setSize(w, h, false); camera.aspect = w / h; const s = new THREE.Vector2(); renderer.getDrawingBufferSize(s); post.resize(s.x, s.y); fire.uniforms.uPx.value = s.y / 800; }
@@ -235,7 +266,8 @@ function frame(now) {
   if (!still) update(dt); updateCamera(still ? 1 / 60 : dt);
   camera.getWorldDirection(fwd); focus.set(camera.position.x + fwd.x * 7, 0, camera.position.z + fwd.z * 7); grass.userData.update(focus); flowers.userData.update(focus); fire.uniforms.uCam.value.copy(camera.position);
   v3.set(lerp(camera.position.x, D.pos.x, 0.6) + fwd.x * 8, D.pos.y, lerp(camera.position.z, D.pos.z, 0.6) + fwd.z * 8); sky.update(still ? 0 : dt, v3);
-  const night = sky.cur.night; fire.uniforms.uOn.value = smooth(0.4, 0.9, night);
+  const night = sky.cur.night; fire.uniforms.uOn.value = smooth(0.4, 0.9, night); W.GU.uCloudT.value = T * 0.012; W.GU.uCloudK.value = 1 - night * 0.7;
+  nightLamps(night); water.material.uniforms.uShallow.value.copy(waterCol[0]).multiplyScalar(1 - night * 0.72); water.material.uniforms.uDeep.value.copy(waterCol[1]).multiplyScalar(1 - night * 0.6);
   lamps.forEach((l) => { const g = l.userData.glow; if (g && g.material) { g.material.emissiveIntensity = 0.05 + night * 3.2; } }); windows.forEach((w) => { if (w.material) w.material.emissiveIntensity = night * 2.2; });
   post.uniforms.expo.value = sky.cur.expo; post.uniforms.rays.value = sky.cur.rays; post.uniforms.rayCol.value.copy(sky.cur.sun); post.uniforms.bloom.value = 0.5 + night * 0.5;
   renderer.info.reset(); post.render(scene, camera, sky.uSunDir.value, T);
@@ -248,7 +280,9 @@ let drag = null;
 canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now() }; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', (e) => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; CAM.lastDrag = T;
   if (CAM.mode === 'drone' || !started) { CAM.orbit -= dx * 0.006; CAM.elev = clamp(CAM.elev + dy * 0.004, 0.08, 1.2); } else { CAM.yawU = clamp(CAM.yawU - dx * 0.005, -2.6, 2.6); CAM.pitchU = clamp(CAM.pitchU - dy * 0.004, -0.5, 0.75); } });
-const up = (e) => { if (!drag) return; const dy = e.clientY - drag.y0, dx = e.clientX - drag.x0, ms = performance.now() - drag.t; if (CAM.mode === 'pov' && dy > 70 && Math.abs(dx) < 80 && ms < 450) { tug(); CAM.pitchU = 0; } drag = null; };
+const up = (e) => { if (!drag) return; const dy = e.clientY - drag.y0, dx = e.clientX - drag.x0, ms = performance.now() - drag.t; if (CAM.mode === 'pov' && dy > 70 && Math.abs(dx) < 80 && ms < 450) { tug(); CAM.pitchU = 0; }
+  else if (Math.hypot(dx, dy) < 10 && ms < 400) { v3.set(D.pos.x, D.pos.y + 0.3, D.pos.z).project(camera); const sx = (v3.x * 0.5 + 0.5) * innerWidth, sy = (-v3.y * 0.5 + 0.5) * innerHeight, r = clamp(900 / Math.max(1, camera.position.distanceTo(dog.group.position)) / 4, 44, 150); if (v3.z < 1 && Math.hypot(e.clientX - sx, e.clientY - sy) < r) pet(); }
+  drag = null; };
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', () => { drag = null; });
 canvas.addEventListener('wheel', (e) => { CAM.dist = clamp(CAM.dist * (1 + e.deltaY * 0.001), 2.5, 40); e.preventDefault(); }, { passive: false });
 addEventListener('keydown', (e) => { if (e.code === 'Space') tug(); });
@@ -265,5 +299,5 @@ place(D.s, 0, D.pos); place(M.s, 0, M.pos); D.yaw = M.yaw = Math.atan2(D.pos.tx,
 for (let i = 0, n = Math.round(+(Q.get('t') || 0) * 30); i < n; i++) update(1 / 30);
 resize(); update(1 / 60); updateCamera(1 / 60); requestAnimationFrame(frame);
 $('load').classList.add('off');
-window.__g3 = { tug, begin, sky, CAM, D, M, npcs, LOG, state: () => ({ t: +T.toFixed(1), s: +D.s.toFixed(1), act: D.act, v: +D.v.toFixed(2), fps: Math.round(fps), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, pr: pixelRatio, wait: waitShown, mods: [!!DOGM, !!HUMM, !!PROPM] }) };
-console.log('[3d] 준비', JSON.stringify(window.__g3.state()));
+window.__g3 = { tug, pet, begin, sky, step(dt) { update(dt); updateCamera(dt); }, CAM, D, M, npcs, LOG, state: () => ({ t: +T.toFixed(1), s: +D.s.toFixed(1), act: D.act, v: +D.v.toFixed(2), fps: Math.round(fps), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, pr: pixelRatio, wait: waitShown, mods: [!!DOGM, !!HUMM, !!PROPM] }) };
+console.log('[3d] 준비', Math.round(performance.now()) + 'ms', JSON.stringify(window.__g3.state()));

@@ -1,11 +1,11 @@
 // 개멍 3D — 하늘 · 해와 달 · 구름 · 빛 · 안개. 낮 → 노을 → 밤을 부드럽게 넘긴다(시안은 늘 밝은 낮으로 연다)
-import { THREE, lerp, damp, U } from './core.js?v=2';
+import { THREE, lerp, damp, U } from './core.js?v=3';
 
 const C = (h) => new THREE.Color(h);
 // 시각마다의 빛 — elev/az 는 해(밤엔 달)의 높이·방위(도)
 const TOD = {
   day:   { elev: 31, az: 125, sun: C('#ffe8c2'), sunI: 3.0, skyL: C('#cfe6ff'), gndL: C('#9db86a'), hemiI: 1.55, top: C('#2f86d8'), hor: C('#cfe9f4'), fog: C('#d6e8ec'), fogN: 28, fogF: 340, cloud: C('#ffffff'), shade: C('#a9bfd8'), cover: 0.50, night: 0, amb: 1.0, expo: 1.0, glow: 0.6, rays: 0.42 },
-  dusk:  { elev: 7,  az: 262, sun: C('#ff9f58'), sunI: 2.9, skyL: C('#d6bbe6'), gndL: C('#a08a70'), hemiI: 1.4, top: C('#3d5cae'), hor: C('#ffc898'), fog: C('#f1c2a8'), fogN: 45, fogF: 380, cloud: C('#ffd6b4'), shade: C('#8a7cb0'), cover: 0.46, night: 0, amb: 0.85, expo: 1.05, glow: 1.6, rays: 0.75 },
+  dusk:  { elev: 9,  az: 262, sun: C('#ffb884'), sunI: 2.5, skyL: C('#d6bbe6'), gndL: C('#a08a70'), hemiI: 1.4, top: C('#3d5cae'), hor: C('#ffc898'), fog: C('#f1c2a8'), fogN: 45, fogF: 380, cloud: C('#ffd6b4'), shade: C('#8a7cb0'), cover: 0.46, night: 0, amb: 0.85, expo: 1.05, glow: 1.6, rays: 0.75 },
   night: { elev: 48, az: 140, sun: C('#b4ccff'), sunI: 1.5, skyL: C('#6f8fe0'), gndL: C('#36466a'), hemiI: 1.15, top: C('#0c1a48'), hor: C('#3a5a9c'), fog: C('#2e4a82'), fogN: 40, fogF: 340, cloud: C('#7f96cc'), shade: C('#2a3a70'), cover: 0.56, night: 1, amb: 0.45, expo: 1.2, glow: 0.35, rays: 0.12 },
 };
 export const TODS = ['day', 'dusk', 'night'];

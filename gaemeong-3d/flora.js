@@ -1,6 +1,6 @@
 // 개멍 3D — 풀 · 꽃 · 나무. 풀은 카메라를 따라다니는 잎 수만 장(바람에 눕고, 개가 지나가면 헤쳐진다), 나무는 솜사탕 같은 잎 뭉치
-import { THREE, rng, clamp, lerp, tint, at, mergeGeos, paintMat, U } from './core.js?v=2';
-import { MAP_GLSL, GU, WATER, PATH_W } from './world.js?v=2';
+import { THREE, rng, clamp, lerp, tint, at, mergeGeos, paintMat, U } from './core.js?v=3';
+import { MAP_GLSL, GU, WATER, PATH_W } from './world.js?v=3';
 
 // 재질이 두 면을 다 그려도 법선을 뒤집지 않게(풀잎 · 나뭇잎은 앞뒤가 같은 빛을 받는다)
 const NOFLIP = 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;';
@@ -32,7 +32,7 @@ function grassLayer({ count, S, w, h, near0, near1, seed }) {
         float t = position.y, cv = t * t;
         vec3 transformed = vec3(wxz.x, mp.r, wxz.y); transformed.xz += dir * position.x * ${w.toFixed(3)} * (0.7 + 0.6 * aOff.w) * step(0.001, hgt) + bend * cv * hgt;
         transformed.y += t * hgt * (1.0 - 0.22 * min(dot(bend, bend), 1.5) * cv);
-        vT = t; vR = aOff.w; vG = grassCol(wxz, mp.b) * (1.0 + 0.5 * wv * t * uWindAmp);`);                                                                  // 바람결 따라 풀빛이 일렁인다
+        vT = t; vR = aOff.w; vG = grassCol(wxz, mp.b) * (1.0 + 0.5 * wv * t * uWindAmp) * cloudShade(wxz);`);                                                                  // 바람결 따라 풀빛이 일렁인다
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vT; varying float vR; varying vec3 vG;')
       .replace('#include <normal_fragment_begin>', NOFLIP)
       .replace('#include <map_fragment>', 'diffuseColor.rgb = mix(vG * 0.58, vG * 1.28 + vec3(0.05, 0.06, 0.0), vT * vT * 0.4 + vT * 0.6) * (0.9 + 0.2 * vR);');
@@ -62,7 +62,7 @@ export function makeFlowers(q = 1) {
         vec2 wxz = floor((uCam.xz - aOff.xy) / ${S.toFixed(1)} + 0.5) * ${S.toFixed(1)} + aOff.xy; vec4 mp = mapAt(wxz); float dist = distance(wxz, uCam.xz);
         float pat = smoothstep(0.56, 0.7, vnoise(wxz * 0.09 + 40.0)) + smoothstep(0.75, 0.9, vnoise(wxz * 0.3 + 7.0)) * 0.5;                                    // 무리 지어 핀다
         float ok = step(aOff.z, pat) * smoothstep(${(PATH_W + 0.3).toFixed(2)}, ${(PATH_W + 1.0).toFixed(2)}, mp.g) * smoothstep(${(WATER + 0.2).toFixed(2)}, ${(WATER + 0.6).toFixed(2)}, mp.r) * mp.a * (1.0 - smoothstep(${(S * 0.36).toFixed(1)}, ${(S * 0.5).toFixed(1)}, dist));
-        float kind = floor(vnoise(wxz * 0.045 + 90.0) * 3.99 + aOff.w * 0.8), hgt = (kind < 1.5 ? 0.42 : 0.2) * (0.7 + 0.6 * aOff.w) * ok, sz = (kind < 1.5 ? 0.075 : 0.05) * (0.8 + 0.5 * aOff.z) * step(0.01, ok);
+        float kind = floor(vnoise(wxz * 0.045 + 90.0) * 3.99 + aOff.w * 0.8), hgt = (kind < 1.5 ? 0.42 : 0.2) * (0.7 + 0.6 * aOff.w) * ok, sz = (kind < 1.5 ? 0.1 : 0.065) * (0.8 + 0.5 * aOff.z) * step(0.01, ok);
         vPet = kind < 0.5 ? vec3(0.98, 0.52, 0.72) : kind < 1.5 ? vec3(1.0, 0.86, 0.92) : kind < 2.5 ? vec3(1.0, 0.97, 0.9) : vec3(1.0, 0.82, 0.2);
         float sway = sin(uTime * 1.6 + wxz.x * 0.6 + wxz.y * 0.5) * 0.05 + 0.08 * vnoise(wxz * 0.11 - uTime * uWind * 0.55); vec2 dd = wxz - uDog.xz; float push = smoothstep(0.5, 0.05, length(dd));
         float ang = aOff.w * 6.2832, ca = cos(ang), sa = sin(ang); vec3 lp = position; float head = step(0.99, lp.y); lp.y = min(lp.y, 1.0) + (position.y - 1.0) * 0.0;

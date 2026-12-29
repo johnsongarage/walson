@@ -1,5 +1,5 @@
 // 개멍 3D — 지도: 땅 높이 · 산책길(한 바퀴 도는 길) · 연못과 개울 · 땅/물 재질. 그림 파일 없이 전부 여기서 계산한다
-import { THREE, rng, clamp, lerp, smooth, fbm, noise2, U } from './core.js?v=2';
+import { THREE, rng, clamp, lerp, smooth, fbm, noise2, U } from './core.js?v=3';
 
 export const SIZE = 260, GRID = 512, WATER = -0.3, PATH_W = 1.3;
 const CELL = SIZE / GRID, HALF = SIZE / 2;
@@ -90,9 +90,12 @@ vec4 mapAt(vec2 xz) { return texture2D(uMap, xz / ${SIZE.toFixed(1)} + 0.5); }
 float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash21(i), hash21(i + vec2(1, 0)), f.x), mix(hash21(i + vec2(0, 1)), hash21(i + vec2(1, 1)), f.x), f.y); }
 uniform vec3 uG1, uG2, uG3;
+// 구름 그늘이 들판 위를 천천히 지나간다
+uniform float uCloudT, uCloudK;
+float cloudShade(vec2 p) { float n = vnoise(p * 0.013 + vec2(uCloudT, uCloudT * 0.6)) * 0.62 + vnoise(p * 0.034 - vec2(uCloudT * 0.7, 0.2)) * 0.38; return mix(1.0, mix(0.74, 1.07, smoothstep(0.36, 0.62, n)), uCloudK); }
 vec3 grassCol(vec2 xz, float var) { vec3 g = mix(uG1, uG2, smoothstep(0.3, 0.7, var)); g = mix(g, uG3, smoothstep(0.5, 0.85, vnoise(xz * 0.05 + 11.0)) * 0.55); return g * (0.9 + 0.2 * vnoise(xz * 0.4)); }
 `;
-export const GU = { uMap: { value: mapTex }, uG1: { value: new THREE.Color('#4d8438') }, uG2: { value: new THREE.Color('#6fa040') }, uG3: { value: new THREE.Color('#a3b955') } };
+export const GU = { uCloudT: { value: 0 }, uCloudK: { value: 1 }, uMap: { value: mapTex }, uG1: { value: new THREE.Color('#4d8438') }, uG2: { value: new THREE.Color('#6fa040') }, uG3: { value: new THREE.Color('#a3b955') } };
 
 // ── 땅
 export function makeTerrain() {
@@ -116,7 +119,7 @@ export function makeTerrain() {
         col = mix(col, sand, pe);
         float shore = smoothstep(${(WATER + 0.55).toFixed(2)}, ${(WATER + 0.08).toFixed(2)}, vWP.y + (n1 - 0.5) * 0.18); col = mix(col, mix(uSand2, uMud, smoothstep(${(WATER + 0.25).toFixed(2)}, ${(WATER - 0.1).toFixed(2)}, vWP.y)), shore);
         col = mix(col, uMud * vec3(0.55, 0.7, 0.75), smoothstep(${(WATER - 0.05).toFixed(2)}, ${(WATER - 0.9).toFixed(2)}, vWP.y));     // 물속
-        diffuseColor.rgb = col;`);
+        diffuseColor.rgb = col * cloudShade(vWP.xz);`);
   };
   const mesh = new THREE.Mesh(geo, mat); mesh.receiveShadow = true; mesh.name = 'terrain'; return mesh;
 }
