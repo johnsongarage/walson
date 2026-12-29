@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""강아지 소리 자르기 (2026-12-29) — 가르시아가 구해 온 Pixabay 소리 16개 → sounds/dog/<이름>.mp3
+
+저장소 맨 위에서:  python3 _dev/dog-sound-cut.py <원본 mp3가 있는 폴더>
+원본은 저장소에 두지 않는다(통째로 다시 나눠 주는 꼴이 됨) — 파일 이름 끝의 번호가 Pixabay 번호라 다시 받을 수 있다.
+한 줄: 이름, 원본 이름의 한 토막, 시작초, 끝초, 맞출 꼭대기 크기(dB). 쓰는 쪽은 dog-sound.js.
+"""
+import glob, os, re, subprocess, sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CUTS = [
+    # 이어 도는 것(걷기·숨)
+    ('walk',   'dogs-walking-96801',            4.0, 10.1,  -6),   # 걷는 발소리
+    ('pant',   'dog-pant-352686',               0.1,  7.6,  -6),   # 헥헥
+    ('breath', 'dog-breathing-70540',           0.3,  8.3, -12),   # 엎드려 쉬는 숨
+    # 한 번 나는 것
+    ('shake',  'dog-shake-41072',               0.72, 1.92, -3),   # 부르르 털기
+    ('lick',   'dog-licking-feet-66411',        6.0, 10.0,  -8),   # 발 핥기
+    ('drink',  'dog-drinking-20232',            1.4,  7.4,  -6),   # 물 마시기
+    ('growl1', 'dog-growl-61002',               5.7,  9.9,  -4),   # 으르렁(길게)
+    ('growl2', 'dog-growls-71962',             19.7, 22.75, -4),   # 으르렁(짧게)
+    ('snarl',  'dog-barking-and-growling-03',   0.15, 2.1,  -3),   # 으르렁대다 짖기
+    ('bark1',  'dog-bark-type-08-293287',       0.02, 0.62, -3),   # 컹(한 번)
+    ('bark2',  'small-dog-352852',              0.06, 0.88, -3),   # 작은 개 왈왈
+    ('yap1',   'friendly-small-dog-bark-1',     0.02, 0.9,  -4),   # 반가운 짖음
+    ('yap2',   'friendly-small-dog-bark-2',     0.0,  0.98, -4),   # 반가운 짖음 둘
+    ('far',    'dog-barking-distantly-478366',  0.0,  1.15, -8),   # 멀리서 짖는 소리
+    ('whine1', 'dog-whining-07-367323',         0.25, 2.05, -6),   # 낑낑(세 번)
+    ('whine2', 'dog-whining-07-367323',         3.0,  4.8,  -6),   # 낑낑(두 번)
+    ('cry',    'dog-crying-05-367321',          0.85, 3.9,  -5),   # 크게 우는 소리
+]
+src = sys.argv[1]
+os.makedirs(os.path.join(ROOT, 'sounds/dog'), exist_ok=True)
+for name, key, a, b, peak in CUTS:
+    m = [f for f in glob.glob(os.path.join(src, '*.mp3')) if key in f]
+    assert len(m) == 1, (key, m)
+    d = b - a
+    base = ['ffmpeg', '-hide_banner', '-nostdin', '-ss', str(a), '-t', str(d), '-i', m[0], '-ac', '1', '-ar', '44100']
+    fade = 'highpass=f=70,afade=t=in:d=0.03,afade=t=out:st=%.3f:d=0.1' % (d - 0.1)
+    out = subprocess.run(base + ['-af', fade + ',volumedetect', '-f', 'null', '-'], capture_output=True, text=True).stderr
+    mx = float(re.search(r'max_volume: ([-0-9.]+) dB', out).group(1))
+    dst = os.path.join(ROOT, 'sounds/dog', name + '.mp3')
+    subprocess.run(base + ['-y', '-loglevel', 'error', '-af', fade + ',volume=%.2fdB' % (peak - mx), '-c:a', 'libmp3lame', '-b:a', '72k', dst], check=True)
+    print('%-7s %5.2fs  %+5.1fdB  %6d' % (name, d, peak - mx, os.path.getsize(dst)))
