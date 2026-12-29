@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>왈슨 시안 · 네컷 사진 — 산책 탭</title>
+<meta name="claude:search" content="왈슨 강아지 산책 앱의 산책 탭을 포토부스 네 컷 사진 모양으로 다시 짠 시안. 산책을 나가거나 다녀온 산책을 적으면 컷이 한 장 뽑히고, 네 컷이 모이면 띠 한 줄이 된다. 파란 바탕에 흰 사진 틀과 검은 네 컷 띠. 짜임새 셋(부스부터, 한마디부터, 오늘 컷부터)을 바꿔 볼 수 있다.">
+<!-- 왈슨 새 모양 시안 — 네컷 사진 · [산책] 탭 (2026-12-29 가르시아 "임패커블로 리디자인 · 기능은 구현하되 전혀 다른 방식으로 · 보여 주는 방식까지" → 방향 넷 가운데 "나 · 네컷 사진").
+     산책 한 번 = 컷 한 장, 네 컷 = 띠 한 줄. 지금 앱 화면은 건드리지 않는다. 기록은 예시이고 아무것도 저장·전송하지 않는다(새로 고치면 처음으로).
+     위 [시안 조절]에서 짜임새 셋과 오늘 걷기 전·뒤를 바꿔 본다. 우리 개 한마디는 앱과 같은 walk-voice.js. 탭 이름·문구는 제안. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Nanum+Pen+Script&family=Archivo:wdth,wght@118,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --blue:#2B4BE0; --deep:#1B2F9E; --ink:#14162B; --paper:#FBFBF7; --sun:#FFE347;
+  --on-blue:#FFFFFF; --on-blue-soft:#D5DDFF; --on-paper-soft:#4E5068;
+  --bd1:#FFD9E4; --bd2:#FFF0B8; --bd3:#CFF1E2; --bd4:#D5E4FF;
+  --shadow:0 14px 30px -12px rgba(0,0,0,.42);
+  --out:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--deep);-webkit-text-size-adjust:100%}
+body{font-family:'Gowun Dodum',sans-serif;color:var(--on-blue);font-size:16px;line-height:1.5;word-break:keep-all;-webkit-tap-highlight-color:transparent}
+::selection{background:var(--sun);color:var(--ink)}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-appearance:none;appearance:none}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.sheet :focus-visible,.tabs :focus-visible,.sian :focus-visible{outline-color:var(--blue)}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.app{max-width:430px;margin:0 auto;min-height:100dvh;background:var(--blue);position:relative;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+
+/* 시안 조절 — 앱에는 없는 줄 */
+.sian{display:flex;align-items:center;gap:8px;min-height:44px;padding:env(safe-area-inset-top) 12px 0;background:var(--ink);font-size:13px;color:var(--on-blue-soft)}
+.sian label{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+.sian select{flex:1;min-width:0;height:34px;border:1px solid #5C6184;border-radius:4px;background:var(--ink);color:#fff;padding:0 6px;font-size:14px}
+
+.top{display:flex;justify-content:space-between;align-items:center;padding:18px 22px 0}
+.logo{font:800 15px 'Archivo',sans-serif;font-stretch:118%;letter-spacing:.16em}
+.top span{font-size:14px;color:var(--on-blue-soft)}
+
+/* 컷 — 흰 틀 사진 한 장 */
+.cut{display:block;width:100%;border:0;text-align:left;background:var(--paper);color:var(--ink);padding:10px 10px 0;box-shadow:var(--shadow)}
+.ph{display:block;position:relative;overflow:hidden;background-color:var(--bd1);background-size:cover;background-repeat:no-repeat;aspect-ratio:3/4}
+.ph img{position:absolute;left:50%;bottom:5%;height:76%;width:auto;max-width:92%;object-fit:contain;transform:translateX(-50%)}
+.bd1{background-color:var(--bd1)}.bd2{background-color:var(--bd2)}.bd3{background-color:var(--bd3)}.bd4{background-color:var(--bd4)}
+.cut .foot{display:block;padding:10px 2px 12px}
+.cap{display:block;font:400 27px/1 'Nanum Pen Script',cursive}
+.imp{display:block;font:800 9px 'Archivo',sans-serif;font-stretch:118%;letter-spacing:.18em;margin-top:6px;color:var(--on-paper-soft)}
+.cut.blank{background:none;box-shadow:none;border:1.5px dashed rgba(255,255,255,.65);color:var(--on-blue);padding:10px}
+.cut.blank .ph{background:rgba(255,255,255,.08)}
+.cut.blank .cap{color:var(--on-blue)}
+
+/* 띠 — 네 컷 한 줄 */
+.strip{display:grid;gap:7px;padding:7px;background:var(--ink);box-shadow:var(--shadow)}
+.strip.h{grid-template-columns:repeat(4,1fr)}
+.strip.v{width:92px}
+.fr{display:block;position:relative;overflow:hidden;border:0;padding:0;aspect-ratio:1;background-size:cover;background-repeat:no-repeat}
+.fr img{position:absolute;left:50%;bottom:4%;height:82%;width:auto;max-width:94%;object-fit:contain;transform:translateX(-50%)}
+.fr.none{background:none;border:1.5px dashed rgba(255,255,255,.5);display:grid;place-items:center;font-size:12px;color:var(--on-blue-soft)}
+.fr.now{outline:2px solid var(--sun);outline-offset:1px}
+
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border-radius:6px;border:1.5px solid rgba(255,255,255,.75);background:none;color:var(--on-blue);font-size:17px;transition:transform .15s var(--out),background-color .15s}
+.btn:active{transform:scale(.98)}
+.btn.go{background:var(--sun);border-color:var(--sun);color:var(--ink)}
+.btn.go:hover{background:#FFEC7A}
+.btn.ink{border-color:var(--ink);color:var(--ink)}
+.btn.plain{border-color:transparent;text-decoration:underline;text-underline-offset:4px;min-height:48px}
+.btn[disabled]{opacity:.45;cursor:default}
+.acts{display:grid;grid-template-columns:1.25fr 1fr;gap:10px}
+.more{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:14px;color:var(--on-blue-soft)}
+.more button{background:none;border:0;color:var(--on-blue);min-height:44px;padding:0 2px;text-decoration:underline;text-underline-offset:4px;font-size:15px}
+h1{font-weight:400;font-size:28px;line-height:1.28;letter-spacing:-.02em;text-wrap:balance}
+.sub{font-size:15px;color:var(--on-blue-soft);margin-top:6px}
+.pen{font-family:'Nanum Pen Script',cursive}
+
+/* 가 · 부스부터 */
+.booth{margin:16px 22px 0;background:var(--paper);color:var(--ink);padding:12px 12px 14px;box-shadow:var(--shadow)}
+.booth .ph{aspect-ratio:16/11}
+.booth h1{margin-top:14px;font-size:26px}
+.booth .sub{color:var(--on-paper-soft)}
+.booth .btn{margin-top:14px}
+.booth .btn + .btn{margin-top:8px}
+.slot{margin:22px 22px 0}
+.slot i{display:block;height:10px;border-radius:5px;background:var(--ink);margin:0 -6px}
+.slot .strip{margin:-3px 8px 0;position:relative;z-index:-0}
+
+/* 나 · 한마디부터 */
+.say{padding:20px 24px 0}
+.say h1{font-size:40px;line-height:1.08;letter-spacing:0}
+.say .sub{margin-top:10px}
+.sayrow{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center;padding:18px 22px 0}
+.sayrow .cut{transform:rotate(-2deg)}
+.sayrow .cap{font-size:23px}
+.sayrow .imp{letter-spacing:.1em;white-space:nowrap}
+.sayrow .btn + .btn{margin-top:10px}
+.pad{padding:22px 22px 0}
+
+/* 다 · 오늘 컷부터 */
+.stage{display:grid;grid-template-columns:1fr 92px;gap:14px;padding:16px 22px 0;align-items:start}
+.stage .cut{transform:rotate(-1.4deg)}
+.stage .strip{transform:rotate(1.6deg);margin-top:8px}
+.words{padding:22px 24px 0}
+
+/* 산책 중 */
+.walking{min-height:calc(100dvh - 44px);display:flex;flex-direction:column;padding:0 22px 28px}
+.walking .scene{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 0}
+.dogwalk{width:190px;height:172px;position:relative}
+.dogwalk img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0}
+.dogwalk img.on{opacity:1}
+.ground{width:220px;height:3px;border-radius:2px;background:rgba(255,255,255,.55)}
+.clock{font-size:68px;line-height:1.1;margin-top:26px;font-variant-numeric:tabular-nums}
+.walking .acts{grid-template-columns:1fr 1.25fr}
+.thumb{width:64px;height:64px;background:var(--paper) center/cover;border:4px solid var(--paper);box-shadow:var(--shadow);margin:14px auto 0}
+
+/* 앨범 */
+.album{padding:8px 22px 0}
+.back{background:none;border:0;color:var(--on-blue);min-height:44px;font-size:15px;text-decoration:underline;text-underline-offset:4px}
+.album h1{margin-top:4px}
+.row{margin-top:22px}
+.row p{font-size:13px;color:var(--on-blue-soft);margin-top:8px}
+
+/* 아래에서 올라오는 판 */
+dialog{border:0;padding:0;color:var(--ink);max-width:none;max-height:none}
+dialog::backdrop{background:rgba(10,14,60,.6)}
+.sheet{width:100%;max-width:430px;margin:auto auto 0;background:var(--paper);border-radius:14px 14px 0 0;padding:22px 22px calc(22px + env(safe-area-inset-bottom));max-height:94dvh;overflow:auto}
+.sheet h2{font-weight:400;font-size:23px;letter-spacing:-.02em}
+.sheet .hint{font-size:14px;color:var(--on-paper-soft);margin-top:4px}
+.sheet .btn{margin-top:10px;color:var(--ink);border-color:var(--ink)}
+.sheet .btn.plain{border-color:transparent}
+.sheet .btn.go{margin-top:20px}
+.opt{display:block;width:100%;text-align:left;border:1.5px solid var(--ink);border-radius:6px;background:none;padding:14px 16px;margin-top:12px;min-height:64px;font-size:17px}
+.opt small{display:block;font-size:14px;color:var(--on-paper-soft)}
+fieldset{border:0;margin-top:18px}
+legend{font-size:15px;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips input{position:absolute;opacity:0;width:1px;height:1px}
+.chips label{display:flex;align-items:center;min-height:44px;padding:0 16px;border:1.5px solid var(--ink);border-radius:22px;font-size:15px}
+.chips input:checked + label{background:var(--ink);color:var(--paper)}
+.chips input:focus-visible + label{outline:3px solid var(--blue);outline-offset:3px}
+.step{display:flex;align-items:center;gap:12px}
+.step button{width:48px;height:48px;border:1.5px solid var(--ink);border-radius:50%;background:none;font-size:22px;line-height:1}
+.step output{min-width:76px;text-align:center;font-size:20px;font-variant-numeric:tabular-nums}
+.pick{display:flex;align-items:center;gap:12px}
+.pick .thumb{margin:0;flex:none}
+.pick label.btn{margin-top:0;width:auto;padding:0 18px;min-height:48px;font-size:15px}
+.facts{font-size:15px;color:var(--on-paper-soft);margin-top:12px}
+.sheet .cut{box-shadow:none;border:1.5px solid var(--ink);margin-top:4px}
+.sheet .line{font:400 30px/1.15 'Nanum Pen Script',cursive;margin-top:16px}
+
+/* 컷 뽑기 — 투입구에서 인화돼 나온다(이 시안의 움직임은 이것 하나) */
+.print{width:100%;max-width:430px;height:100dvh;margin:0 auto;background:none;padding:calc(36px + env(safe-area-inset-top)) 44px 28px;color:var(--on-blue);overflow:auto}
+.print::backdrop{background:var(--blue)}
+.mouth{height:12px;border-radius:6px;background:var(--ink);margin:0 -14px;position:relative;z-index:1}
+.chute{overflow:hidden;padding:0 0 30px;margin-top:-4px}
+.chute .cut{animation:print 1.5s var(--out) both}
+@keyframes print{from{transform:translateY(-104%)}to{transform:none}}
+.print .line{font:400 34px/1.12 'Nanum Pen Script',cursive;margin-top:2px;animation:show .5s 1.2s both}
+.print .sub{animation:show .5s 1.4s both}
+.print .btn{margin-top:20px;animation:show .5s 1.6s both}
+@keyframes show{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.chute .cut,.print .line,.print .sub,.print .btn{animation:none}.btn{transition:none}}
+
+.tabs{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:430px;display:grid;grid-template-columns:repeat(3,1fr);background:var(--paper);color:var(--ink);padding:8px 12px calc(10px + env(safe-area-inset-bottom));z-index:5}
+.tab{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:56px;justify-content:center;background:none;border:0;font-size:13px;color:var(--on-paper-soft)}
+.tab svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tab[aria-current]{color:var(--ink)}
+.tab[aria-current]::after{content:"";width:18px;height:3px;background:var(--blue)}
+.note{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;font-size:14px;padding:10px 16px;border-radius:6px;z-index:6;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sian">
+    <label>짜임새
+      <select id="selShape" aria-label="시안 짜임새">
+        <option value="booth">가 · 부스부터</option>
+        <option value="say">나 · 한마디부터</option>
+        <option value="cut">다 · 오늘 컷부터</option>
+      </select>
+    </label>
+    <label>오늘
+      <select id="selDay" aria-label="오늘 상태">
+        <option value="after">걷고 온 뒤</option>
+        <option value="before">걷기 전</option>
+      </select>
+    </label>
+  </div>
+  <main id="view"></main>
+  <nav class="tabs" id="tabs" aria-label="탭">
+    <button class="tab" aria-current="page" data-tab="walk"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M4 16h16"/><circle cx="12" cy="9.5" r="3"/></svg>오늘 컷</button>
+    <button class="tab" data-tab="town"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.2A7 7 0 0 0 5 9.8C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.5"/></svg>동네</button>
+    <button class="tab" data-tab="room"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5V20H4z"/><path d="M10 20v-5h4v5"/></svg>우리 방</button>
+  </nav>
+  <p class="note" id="note" role="status" hidden></p>
+</div>
+
+<dialog class="sheet" id="sheet" aria-labelledby="sheetTitle"></dialog>
+<dialog class="print" id="print" aria-labelledby="printTitle"></dialog>
+
+<script src="walk-voice.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var DOG = '왈슨';
+  var POSE = 'icons/soft/chihuahua/pose9/';
+  var STEP = 'icons/soft/chihuahua/walk6/';
+  var PHOTO = 'icons/first-star/ex_photo.webp';
+  // 예시 사진 한 장을 세 가지로 잘라 쓴다(전체 · 얼굴 · 발)
+  var CROPS = [
+    { src: PHOTO, pos: '50% 16%', size: 'cover' },
+    { src: PHOTO, pos: '40% 8%', size: '230%' },
+    { src: PHOTO, pos: '50% 96%', size: '190%' }
+  ];
+  // 예시 산책 — sample-data.js와 같은 열여덟 번: [며칠 전, 분, 킁킁 느낌, 킁킁 수, 응가, 사진(없으면 -1), 나간 시각]
+  var PLAN = [
+    [0, 34, 'enough', 4, 1, 0, 16], [1, 20, 'short', 2, 1, -1, 8], [1, 41, 'enough', 5, 2, -1, 19], [2, 28, 'enough', 3, 1, -1, 18],
+    [3, 37, 'enough', 4, 1, 1, 17], [4, 15, 'short', 2, 0, -1, 22], [5, 46, 'enough', 5, 1, -1, 11], [6, 31, 'enough', 3, 1, -1, 19],
+    [8, 39, 'enough', 4, 2, -1, 18], [9, 26, 'short', 3, 1, 2, 7], [10, 33, 'enough', 4, 1, -1, 20], [12, 44, 'enough', 5, 1, -1, 15],
+    [13, 29, 'enough', 3, 1, -1, 19], [14, 36, 'enough', 4, 1, -1, 18], [16, 40, 'enough', 4, 2, -1, 10], [17, 27, 'short', 2, 1, -1, 21],
+    [19, 35, 'enough', 4, 1, -1, 18], [20, 18, 'enough', 3, 1, -1, 8]
+  ];
+
+  var now = new Date();
+  var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var state = { shape: 'booth', day: 'after', view: 'home', added: [], walking: null, form: null };
+  var seq = 0;
+
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function dayOf(ago) { return new Date(today.getFullYear(), today.getMonth(), today.getDate() - ago); }
+  function makeWalk(ago, min, feel, sniff, poop, photo, hour) {
+    var d = dayOf(ago);
+    var at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), hour, 10 + (min % 40));
+    return { id: 'w' + (seq++), ago: ago, d: d, date: d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()),
+      durationMin: min, feel: feel, sniff: sniff, poop: poop, photo: photo, startedAt: at.toISOString() };
+  }
+  var sample = PLAN.slice().reverse().map(function (p) { return makeWalk(p[0], p[1], p[2], p[3], p[4], p[5] >= 0 ? CROPS[p[5]] : null, p[6]); });
+
+  // 지금 보이는 산책들(오래된 것부터). '걷기 전'이면 예시의 오늘 산책을 뺀다
+  function walks() {
+    var base = state.day === 'before' ? sample.filter(function (w) { return w.ago !== 0; }) : sample;
+    return base.concat(state.added).sort(function (a, b) { return new Date(a.startedAt) - new Date(b.startedAt); });
+  }
+  function todays() { return walks().filter(function (w) { return w.ago === 0; }); }
+  function rows() {   // 네 컷씩 한 줄
+    var all = walks(), out = [];
+    for (var i = 0; i < all.length; i += 4) out.push(all.slice(i, i + 4));
+    return out;
+  }
+  function lastRow() { var r = rows(); return r.length ? r[r.length - 1] : []; }
+
+  // 말
+  function dateLong(d) { return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + '일월화수목금토'.charAt(d.getDay()) + '요일'; }
+  function dateShort(d) { return (d.getMonth() + 1) + '.' + d.getDate(); }
+  function whenWord(w) { return w.ago === 0 ? '오늘' : w.ago === 1 ? '어제' : w.ago + '일 전'; }
+  function tagOf(w) {
+    if (w.feel === 'short') return '짧게 한 바퀴';
+    if (w.sniff >= 5) return '킁킁 실컷 한 날';
+    if (w.durationMin >= 40) return '멀리 다녀온 날';
+    if (w.poop >= 2) return '개운한 날';
+    if (w.sniff >= 4) return '킁킁 많이 한 날';
+    return '동네 한 바퀴';
+  }
+  function sniffWord(w) { return w.feel === 'short' ? '킁킁 조금' : w.sniff >= 4 ? '킁킁 실컷' : '킁킁 적당히'; }
+  function poopWord(w) { return w.poop >= 2 ? '응가 두 번' : w.poop === 1 ? '응가 한 번' : '응가 없음'; }
+  function factsOf(w) { return w.durationMin + '분 · ' + sniffWord(w) + ' · ' + poopWord(w); }
+  function rowWord(n) { return n >= 4 ? '네 컷 한 줄이 다 찼어요.' : '이번 줄 ' + ['첫', '첫', '두', '세'][n] + ' 컷째예요.'; }
+  function voice(w) {
+    var v = null;
+    try { v = window.WalsonVoice && window.WalsonVoice.lines(w); } catch (e) { v = null; }
+    return { line: (v && (v.say || v.ack)) || '오늘도 같이 걸어서 좋았어!' };
+  }
+  // 사진 없는 컷은 우리 개 그림이 대신 선다 — 그날에 맞는 자세와 부스 배경
+  function numOf(w) { return Number(w.id.slice(1)) || 0; }
+  function poseOf(w) {
+    if (w.poop >= 2) return 'poop';
+    if (w.sniff >= 5) return 'sniff';
+    if (w.feel === 'short') return numOf(w) % 2 ? 'lie' : 'sleep';
+    return ['bow', 'beg', 'stand', 'belly'][numOf(w) % 4];
+  }
+  function bdOf(w) { return 'bd' + (numOf(w) % 4 + 1); }
+
+  // 그림 조각
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function phAttr(w, cls) {
+    if (w.photo) return 'class="' + cls + '" style="background-image:url(\'' + w.photo.src + '\');background-position:' + w.photo.pos + ';background-size:' + w.photo.size + '"';
+    return 'class="' + cls + ' ' + bdOf(w) + '"';
+  }
+  function phInner(w) { return w.photo ? '' : '<img src="' + POSE + poseOf(w) + '.webp" alt="">'; }
+  function altOf(w) { return whenWord(w) + ' 컷, ' + tagOf(w) + (w.photo ? ', 사진' : ', ' + DOG + ' 그림'); }
+  function cutHtml(w, tap) {
+    var tag = tap ? 'button' : 'div';
+    return '<' + tag + ' class="cut"' + (tap ? ' data-act="open" data-id="' + w.id + '" aria-label="' + esc(altOf(w)) + ' 크게 보기"' : '') + '>' +
+      '<span ' + phAttr(w, 'ph') + '>' + phInner(w) + '</span>' +
+      '<span class="foot"><span class="cap">' + dateShort(w.d) + ' ' + tagOf(w) + '</span><span class="imp">WALSON · ' + w.date.replace(/-/g, '.') + '</span></span></' + tag + '>';
+  }
+  function blankCutHtml() {
+    return '<div class="cut blank"><span class="ph"><img src="' + POSE + 'lie.webp" alt=""></span>' +
+      '<span class="foot"><span class="cap">오늘 컷 자리</span></span></div>';
+  }
+  function stripHtml(row, dir, nowId) {
+    var s = '<div class="strip ' + dir + '">';
+    for (var i = 0; i < 4; i++) {
+      var w = row[i];
+      if (w) s += '<button ' + phAttr(w, 'fr' + (w.id === nowId ? ' now' : '')) + ' data-act="open" data-id="' + w.id + '" aria-label="' + esc(altOf(w)) + ' 크게 보기">' + phInner(w) + '</button>';
+      else s += '<span class="fr none">' + (i === row.length ? '다음 컷' : '') + '</span>';
+    }
+    return s + '</div>';
+  }
+  function actsHtml(done) {
+    return '<button class="btn go" data-act="start">' + (done ? '한 번 더 나가기' : '산책 나가기') + '</button>' +
+      '<button class="btn" data-act="log">다녀와서 적기</button>';
+  }
+  function moreHtml() { return '<div class="more"><span>이번 줄</span><button data-act="album">' + (today.getMonth() + 1) + '월 앨범 보기</button></div>'; }
+
+  // 첫 화면 셋
+  function homeBooth(t, last, row) {
+    var win = t ? '<span ' + phAttr(t, 'ph') + '>' + phInner(t) + '</span>' : '<span class="ph bd1"><img src="' + POSE + 'beg.webp" alt=""></span>';
+    return '<section class="booth">' + win +
+      '<h1>' + (t ? '오늘 컷, 뽑혔어요' : '오늘 컷 찍으러 가요') + '</h1>' +
+      '<p class="sub">' + (t ? t.durationMin + '분 걷고 왔어요. ' + rowWord(row.length) : '산책을 다녀오면 컷이 한 장 뽑혀요.') + '</p>' +
+      '<button class="btn go" data-act="start">' + (t ? '한 번 더 나가기' : '산책 나가기') + '</button>' +
+      '<button class="btn ink" data-act="log">다녀와서 적기</button></section>' +
+      '<section class="slot"><i></i>' + stripHtml(row, 'h', t && t.id) + moreHtml() + '</section>';
+  }
+  function homeSay(t, last, row) {
+    var w = t || last, v = voice(w);
+    return '<section class="say"><h1 class="pen">' + esc(v.line) + '</h1>' +
+      '<p class="sub">' + DOG + ' · ' + whenWord(w) + ' ' + w.durationMin + '분 걷고 와서</p></section>' +
+      '<section class="sayrow">' + (t ? cutHtml(t, true) : blankCutHtml()) + '<div>' + actsHtml(!!t) + '</div></section>' +
+      '<section class="pad">' + stripHtml(row, 'h', t && t.id) + moreHtml() + '</section>';
+  }
+  function homeCut(t, last, row) {
+    return '<section class="stage">' + (t ? cutHtml(t, true) : blankCutHtml()) + stripHtml(row, 'v', t && t.id) + '</section>' +
+      '<section class="words"><h1>' + (t ? '오늘 컷, 잘 나왔어요' : '오늘 컷 자리가 비어 있어요') + '</h1>' +
+      '<p class="sub">' + (t ? t.durationMin + '분 걸었어요. ' + rowWord(row.length) : '다녀오면 여기에 한 장 뽑혀요.') + '</p></section>' +
+      '<section class="pad"><div class="acts">' + actsHtml(!!t) + '</div>' + moreHtml() + '</section>';
+  }
+  function home() {
+    var ts = todays(), t = ts.length ? ts[ts.length - 1] : null, all = walks(), last = all[all.length - 1], row = lastRow();
+    var body = state.shape === 'say' ? homeSay(t, last, row) : state.shape === 'cut' ? homeCut(t, last, row) : homeBooth(t, last, row);
+    return '<header class="top"><b class="logo">WALSON</b><span>' + dateLong(today) + '</span></header>' + body;
+  }
+
+  // 앨범 — 네 컷 띠가 줄줄이
+  function album() {
+    var r = rows().reverse(), s = '<section class="album"><button class="back" data-act="home">오늘 컷으로</button><h1>' + (today.getMonth() + 1) + '월 앨범</h1>' +
+      '<p class="sub">네 번 걸으면 띠 한 줄이 돼요.</p>';
+    r.forEach(function (row) {
+      s += '<div class="row">' + stripHtml(row, 'h') + '<p>' + dateShort(row[0].d) + (row.length > 1 ? ' – ' + dateShort(row[row.length - 1].d) : '') + (row.length < 4 ? ' · 채우는 중' : '') + '</p></div>';
+    });
+    return s + '</section>';
+  }
+
+  // 산책 중 — 시안이라 1초가 1분
+  var tick = 0, stepTimer = 0;
+  function walkingView() {
+    var k = state.walking, frames = '';
+    for (var i = 0; i < 6; i++) frames += '<img src="' + STEP + i + '.webp" alt=""' + (i === 0 ? ' class="on"' : '') + '>';
+    return '<section class="walking"><header class="top" style="padding-left:0;padding-right:0"><b class="logo">WALSON</b><span>' + (k.mode === 'path' ? '길 기록하며 걷는 중' : '시간만 재는 중') + '</span></header>' +
+      '<div class="scene"><div class="dogwalk" id="dogwalk" role="img" aria-label="걷고 있는 ' + DOG + '">' + frames + '</div><div class="ground"></div>' +
+      '<p class="clock" id="clock" aria-live="off">' + k.min + '분</p><p class="sub">시안이라 1초가 1분으로 흘러요.</p>' +
+      (k.photo ? '<div class="thumb" style="background-image:url(\'' + k.photo.src + '\')" role="img" aria-label="컷에 넣을 사진"></div>' : '') + '</div>' +
+      '<div class="acts"><label class="btn" tabindex="0">' + (k.photo ? '사진 바꾸기' : '사진 찍기') + '<input type="file" accept="image/*" class="sr" data-file="walk"></label>' +
+      '<button class="btn go" data-act="finish">산책 끝내기</button></div></section>';
+  }
+  function startTimers() {
+    stopTimers();
+    tick = setInterval(function () { if (!state.walking) return; state.walking.min++; var c = document.getElementById('clock'); if (c) c.textContent = state.walking.min + '분'; }, 1000);
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, f = 0;
+    if (!still) stepTimer = setInterval(function () {
+      var box = document.getElementById('dogwalk'); if (!box) return;
+      box.children[f].className = ''; f = (f + 1) % 6; box.children[f].className = 'on';
+    }, 110);
+  }
+  function stopTimers() { clearInterval(tick); clearInterval(stepTimer); tick = stepTimer = 0; }
+
+  function render() {
+    var v = document.getElementById('view');
+    document.getElementById('tabs').hidden = state.view === 'walking';
+    v.innerHTML = state.view === 'album' ? album() : state.view === 'walking' ? walkingView() : home();
+    if (state.view === 'walking') startTimers(); else stopTimers();
+    window.scrollTo(0, 0);
+  }
+
+  // 판
+  var sheet = document.getElementById('sheet'), printer = document.getElementById('print');
+  function openSheet(html) { sheet.innerHTML = html; if (!sheet.open) sheet.showModal(); }
+  function closeSheet() { if (sheet.open) sheet.close(); }
+  function startSheet() {
+    openSheet('<h2 id="sheetTitle">어떻게 걸을까요?</h2>' +
+      '<button class="opt" data-act="go" data-mode="path">길 기록하며 걷기<small>걸은 길이 남아요. 위치를 써요.</small></button>' +
+      '<button class="opt" data-act="go" data-mode="time">시간만 재기<small>위치 없이 걸은 시간만 재요.</small></button>' +
+      '<button class="btn plain" data-act="close">닫기</button>');
+  }
+  function chip(name, val, text, on) { var id = name + '-' + val; return '<input type="radio" name="' + name + '" id="' + id + '" value="' + val + '"' + (on ? ' checked' : '') + '><label for="' + id + '">' + text + '</label>'; }
+  function formSheet() {
+    var f = state.form, log = f.kind === 'log';
+    openSheet('<form id="form"><h2 id="sheetTitle">' + (log ? '다녀온 산책 적기' : f.min + '분 걷고 왔어요') + '</h2>' +
+      '<p class="hint">고르지 않아도 컷은 뽑혀요.</p>' +
+      (log ? '<fieldset><legend>언제</legend><div class="chips">' + chip('ago', 0, '오늘', f.ago === 0) + chip('ago', 1, '어제', f.ago === 1) + '</div></fieldset>' +
+        '<fieldset><legend>얼마나</legend><div class="step"><button type="button" data-act="less" aria-label="5분 줄이기">−</button><output id="minOut">' + f.min + '분</output><button type="button" data-act="more" aria-label="5분 늘리기">+</button></div></fieldset>' : '') +
+      '<fieldset><legend>킁킁은</legend><div class="chips">' + chip('sniff', 'short', '조금', f.sniff === 'short') + chip('sniff', 'ok', '적당히', f.sniff === 'ok') + chip('sniff', 'lots', '실컷', f.sniff === 'lots') + '</div></fieldset>' +
+      '<fieldset><legend>응가는</legend><div class="chips">' + chip('poop', 0, '없었어요', f.poop === 0) + chip('poop', 1, '한 번', f.poop === 1) + chip('poop', 2, '두 번 넘게', f.poop === 2) + '</div></fieldset>' +
+      '<fieldset><legend>사진</legend><div class="pick">' +
+        (f.photo ? '<div class="thumb" style="background-image:url(\'' + f.photo.src + '\')" role="img" aria-label="고른 사진"></div>' : '') +
+        '<label class="btn ink" tabindex="0">' + (f.photo ? '다른 사진 고르기' : '사진 고르기') + '<input type="file" accept="image/*" class="sr" data-file="form"></label></div>' +
+        '<p class="hint">사진이 없으면 ' + DOG + ' 그림이 대신 서요.</p></fieldset>' +
+      '<button class="btn go" type="submit">컷 뽑기</button><button class="btn plain" type="button" data-act="close">그만두기</button></form>');
+  }
+  function readForm() {
+    var f = state.form, form = document.getElementById('form'); if (!form || !f) return;
+    var g = function (n) { var e = form.querySelector('input[name="' + n + '"]:checked'); return e ? e.value : null; };
+    if (g('ago') != null) f.ago = Number(g('ago'));
+    if (g('sniff')) f.sniff = g('sniff');
+    if (g('poop') != null) f.poop = Number(g('poop'));
+  }
+  function detailSheet(w) {
+    openSheet('<h2 id="sheetTitle" class="sr">' + esc(altOf(w)) + '</h2>' + cutHtml(w, false) +
+      '<p class="line">' + esc(voice(w).line) + '</p><p class="facts">' + whenWord(w) + ' · ' + factsOf(w) + '</p>' +
+      '<button class="btn ink" data-act="close">닫기</button>');
+  }
+  function printCut(w) {
+    var n = lastRow().length;
+    printer.innerHTML = '<h2 id="printTitle" class="sr">컷이 뽑혔어요</h2><div class="mouth"></div><div class="chute">' + cutHtml(w, false) + '</div>' +
+      '<p class="line">' + esc(voice(w).line) + '</p><p class="sub">' + rowWord(n) + '</p>' +
+      '<button class="btn go" data-act="done">' + (n >= 4 ? '앨범에서 보기' : '확인') + '</button>';
+    printer.dataset.next = n >= 4 ? 'album' : 'home';
+    printer.showModal();
+  }
+  function saveWalk() {
+    readForm();
+    var f = state.form, hour = f.kind === 'log' ? 18 : now.getHours();
+    var w = makeWalk(f.ago, Math.max(1, f.min), f.sniff === 'short' ? 'short' : 'enough', f.sniff === 'lots' ? 5 : f.sniff === 'ok' ? 3 : 2, f.poop, f.photo, hour);
+    if (f.kind === 'walk') w.startedAt = new Date().toISOString();
+    state.added.push(w); state.form = null; state.walking = null; state.view = 'home';
+    closeSheet(); render(); printCut(w);
+  }
+
+  var noteTimer = 0;
+  function note(text) { var n = document.getElementById('note'); n.textContent = text; n.hidden = false; clearTimeout(noteTimer); noteTimer = setTimeout(function () { n.hidden = true; }, 2600); }
+  function findWalk(id) { return walks().filter(function (w) { return w.id === id; })[0]; }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act],[data-tab]'); if (!b) return;
+    if (b.dataset.tab) { if (b.dataset.tab !== 'walk') note('이 시안에는 [산책] 탭만 있어요.'); else if (state.view !== 'walking') { state.view = 'home'; render(); } return; }
+    var a = b.dataset.act;
+    if (a === 'start') startSheet();
+    else if (a === 'go') { state.walking = { mode: b.dataset.mode, min: 0, photo: null }; state.view = 'walking'; closeSheet(); render(); }
+    else if (a === 'finish') { stopTimers(); state.form = { kind: 'walk', ago: 0, min: Math.max(1, state.walking.min), sniff: 'ok', poop: 0, photo: state.walking.photo }; formSheet(); }
+    else if (a === 'log') { state.form = { kind: 'log', ago: 0, min: 30, sniff: 'ok', poop: 0, photo: null }; formSheet(); }
+    else if (a === 'less' || a === 'more') { readForm(); state.form.min = Math.min(180, Math.max(5, state.form.min + (a === 'more' ? 5 : -5))); document.getElementById('minOut').textContent = state.form.min + '분'; }
+    else if (a === 'close') { closeSheet(); if (state.view === 'walking' && state.form) { state.form = null; startTimers(); } }
+    else if (a === 'open') { var w = findWalk(b.dataset.id); if (w) detailSheet(w); }
+    else if (a === 'album') { state.view = 'album'; render(); }
+    else if (a === 'home') { state.view = 'home'; render(); }
+    else if (a === 'done') { state.view = printer.dataset.next || 'home'; printer.close(); render(); }
+  });
+  document.addEventListener('submit', function (e) { if (e.target.id === 'form') { e.preventDefault(); saveWalk(); } });
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.dataset && t.dataset.file) {
+      var file = t.files && t.files[0]; if (!file) return;
+      var p = { src: URL.createObjectURL(file), pos: '50% 30%', size: 'cover' };
+      if (t.dataset.file === 'walk' && state.walking) { state.walking.photo = p; render(); }
+      else if (state.form) { readForm(); state.form.photo = p; formSheet(); }
+    } else if (t.id === 'selShape') { state.shape = t.value; if (state.view !== 'walking') { state.view = 'home'; render(); } }
+    else if (t.id === 'selDay') { state.day = t.value; if (state.view !== 'walking') render(); }
+  });
+  // 글씨 단추(label)도 자판으로 누를 수 있게
+  document.addEventListener('keydown', function (e) {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('label.btn')) { e.preventDefault(); var i = e.target.querySelector('input'); if (i) i.click(); }
+  });
+  sheet.addEventListener('close', function () { if (state.view === 'walking' && state.form) { state.form = null; startTimers(); } else if (state.view !== 'walking') state.form = null; });
+  sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.close(); });
+
+  // 주소로 바로 열기: #booth #say #cut, 뒤에 -before를 붙이면 걷기 전
+  var m = /^#(booth|say|cut)(-before)?$/.exec(location.hash || '');
+  if (m) { state.shape = m[1]; state.day = m[2] ? 'before' : 'after'; }
+  document.getElementById('selShape').value = state.shape;
+  document.getElementById('selDay').value = state.day;
+  render();
+})();
+</script>
+</body>
+</html>
