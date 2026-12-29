@@ -43,6 +43,10 @@
        · 물 마시기 — 입 벌리고 혀 내민 컷
        · 벤치 — 길과 나란히 놓여 길 쪽을 보는 그림(왼쪽에 놓인 것, 오른쪽은 뒤집음)
        · 둘레 소리 — 만든 임시 소리를 받은 녹음으로: 낮 새소리, 새벽·해 질 녘 가까운 새 한 마리, 바람은 늘, 밤엔 가끔 부엉이
+     → 12/29 밤 가르시아 "이렇게 가려지네 … 물그릇이 좀더 화면쪽으로 와서 강아지 입이 물그릇에 닿게 해주고 강아지가 물그릇보다 위로 나오게 · 헥헥거리는데 너무 가만히 있는게 어색해":
+       · 물 마실 때 개가 그릇보다 21cm 뒤에 서고 그릇·수도꼭지 위에 그려진다 — 내민 혀가 물에 닿는다
+       · 화면이 낮은 휴대폰에서는 개를 조금 더 앞에 둔다(줄 쥔 손이 개를 가리지 않게)
+       · 헥헥(서서) · 엎드려 쉴 때 — 소리의 박자에 맞춰 몸이 빠르게 들썩인다. 엎드려 혀 내민 그림은 아직 없어 프롬프트만 씀
      → 첫 겹 '흔적'을 흉내만: 전봇대·소화전·나무를 맡을 때 오늘 다녀간 개들 얼굴이 떠오르고 몇 마리인지, 쉬를 하면 몇 번째인지. 숫자·견종은 지어낸 것(서버 없음, 아무것도 안 보냄). */
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #2c2018; word-break: keep-all; }
@@ -128,6 +132,7 @@
     var r = stage.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
     W = Math.round(r.width * dpr); H = Math.round(r.height * dpr); cv.width = W; cv.height = H;
     S = W / VW; VH = H / S; HZ = Math.round(VH * 0.31);
+    LREST = clamp(CAMH * F / (VH * 0.69 - 215), 1.9, 3.3); LMAX = LREST + 0.8;   // 화면이 낮으면 개를 조금 더 앞에 둔다 — 줄 쥔 손이 개를 가리지 않게(12/29 "이렇게 가려지네")
   }
   window.addEventListener('resize', fit);
 
@@ -292,7 +297,7 @@
     pant: function* (d) {       // 헥헥 웃으며 올려다본다
       if (!gb(d, 'pant')) return;
       d.cut = 'pant'; d.face = 1; var t = 0, sec = rr(2, 3);
-      while (t < sec) { t += d.dt; d.bob = Math.abs(Math.sin(T * 11)) * 0.008; yield; }
+      while (t < sec) { t += d.dt; d.bob = Math.abs(Math.sin(T * 13)) * 0.012; yield; }
       d.bob = 0;
     },
     sneeze: function* (d) { if (!gb(d, 'sneeze')) return; d.cut = 'sneeze'; hop(d, 0.9); say(d, '에취', 0.8); snd('hup', { v: 0.3 }); yield* wait(d, 0.7); d.cut = 'stand'; yield* wait(d, 0.4); },
@@ -543,8 +548,8 @@
     },
 
     // 물그릇 — 개가 앉아 나를 본다. 수도꼭지를 눌러 물을 틀어 주면 마신다(안 틀어 주면 그냥 간다)
-    water: function* () {   // 물그릇 — 작은 그릇. 수도꼭지 기둥 → 개 → 그릇 순으로 겹쳐서, 고개 숙인 개의 코끝이 그릇 안으로 들어가 보인다
-      var s = R() < 0.5 ? -1 : 1, o = put('basin', s * (PW + 0.5), dog.z + 9), tp = put('tap', o.X, o.z + 0.06); tp.alt = 0.215; o.askH = 0.5;
+    water: function* () {   // 물그릇 — 마실 땐 개가 그릇보다 조금 뒤(화면에서 위)에 서고 그릇 위에 그려져, 내민 혀가 물에 닿는다(12/29 "강아지 입이 물그릇에 닿게 · 강아지가 물그릇보다 위로")
+      var s = R() < 0.5 ? -1 : 1, o = put('basin', s * (PW + 0.5), dog.z + 9), tp = put('tap', o.X, o.z + 0.06); tp.alt = 0.215; o.askH = 0.5; o.low = 0.02; tp.low = 0.03;
       yield* walkTo(dog, rr(-0.3, 0.3), o.z - 3.6, 1.05);
       focus = o; say(dog, '!', 0.7); cap('물그릇'); yield* wait(dog, 0.7);
       yield* walkTo(dog, o.X - s * 0.62, o.z - 0.1, 1.7);
@@ -556,9 +561,10 @@
       if (!o.used) { cap(''); dog.cut = 'stand'; dog.mood = 'tired'; yield* wait(dog, 0.5); return; }
       cap('물 나옵니다'); snd('patter', { v: 0.35 }); buzz(10); dog.cut = 'stand'; dog.face = s;
       t = 0; while (t < 1.3) { t += dog.dt; if (R() < 0.6) parts.push({ k: 'water', X: o.X + rr(-0.012, 0.012), z: o.z + 0.05, up: 0.285, vUp: -0.2, t: 0, life: 0.2 }); yield; }
-      var dc = pick(dog, 'drink', 'sniff'), dm = dims(dog, dc); yield* walkTo(dog, o.X - s * (dm.w * NOSE[dc][0] + (dc === 'drink' ? -0.005 : 0.11)), o.z + 0.03, 0.8); dog.face = s;   // 코끝이 그릇 가운데 바로 못 미친 자리 — 그릇보다 살짝 뒤
+      var dc = pick(dog, 'drink', 'sniff'), dm = dims(dog, dc), DR = [+(Q.get('dx') || 0.04), +(Q.get('dz') || 0.21)];   // 혀끝이 그릇 가운데에서 내 쪽으로 4cm, 개는 그릇보다 21cm 뒤
+      yield* walkTo(dog, o.X - s * (dm.w * (dc === 'drink' ? 0.24 : 0.47) + DR[0]), o.z + DR[1], 0.8); dog.face = s;   // 혀끝(코끝)이 그릇의 내 쪽 물 위에 오는 자리
       cap('물 마시는 중'); dog.cut = dc; var real = ds('drink', { v: 0.6 }), nx = 0; t = 0;
-      while (t < 5.6) { t += dog.dt; dog.bob = Math.abs(Math.sin(T * 9)) * 0.01; if (t > nx) { nx = t + rr(0.5, 0.9); parts.push({ k: 'water', X: o.X + rr(-0.06, 0.06), z: o.z - 0.01, up: 0.17, vUp: rr(0.4, 0.7), vX: rr(-0.2, 0.2), t: 0, life: 0.26 }); if (!real) snd('tick', { v: 0.2 }); } yield; }
+      while (t < 5.6) { t += dog.dt; dog.bob = Math.abs(Math.sin(T * 9)) * 0.01; if (t > nx) { nx = t + rr(0.5, 0.9); parts.push({ k: 'water', X: o.X - s * DR[0] + rr(-0.03, 0.03), z: o.z - 0.01, up: 0.18, vUp: rr(0.4, 0.7), vX: rr(-0.2, 0.2), t: 0, life: 0.26 }); if (!real) snd('tick', { v: 0.2 }); } yield; }
       dog.bob = 0; yield* walkTo(dog, o.X - s * 0.62, o.z - 0.1, 0.9); dog.cut = 'sit'; dog.face = 1; tally.water++; showTally(); cap(''); yield* wait(dog, 0.7);
       if (gb(dog, 'shake0')) yield* GEST.shake(dog);
     },
@@ -788,7 +794,8 @@
     var m = dims(d), c = rect(d), im = d.b.cuts[d.cut] ? d.im : gm(d, d.cut) ? gmIm(d.id) : (gx(d, d.cut) || {}).im || d.im, ox = ((CX[d.id] || {})[d.cut] || 0) * m.w * p.s, w = m.w * p.s, h = m.h * p.s, X = p.x + d.jit, Yv = p.y - (d.hop + d.bob) * p.s;
     shadow(p, m.w * 0.72); d.hit = { x: X, y: Yv - h * 0.5, r: Math.max(w, h) * 0.55 };
     if (!im.rdy) return;
-    var br = d.mv || d.hop > 0 || d.jit ? 0 : Math.sin(T * (d.cut === 'pant' ? 9.5 : /^(lie|flat|sleep|belly)$/.test(d.cut) ? 1.7 : 2.7) + d.z) * 0.012;   // 가만히 있을 때 숨
+    var huff = d.cut === 'pant' ? 26 : d === dog && (d.cut === 'lie' || d.cut === 'flat') ? 18.5 : 0;   // 헥헥 — 소리의 박자(헥헥 0.24초 · 엎드린 숨 0.34초)에 맞춰 몸이 들썩인다
+    var br = d.mv || d.hop > 0 || d.jit ? 0 : huff ? Math.sin(T * huff) * 0.024 : Math.sin(T * (/^(sleep|belly)$/.test(d.cut) ? 1.7 : 2.7) + d.z) * 0.012;   // 가만히 있을 때 숨
     g.save();
     if (d.cut === 'sitback') { g.translate(X, Yv - h * 0.72); g.rotate(d.tilt); g.drawImage(im, c[0], c[1], c[2], c[3], -w / 2, -h * 0.28, w, h); }   // 목덜미를 축으로 엉덩이가 씰룩
     else { var pet = d === dog && petT > 0 ? Math.min(1, petT * 3) : 0;
@@ -880,7 +887,8 @@
     marks.forEach(function (m) { if (m.k === 'puddle') { var p = pj(m.X, m.z); if (p) { g.fillStyle = 'rgba(214,176,54,.55)'; g.beginPath(); g.ellipse(p.x, p.y, m.r * 1.5 * p.s, m.r * 0.42 * p.s, 0, 0, 7); g.fill(); } } });
     glows.length = 0; pts.length = 0; var list = objs.slice(); scenery(list); list.push(dog); if (npc) list.push(npc); if (own) list.push(own); if (mover) list.push({ k: mover.k, X: mover.X, z: mover.z, a: 1, mov: mover.v });
     marks.forEach(function (m) { if (m.k === 'poop') list.push(m); });
-    list.sort(function (a, b) { return b.z - a.z; });
+    var zk = function (o) { return o.low && dog.z > o.z && dog.z - o.z < 0.7 && Math.abs(dog.X - o.X) < 1.4 ? dog.z + o.low : o.z; };   // 물그릇·수도꼭지는 바로 뒤에 선 개보다 먼저 그린다(개가 그릇 위로)
+    list.sort(function (a, b) { return zk(b) - zk(a); });
     list.forEach(function (o) {
       if (o.b) { drawDog(o); return; }
       if (o.legs) { drawLegs(o); return; }
