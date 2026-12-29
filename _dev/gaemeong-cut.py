@@ -513,6 +513,15 @@ for breed, e in out['run'].items():   # 달리기 판 — 목덜미는 컷 가�
     for n, r in e['cuts'].items():
         out['cx'].setdefault(breed, {})[n] = spine_x(im.crop((r[0], r[1], r[0] + r[2], r[1] + r[3])))
 print('cx', out['cx'])
+# ── 손으로 찍은 목줄 자리 — 12/29 밤 가르시아가 목줄 자리 잡기 시안(gaemeong-neck-sian.html)에서 컷마다 찍어 준 값. 위에서 짐작해 낸 값을 덮어쓴다(컷 가운데 기준 — 몸 가운데 보정이 끝난 뒤에 넣어야 찍은 그대로 간다) ──
+NECK_FIX = {
+    'beagle': {'stand': [0.054, 0.709], 'beg': [-0.049, 0.604], 'bow': [0.003, 0.548], 'belly': [0.266, 0.543], 'sniff': [0.27, 0.583], 'growl': [0.08, 0.727], 'sit': [0.096, 0.561], 'run2': [0.142, 0.747], 'run1': [0.099, 0.774], 'run0': [0.163, 0.829], 'brake': [0.019, 0.638], 'crouch': [0.067, 0.808], 'spot': [0.119, 0.723], 'tw2': [0.002, 0.833], 'tw1': [-0.006, 0.839], 'tw0': [0.066, 0.835], 'hw2': [-0.074, 0.741], 'hw1': [-0.005, 0.75], 'hw0': [0.088, 0.756], 'pant2': [-0.187, 0.523], 'pant1': [-0.198, 0.506], 'pant0': [-0.194, 0.528], 'liep2': [-0.193, 0.397], 'liep1': [-0.185, 0.372], 'liep0': [-0.174, 0.372], 'drink': [0.187, 0.669], 'sniffb': [0.191, 0.618], 'sniffa': [0.27, 0.739], 'shakeR': [0.052, 0.446], 'shakeC': [0.003, 0.457], 'shakeL': [-0.04, 0.417], 'rollrub': [0.247, 0.299], 'dig': [0.153, 0.534], 'sneeze': [0.176, 0.474], 'pant': [0.113, 0.479], 'tilt': [0.21, 0.504], 'alert': [0.114, 0.681], 'airsniff': [0.061, 0.669], 'yawn': [0.01, 0.611], 'scratch': [0.243, 0.512], 'shake1': [0.174, 0.559], 'shake0': [0.181, 0.5], 'bw3': [-0.025, 0.729]},
+}
+for breed, fx in NECK_FIX.items():
+    lost = [n for n in fx if n not in necks[breed]]
+    assert not lost, (breed, lost)
+    necks[breed].update(fx)
+
 out['neck'] = necks
 with open(os.path.join(ROOT, 'gaemeong-data.js'), 'w', encoding='utf-8') as f:
     f.write('// 개멍 자세 컷 자리 · 목줄 거는 자리 — _dev/gaemeong-cut.py가 만든다(손으로 고치지 않음). 크기는 plaza-data.js와 같은 축척.\n')
