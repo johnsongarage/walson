@@ -61,7 +61,7 @@ def body_h(im):
 out = {'unit': UNIT, 'breeds': {}}
 for path in sorted(glob.glob(os.path.join(ROOT, 'sian-ref/gaemeong/*_sheet.webp'))):
     breed = os.path.basename(path)[:-len('_sheet.webp')]
-    if breed in ('hand', 'props', 'passers'):   # 자홍 바탕 판은 아래에서 따로
+    if breed in ('hand', 'props', 'passers') or breed.endswith('_back'):   # 자홍 바탕 판 · 뒷모습 판은 아래에서 따로
         continue
     sheet = Image.open(path)
     W, H = sheet.size
@@ -153,6 +153,36 @@ if os.path.exists(bgp):
     print('bg', bg.size)
 
 
+# ── 뒷모습 판(초록 3x2, 12/29) — sian-ref/gaemeong/<견종>_back_sheet.webp → icons/gaemeong/<견종>_back.webp ──
+# 칸 차례: bw0 bw1 bw2(뒤에서 본 걷기) / bw3(걷다 고개 돌림) lookback(돌아보기) bpull(앞으로 끌기)
+# 크기: 걷기 세 칸의 키(머리 끝~발)를 광장 서기 컷 키와 같게.
+BACK = ['bw0', 'bw1', 'bw2', 'bw3', 'lookback', 'bpull']
+BACK_NECK = {'bw0': [0, 0.78], 'bw1': [0, 0.78], 'bw2': [0, 0.78], 'bw3': [-0.03, 0.76], 'lookback': [0.05, 0.69], 'bpull': [0, 0.8]}
+out['back'] = {}
+for path in sorted(glob.glob(os.path.join(ROOT, 'sian-ref/gaemeong/*_back_sheet.webp'))):
+    breed = os.path.basename(path)[:-len('_back_sheet.webp')]
+    sheet = Image.open(path)
+    W, H = sheet.size
+    rgba = key(sheet)
+    cells = [biggest(rgba[(i // 3) * H // 2:(i // 3 + 1) * H // 2, (i % 3) * W // 3:(i % 3 + 1) * W // 3]) for i in range(6)]
+    k = plaza_stand_h(breed) / float(np.median([body_h(c) for c in cells[:3]]))
+    cuts, x, hmax, tiles = {}, 0, 0, []
+    for name, c in zip(BACK, cells):
+        w, h = max(1, round(c.width * k)), max(1, round(c.height * k))
+        p = np.asarray(c).astype(np.float32)
+        p[..., :3] *= p[..., 3:4] / 255
+        tiles.append((x, Image.fromarray(np.asarray(Image.fromarray(p.astype(np.uint8), 'RGBa').resize((w, h), Image.LANCZOS).convert('RGBA')))))
+        cuts[name] = [x, 0, w, h]
+        x += w + PAD
+        hmax = max(hmax, h)
+    atlas = Image.new('RGBA', (x - PAD, hmax), (0, 0, 0, 0))
+    for (tx, t) in tiles:
+        atlas.paste(t, (tx, 0))
+    atlas.save(os.path.join(ROOT, 'icons/gaemeong', breed + '_back.webp'), quality=90, method=6)
+    out['back'][breed] = {'cuts': cuts}
+    print(breed, 'back k=%.3f' % k, atlas.size, cuts)
+
+
 # ── 목줄 거는 자리(목덜미) — 견종·컷마다 그림에서 찾는다 ──
 # 값: [가로(컷 가운데에서, 보는 쪽이 +, 컷 너비 대비), 세로(발바닥에서 위로, 컷 키 대비)]
 FRONT = {'sit': 0.47, 'beg': 0.56, 'lie': 0.40}          # 정면 컷 — 턱 바로 아래 가운데
@@ -211,6 +241,8 @@ for m in re.finditer(r'^\s*(\w+): (\{"name".*\}),?\s*$', src, re.M):
         gmim = Image.open(os.path.join(ROOT, 'icons/gaemeong', breed + '.webp')).convert('RGBA')
         for n, r in out['breeds'][breed]['cuts'].items():
             necks[breed][n] = neck_of(n, gmim.crop((r[0], r[1], r[0] + r[2], r[1] + r[3])))
+for breed in out['back']:
+    necks[breed].update(BACK_NECK)
 out['neck'] = necks
 with open(os.path.join(ROOT, 'gaemeong-data.js'), 'w', encoding='utf-8') as f:
     f.write('// 개멍 자세 컷 자리 · 목줄 거는 자리 — _dev/gaemeong-cut.py가 만든다(손으로 고치지 않음). 크기는 plaza-data.js와 같은 축척.\n')

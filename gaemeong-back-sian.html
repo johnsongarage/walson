@@ -10,7 +10,8 @@
   /* 2026-12-29 가르시아 "개를 실제로 뒤에서 보는 뷰의 구현난이도 이야기도 해줘" → "뒤에서 보는 시안 만들기".
      옆에서 보는 개멍 시안(gaemeong-sian.html)과 견줘 보려는 버릴 시안 — 내 눈높이에서 앞을 보고, 개가 앞에서 걷고, 길이 다가온다.
      3D 엔진 없이 평면 그림을 멀면 작게·가까우면 크게 그린다. 아무것도 저장하지도 보내지도 않는다. 위치도 안 읽는다.
-     뒷모습 걷기 그림이 아직 없어 '뒤통수 앉기' 컷을 씰룩이며 대신 쓴다(그 컷이 있는 비글·웰시코기·말티즈만).
+     뒷모습 걷기·돌아보기·끌기는 12/29 가르시아가 그려 준 판(gaemeong-data.js back — 지금은 비글만).
+     그 판이 없는 견종은 '뒤통수 앉기' 컷을 씰룩이며 대신 쓴다(그 컷이 있는 웰시코기·말티즈).
      개가 옆으로 가서 하는 일(킁킁·쉬·응가·으르렁)은 옆모습 컷, 나를 볼 때는 정면 컷(앉기·조르기·엎드리기)을 그대로 쓴다.
      12/29 가르시아 "산책하는 느낌은 백뷰가 훨씬 나아" · "목적은 개 멍이야. 그냥 재미라기보다는 산사처럼 절에서 하는 행동들을 하는거야"
      → 위 한 줄에서 농담을 빼고 지금 하는 일만 짧게 · 쉬어 가기(엎드려 한참 있기) 장면 · 흔들림 줄임. */
@@ -48,7 +49,7 @@
   <div id="start"><b>개멍</b><p>뒤에서 보기 — 개가 가자는 대로</p><button id="begin" type="button">산책 가자</button></div>
 </div>
 <script src="plaza-data.js?v=2"></script>
-<script src="gaemeong-data.js?v=2"></script>
+<script src="gaemeong-data.js?v=3"></script>
 <script src="plaza-sound.js?v=1"></script>
 <script>
 (function () {
@@ -77,7 +78,8 @@
   Object.keys(SRC).forEach(function (k) { img(SRC[k]); });
   var dogIm = function (id) { return img('icons/plaza/' + id + '.webp?v=2'); };
   var gmIm = function (id) { return img('icons/gaemeong/' + id + '.webp?v=1'); };
-  Object.keys(GM.breeds).forEach(gmIm);
+  var GB = GM.back || {}, gbIm = function (id) { return img('icons/gaemeong/' + id + '_back.webp?v=1'); };   // 뒤에서 본 걷기·돌아보기·끌기(12/29 판)
+  Object.keys(GM.breeds).forEach(gmIm); Object.keys(GB).forEach(gbIm);
 
   function fit() {
     var r = stage.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -103,12 +105,13 @@
   var breedId = BREEDS.indexOf(Q.get('dog')) >= 0 ? Q.get('dog') : BREEDS[0];
 
   function mkDog(id, X, z) {
-    return { id: id, b: D.breeds[id], im: dogIm(id), X: X, z: z, face: 1, cut: 'sitback', ph: 0, hop: 0, bob: 0, vy: 0, tilt: 0, jit: 0, wag: 0, dt: 0, tugs: 0, say: null, sayT: 0, mv: false, speed: 0 };
+    return { id: id, b: D.breeds[id], im: dogIm(id), X: X, z: z, face: 1, cut: GB[id] ? 'bw1' : 'sitback', ph: 0, hop: 0, bob: 0, vy: 0, tilt: 0, jit: 0, wag: 0, dt: 0, tugs: 0, say: null, sayT: 0, mv: false, speed: 0 };
   }
   var dog = mkDog(breedId, 0, 0);
   function gm(d, cut) { var e = GM.breeds[d.id]; return e && e.cuts[cut] ? e.cuts[cut] : null; }
-  function pick(d, cut, old) { return gm(d, cut) ? cut : old; }
-  function rect(d, cut) { cut = cut || d.cut; return d.b.cuts[cut] || gm(d, cut) || d.b.cuts.stand; }
+  function gb(d, cut) { var e = GB[d.id]; return e && e.cuts[cut] ? e.cuts[cut] : null; }
+  function pick(d, cut, old) { return gm(d, cut) || gb(d, cut) ? cut : old; }
+  function rect(d, cut) { cut = cut || d.cut; return d.b.cuts[cut] || gm(d, cut) || gb(d, cut) || d.b.cuts.stand; }
   var dims = function (d, cut) { var c = rect(d, cut), k = PXM * d.b.size; return { w: c[2] * k, h: c[3] * k }; };   // m
   function hop(d, v) { if (d.hop <= 0) d.vy = v || 1.6; }
   function say(d, s, sec) { d.say = s; d.sayT = sec || 1.2; }
@@ -127,13 +130,19 @@
 
   // ── 개 행동 ──
   function* wait(d, sec) { var t = 0; while (t < sec) { t += d.dt; yield; } }
-  // 앞으로 갈 땐 뒷모습(뒤통수 컷을 씰룩이며), 옆으로 갈 땐 옆모습 걷기
+  // 앞으로 갈 땐 뒷모습 걷기(그 판이 없는 견종은 뒤통수 컷을 씰룩이며), 옆으로 갈 땐 옆모습 걷기
+  var BWALK = ['bw0', 'bw1', 'bw2', 'bw1'];
   function* walkTo(d, X, z, sp) {
     for (;;) {
       var dX = X - d.X, dz = z - d.z, L = Math.hypot(dX, dz); if (L < 0.03) break;
       var st = Math.min(L, sp * d.dt), back = dz > 0 && dz >= Math.abs(dX) * 0.7 && gm(d, 'sitback');
       d.X += dX / L * st; d.z += dz / L * st; d.ph += st / (0.16 * d.b.size); d.mv = true; d.speed = sp;
-      if (back) { d.cut = 'sitback'; d.face = 1; d.bob = Math.abs(Math.sin(d.ph * 1.5)) * (sp >= 2 ? 0.06 : 0.03); d.tilt = Math.sin(d.ph * 1.5) * (sp >= 2 ? 0.11 : 0.075); }
+      if (back && gb(d, 'bw0')) {
+        d.face = 1;
+        if (sp >= 2 && gb(d, 'bpull')) { d.cut = 'bpull'; d.bob = Math.abs(Math.sin(d.ph * 1.5)) * 0.05; d.tilt = Math.sin(d.ph * 1.5) * 0.05; }
+        else { var fi = Math.floor(d.ph * 1.05) % 4; d.cut = BWALK[fi]; d.bob = fi % 2 ? 0.012 : 0; d.tilt = (fi === 0 ? -1 : fi === 2 ? 1 : 0) * 0.025; }
+      }
+      else if (back) { d.cut = 'sitback'; d.face = 1; d.bob = Math.abs(Math.sin(d.ph * 1.5)) * (sp >= 2 ? 0.06 : 0.03); d.tilt = Math.sin(d.ph * 1.5) * (sp >= 2 ? 0.11 : 0.075); }
       else {
         if (Math.abs(dX) > 0.02) d.face = dX > 0 ? 1 : -1;
         if (sp >= 2 && gm(d, 'pull')) { d.cut = 'pull'; d.bob = Math.abs(Math.sin(d.ph * 1.5)) * 0.045; d.tilt = Math.sin(d.ph * 1.5) * 0.035; }
@@ -141,7 +150,7 @@
       }
       yield;
     }
-    d.mv = false; d.bob = 0; d.tilt = 0; if (d.cut !== 'sitback') d.cut = 'stand';
+    d.mv = false; d.bob = 0; d.tilt = 0; if (/^b(w|pull)/.test(d.cut)) d.cut = 'bw1'; else if (d.cut !== 'sitback') d.cut = 'stand';
   }
   function puff(d, text) { var m = dims(d); parts.push({ k: 'text', s: text, X: d.X + d.face * m.w * 0.42, z: d.z, up: m.h * 0.55, vX: d.face * 0.12, vUp: 0.2, t: 0, life: 1.1 }); }
   function dust(d) { var m = dims(d); for (var i = 0; i < 4; i++) parts.push({ k: 'dust', X: d.X - d.face * m.w * 0.42, z: d.z, up: 0.03, vX: -d.face * rr(0.3, 0.8), vUp: rr(0.2, 0.6), t: 0, life: rr(0.35, 0.6), r: rr(0.03, 0.07) }); }
@@ -183,7 +192,7 @@
       for (var i = 0; i < n; i++) {
         yield* walkTo(dog, rr(-0.45, 0.45), dog.z + rr(3.5, 5.5), 1.05);
         if (R() < 0.3) { var s = R() < 0.5 ? -1 : 1; yield* walkTo(dog, s * (PW - 0.3), dog.z + 0.4, 0.9); dog.face = s; yield* sniff(dog, rr(1.6, 2.6)); }
-        else if (gm(dog, 'look') && R() < 0.5) { dog.cut = 'look'; dog.face = R() < 0.5 ? 1 : -1; cap('돌아봅니다'); yield* wait(dog, 1.5); cap(''); }
+        else if (pick(dog, 'lookback', '') || gm(dog, 'look')) { if (R() > 0.6) continue; dog.cut = pick(dog, 'lookback', 'look'); dog.face = R() < 0.5 ? 1 : -1; cap('돌아봅니다'); yield* wait(dog, 1.5); cap(''); }
       }
     },
 
@@ -270,7 +279,7 @@
       }
       dog.jit = 0; dog.cut = 'stand'; cap('일어났습니다'); snd('jingle', { v: 0.3 }); focus = null;
       yield* wait(dog, 0.6); yield* walkTo(dog, 0.3, dog.z + 0.7, 0.6);
-      if (gm(dog, 'look')) { dog.cut = 'look'; dog.face = -1; } else { dog.cut = 'stand'; dog.face = 1; }
+      dog.cut = pick(dog, 'lookback', pick(dog, 'look', 'stand')); dog.face = -1;
       cap('돌아봅니다'); yield* wait(dog, 1.5);
     },
 
@@ -401,7 +410,7 @@
   function shadow(p, wM, a) { g.fillStyle = 'rgba(60,45,20,' + (a || 0.16) + ')'; g.beginPath(); g.ellipse(p.x, p.y, wM * p.s * 0.5, wM * p.s * 0.1, 0, 0, 7); g.fill(); }
   function drawDog(d) {
     var p = pj(d.X, d.z); if (!p) return;
-    var m = dims(d), c = rect(d), im = d.b.cuts[d.cut] ? d.im : gmIm(d.id), w = m.w * p.s, h = m.h * p.s, X = p.x + d.jit, Yv = p.y - (d.hop + d.bob) * p.s;
+    var m = dims(d), c = rect(d), im = d.b.cuts[d.cut] ? d.im : gm(d, d.cut) ? gmIm(d.id) : gbIm(d.id), w = m.w * p.s, h = m.h * p.s, X = p.x + d.jit, Yv = p.y - (d.hop + d.bob) * p.s;
     shadow(p, m.w * 0.72);
     if (!im.rdy) return;
     g.save();
