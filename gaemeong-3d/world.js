@@ -1,5 +1,5 @@
 // 개멍 3D — 지도: 땅 높이 · 산책길(한 바퀴 도는 길) · 연못과 개울 · 땅/물 재질. 그림 파일 없이 전부 여기서 계산한다
-import { THREE, rng, clamp, lerp, smooth, fbm, noise2, U } from './core.js?v=4';
+import { THREE, rng, clamp, lerp, smooth, fbm, noise2, U } from './core.js?v=5';
 
 export const SIZE = 260, GRID = 512, WATER = -0.3, PATH_W = 1.3;
 const CELL = SIZE / GRID, HALF = SIZE / 2;

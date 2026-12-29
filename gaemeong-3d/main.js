@@ -1,15 +1,15 @@
 // 개멍 3D — 본체: 장면을 짓고, 개가 가자는 대로 끌려 걷는다(목줄 · 카메라 · 개 행동 · 다른 견주 흉내 · 소리)
-import { THREE, rng, clamp, lerp, damp, smooth, noise2, U } from './core.js?v=4';
-import * as W from './world.js?v=4';
-import { createSky, TODS } from './sky.js?v=4';
-import { createPost } from './post.js?v=4';
-import { makeGrass, makeFlowers, makeTrees, leafFade } from './flora.js?v=4';
+import { THREE, rng, clamp, lerp, damp, smooth, noise2, U } from './core.js?v=5';
+import * as W from './world.js?v=5';
+import { createSky, TODS } from './sky.js?v=5';
+import { createPost } from './post.js?v=5';
+import { makeGrass, makeFlowers, makeTrees, leafFade } from './flora.js?v=5';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
 const fail = (e) => { const el = $('err'); el.style.display = 'block'; el.textContent = '그리다 멈췄습니다: ' + (e && (e.stack || e.message) || e); console.error(e); };
 addEventListener('error', (e) => fail(e.error || e.message)); addEventListener('unhandledrejection', (e) => fail(e.reason));
 
-const [DOGM, HUMM, PROPM] = await Promise.all(['./dog.js?v=4', './human.js?v=4', './props.js?v=4'].map((p) => import(p).catch((e) => { console.warn('[3d] 못 불러옴', p, e.message); return null; })));
+const [DOGM, HUMM, PROPM] = await Promise.all(['./dog.js?v=5', './human.js?v=5', './props.js?v=5'].map((p) => import(p).catch((e) => { console.warn('[3d] 못 불러옴', p, e.message); return null; })));
 
 // ── 화질: 기기에 맞춰 고르고, 느리면 스스로 낮춘다
 const coarse = matchMedia('(pointer: coarse)').matches, tierName = Q.get('q') || (coarse ? 'mid' : 'high');
@@ -67,7 +67,8 @@ const grass = makeGrass(TIER.grass), flowers = makeFlowers(TIER.flowers); scene.
 const dogKit = DOGM && DOGM.createDogKit(), humKit = HUMM && HUMM.createHumanKit();
 function stubDog() { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.35, 6, 12).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#c8813a' })); m.position.y = 0.33; m.castShadow = true; const col = new THREE.Object3D(); col.position.set(0, 0.42, 0.15); g.add(m, col); return { group: g, collar: col, set() {}, update() {}, trigger() {}, busy: false }; }
 const spawnDog = (breed) => { try { return dogKit ? dogKit.spawn(breed) : stubDog(); } catch (e) { console.warn('[3d] 개', breed, e.message); return dogKit ? dogKit.spawn('beagle') : stubDog(); } };
-const dog = spawnDog(Q.get('dog') || 'beagle'); scene.add(dog.group);
+const BREEDS = [['beagle', '비글'], ['corgi', '코기'], ['shiba', '시바'], ['maltese', '말티즈']]; let breedI = Math.max(0, BREEDS.findIndex((b) => b[0] === Q.get('dog')));
+let dog = spawnDog(BREEDS[breedI][0]); scene.add(dog.group);
 const meBody = humKit ? humKit.spawn(7, { coat: '#f3e9d6', hair: 'short', hairColor: '#6f4c30', accent: '#4ec9b0' }) : null; if (meBody) scene.add(meBody.group);
 
 // 목줄 — 마디를 이은 끈(양 끝은 손과 목걸이). 느슨하면 처지고 당기면 펴진다
@@ -287,6 +288,8 @@ const up = (e) => { if (!drag) return; const dy = e.clientY - drag.y0, dx = e.cl
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', () => { drag = null; });
 canvas.addEventListener('wheel', (e) => { CAM.dist = clamp(CAM.dist * (1 + e.deltaY * 0.001), 2.5, 40); e.preventDefault(); }, { passive: false });
 addEventListener('keydown', (e) => { if (e.code === 'Space') tug(); });
+// 내 개 고르기 — 몸은 이미 빚어 둔 것을 쓴다
+$('breed').textContent = BREEDS[breedI][1]; $('breed').onclick = () => { breedI = (breedI + 1) % BREEDS.length; const old = dog, nd = spawnDog(BREEDS[breedI][0]); nd.group.position.copy(old.group.position); nd.group.rotation.copy(old.group.rotation); scene.remove(old.group); scene.add(nd.group); dog = nd; leash.init = false; $('breed').textContent = BREEDS[breedI][1]; };
 const TODN = { day: '낮', dusk: '노을', night: '밤' };
 $('tod').textContent = TODN[sky.tod]; $('tod').onclick = () => { const n = TODS[(TODS.indexOf(sky.tod) + 1) % TODS.length]; sky.setTod(n); $('tod').textContent = TODN[n]; };
 const camLabel = () => { $('cam').textContent = CAM.mode === 'pov' ? '목줄' : '드론'; }; camLabel(); $('cam').onclick = () => { CAM.mode = CAM.mode === 'pov' ? 'drone' : 'pov'; camLabel(); };
