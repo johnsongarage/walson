@@ -56,6 +56,7 @@
        · 줄: 끌거나 달릴 때만 곧게 팽팽, 걸을 땐 조금 느슨, 멈추면 손 옆으로 늘어져 개 뒤 땅에 닿았다가 목덜미로 올라온다 · 색은 민트(손잡이 그림도)
        · 뒤에서 본 납작 엎드리기(flat)는 헥헥 없음 — 헥헥은 나를 보고 엎드렸을 때만
        · 새소리: 4~10초 울다가 4~11초(가까운 새는 7~17초) 쉼 + 조금 느리게(낮 0.92배 · 가까운 새 0.85배)
+     → 12/29 밤 가르시아 "제체기 소리는 안어울리네 새는 띄엄띄엄 우는 녹음으로 바꿔줘" → 재채기 소리 뺌(글자 '에취'로 돌아감 · 킁킁 뒤 콧김도 뺌) / 이어 도는 새소리 둘을 빼고 한 마디씩 자른 여섯 토막을 4~11초(새벽·해 질 녘 3~8초)에 한 번, 좌우 어딘가에서
      → 첫 겹 '흔적'을 흉내만: 전봇대·소화전·나무를 맡을 때 오늘 다녀간 개들 얼굴이 떠오르고 몇 마리인지, 쉬를 하면 몇 번째인지. 숫자·견종은 지어낸 것(서버 없음, 아무것도 안 보냄). */
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #2c2018; word-break: keep-all; }
@@ -103,7 +104,7 @@
 <script src="plaza-data.js?v=2"></script>
 <script src="gaemeong-data.js?v=7"></script>
 <script src="plaza-sound.js?v=1"></script>
-<script src="dog-sound.js?v=6"></script>
+<script src="dog-sound.js?v=7"></script>
 <script>
 (function () {
   'use strict';
@@ -266,7 +267,6 @@
       yield;
     }
     d.jit = 0; tally.sniff++;
-    if (sec > 2 && d.tugs === t0 && R() < 0.45 && ds('sneeze', { v: 0.22, r: 1.35 })) { d.cut = snf(d); hop(d, 0.35); whiff(d, 2); yield* wait(d, 0.45); }   // 한참 맡고 나면 가끔 콧김을 푸흡 내뿜는다
     if (okToCut && d === dog && d.tugs === t0) {   // 끝까지 기다려 줬다 — 다 맡고 나를 한 번 올려다본다
       d.cut = pick(d, 'look', 'sit'); d.wag = 1; cap('올려다봅니다'); tally.wait++; showTally(); yield* wait(d, 1.3); d.wag = 0;
     }
@@ -328,7 +328,7 @@
       while (t < sec) { t += d.dt; d.bob = Math.abs(Math.sin(T * 13)) * 0.012; yield; }
       d.bob = 0;
     },
-    sneeze: function* (d) { if (!gb(d, 'sneeze')) return; d.cut = 'sneeze'; hop(d, 0.9); if (!ds('sneeze', { v: 0.6 })) { say(d, '에취', 0.8); snd('hup', { v: 0.3 }); } yield* wait(d, 0.7); d.cut = 'stand'; yield* wait(d, 0.4); },
+    sneeze: function* (d) { if (!gb(d, 'sneeze')) return; d.cut = 'sneeze'; hop(d, 0.9); say(d, '에취', 0.8); snd('hup', { v: 0.3 }); yield* wait(d, 0.7); d.cut = 'stand'; yield* wait(d, 0.4); },
     dig: function* (d) {        // 풀밭 가에서 땅 파기
       if (!gb(d, 'dig')) return;
       var sd = R() < 0.5 ? -1 : 1; yield* walkTo(d, sd * (PW + 0.1), d.z + 0.5, 0.9); d.face = sd; d.cut = 'dig'; cap('땅 파는 중');
@@ -771,11 +771,7 @@
       DOG.hold('breath', dog.cut === 'lie' ? 0.55 : 0);   // 헥헥은 나를 보고 엎드렸을 때만 — 뒤에서 본 납작 엎드리기는 조용히(12/29 "이자세로 헥헥거리는건 … 없애라")
       DOG.hold('rain', sky.rain ? 0.2 : 0);
       // 둘레 소리 — 걷든 멈추든 늘 깔린다(12/29 받은 녹음): 낮엔 새소리, 새벽·해 질 녘엔 가까운 새 한 마리, 바람은 늘(밤엔 그것만 — 부엉이는 ambient가 가끔)
-      // 새는 한참 울다가 쉰다 — 쉬지 않고 이어지면 바쁘게 들린다(12/29 "새가 지저귀는 소리의 주기가 너무 빨라"). 두 소리가 따로따로 들고 난다
-      for (var bi = 0; bi < 2; bi++) { var B = BIRD[bi]; if (T > B.until) { B.on = !B.on; B.until = T + (B.on ? 4 + Math.random() * 6 : (bi ? 7 : 4) + Math.random() * (bi ? 10 : 7)); } B.v += ((B.on ? 1 : 0.06) - B.v) * Math.min(1, dt * 0.55); }
-      var bq = function (v) { return Math.round(v * 40) / 40; };
-      DOG.hold('day', bq((sky.rain ? 0 : sky.ph === 'day' ? 0.45 : sky.ph === 'dawn' ? 0.25 : 0) * BIRD[0].v));
-      DOG.hold('chirp', bq((sky.rain ? 0 : sky.ph === 'dawn' ? 0.4 : sky.ph === 'dusk' ? 0.36 : 0) * BIRD[1].v));
+      // 새는 이어 도는 소리가 아니라 몇 초에 한 번 한 마디씩 — birds()가 낸다. 여기서는 바람만 늘 깔린다(밤엔 그것만 — 부엉이는 ambient가 가끔)
       DOG.hold('wind', sky.leaf ? 0.4 : sky.rain ? 0.22 : sky.ph === 'night' ? 0.32 : 0.2);
     }
     cam.sit += (sitWant - cam.sit) * Math.min(1, dt * 1.5); eye = CAMH - 0.72 * cam.sit * cam.sit * (3 - 2 * cam.sit);
@@ -1078,9 +1074,20 @@
     if (started) return; started = true; t00 = Date.now();
     dogName = nameEl.value.trim().slice(0, 8); try { localStorage.setItem('walson_gaemeong_name', dogName); } catch (er) { /* 못 적어도 이번엔 쓴다 */ }
     nameEl.blur(); showTally(); document.getElementById('start').classList.add('off');
-    if (withSound && SND) { SND.unlock(); if (DOG) DOG.unlock(); ambient(); }
+    if (withSound && SND) { SND.unlock(); if (DOG) DOG.unlock(); ambient(); setTimeout(birds, 1500); }
   }
-  var BIRD = [{ on: true, until: 6, v: 1 }, { on: false, until: 3, v: 0 }];   // 낮 새소리 · 가까운 새 한 마리
+  // 새 — 띄엄띄엄 한 마디씩(12/29 밤 "새는 띄엄띄엄 우는 녹음으로 바꿔줘"). 여섯 마디 가운데 하나를 왼쪽이나 오른쪽에서, 가끔은 다른 새가 받아 운다. 밤·비엔 없다
+  var birdWas = 0;
+  function birds() {
+    var ph = sky.ph, quiet = sky.rain || ph === 'night';
+    if (!quiet) {
+      var n = 1 + Math.floor(Math.random() * 6); if (n === birdWas) n = n % 6 + 1; birdWas = n;
+      var side = Math.random() < 0.5 ? -1 : 1, near = Math.random();
+      ds('bird' + n, { v: 0.14 + near * 0.26, pan: side * (0.35 + Math.random() * 0.5), r: 0.95 + Math.random() * 0.1 });
+      if (Math.random() < 0.3) ds('bird' + (n % 6 + 1), { v: 0.1 + Math.random() * 0.12, pan: -side * 0.7, r: 0.97 + Math.random() * 0.08, at: 1.2 + Math.random() * 1.6 });
+    }
+    setTimeout(birds, (ph === 'day' ? 4200 : 3200) + Math.random() * (ph === 'day' ? 6500 : 5000));
+  }
   function ambient() {   // 가끔 멀리서 개 짖는 소리, 밤엔 부엉이 — 새·바람은 늘 깔리는 소리(DOG.hold)
     var r = Math.random(), night = sky.ph === 'night';
     if (r < 0.1) ds('far', { v: 0.2, pan: Math.random() < 0.5 ? -0.8 : 0.8 }); else if (night && r < 0.4) ds('owl', { v: 0.5, pan: Math.random() < 0.5 ? -0.6 : 0.6 });
