@@ -47,6 +47,7 @@
        · 물 마실 때 개가 그릇보다 21cm 뒤에 서고 그릇·수도꼭지 위에 그려진다 — 내민 혀가 물에 닿는다
        · 화면이 낮은 휴대폰에서는 개를 조금 더 앞에 둔다(줄 쥔 손이 개를 가리지 않게)
        · 헥헥(서서) · 엎드려 쉴 때 — 소리의 박자에 맞춰 몸이 빠르게 들썩인다. 엎드려 혀 내민 그림은 아직 없어 프롬프트만 씀
+     → 12/29 밤 가르시아가 헥헥 판(엎드려 셋 · 서서 셋)을 줌 — 넣음: 엎드려 쉴 때와 서서 헥헥거릴 때 혀 조금 ↔ 혀 길게가 소리 박자로 돌고, 가끔 눈을 감는다(비글)
      → 첫 겹 '흔적'을 흉내만: 전봇대·소화전·나무를 맡을 때 오늘 다녀간 개들 얼굴이 떠오르고 몇 마리인지, 쉬를 하면 몇 번째인지. 숫자·견종은 지어낸 것(서버 없음, 아무것도 안 보냄). */
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #2c2018; word-break: keep-all; }
@@ -92,7 +93,7 @@
   <div id="start"><b>개멍</b><p>뒤에서 보기 — 개가 가자는 대로<br>줄을 아래로 당기면 "가자"<br>개도, 길가 것들도 눌러 보세요</p><input id="name" maxlength="8" placeholder="개 이름 (안 적어도 돼요)" autocomplete="off" enterkeyhint="done"><button id="begin" type="button">산책 가자</button><small>다녀간 개 숫자는 시안용으로 지어낸 것</small></div>
 </div>
 <script src="plaza-data.js?v=2"></script>
-<script src="gaemeong-data.js?v=5"></script>
+<script src="gaemeong-data.js?v=6"></script>
 <script src="plaza-sound.js?v=1"></script>
 <script src="dog-sound.js?v=4"></script>
 <script>
@@ -125,8 +126,8 @@
   var gmIm = function (id) { return img('icons/gaemeong/' + id + '.webp?v=1'); };
   // 덧붙인 판들(12/29) — 뒤에서 본 걷기·돌아보기·끌기 / 산책 중 몸짓 / 기분별 뒷모습 걸음
   var GB = GM.back || {}, XS = [['back', '_back'], ['act', '_act'], ['mood', '_mood']], CX = GM.cx || {};
-  function gx(d, cut) { for (var i = 0; i < XS.length; i++) { var e = (GM[XS[i][0]] || {})[d.id]; if (e && e.cuts[cut]) return { c: e.cuts[cut], im: img('icons/gaemeong/' + d.id + XS[i][1] + '.webp?v=2') }; } return null; }
-  Object.keys(GM.breeds).forEach(gmIm); XS.forEach(function (x) { Object.keys(GM[x[0]] || {}).forEach(function (id) { img('icons/gaemeong/' + id + x[1] + '.webp?v=2'); }); });
+  function gx(d, cut) { for (var i = 0; i < XS.length; i++) { var e = (GM[XS[i][0]] || {})[d.id]; if (e && e.cuts[cut]) return { c: e.cuts[cut], im: img('icons/gaemeong/' + d.id + XS[i][1] + '.webp?v=3') }; } return null; }
+  Object.keys(GM.breeds).forEach(gmIm); XS.forEach(function (x) { Object.keys(GM[x[0]] || {}).forEach(function (id) { img('icons/gaemeong/' + id + x[1] + '.webp?v=3'); }); });
 
   function fit() {
     var r = stage.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -163,7 +164,14 @@
   function gm(d, cut) { var e = GM.breeds[d.id]; return e && e.cuts[cut] ? e.cuts[cut] : null; }
   function gb(d, cut) { var e = gx(d, cut); return e ? e.c : null; }
   function pick(d, cut, old) { return gm(d, cut) || gb(d, cut) ? cut : old; }
-  function rect(d, cut) { cut = cut || d.cut; return d.b.cuts[cut] || gm(d, cut) || gb(d, cut) || d.b.cuts.stand; }
+  // 지금 보여 줄 컷 — 헥헥은 소리 박자에 맞춰 세 컷이 돈다(12/29 받은 판: 혀 조금 ↔ 혀 길게, 가끔 눈 감고). 엎드린 숨 0.34초 · 서서 헥헥 0.24초
+  function huffCut(base, per) { var long = (T / per) % 1 >= 0.5, shut = (T + 1.2) % 5.2 > 3.9; return base + (long ? (shut ? 2 : 1) : 0); }
+  function live(d) {
+    if (d.cut === 'lie' && d === dog && gb(d, 'liep0')) return huffCut('liep', 0.34);
+    if (d.cut === 'pant' && gb(d, 'pant0')) return huffCut('pant', 0.24);
+    return d.cut;
+  }
+  function rect(d, cut) { cut = cut || live(d); return d.b.cuts[cut] || gm(d, cut) || gb(d, cut) || d.b.cuts.stand; }
   var dims = function (d, cut) { var c = rect(d, cut), k = PXM * d.b.size; return { w: c[2] * k, h: c[3] * k }; };   // m
   function hop(d, v) { if (d.hop <= 0) d.vy = v || 1.6; }
   function say(d, s, sec) { d.say = s; d.sayT = sec || 1.2; }
@@ -665,7 +673,7 @@
 
   // ── 한 장면 ──
   var NECK = GM.neck || {};
-  function neckAt(d) { var n = (NECK[d.id] || {})[d.cut] || [0.16, 0.66]; return { x: d.face * (n[0] - ((CX[d.id] || {})[d.cut] || 0)), y: n[1] }; }   // 컷 너비·키에 대한 비율(몸 가운데 기준)
+  function neckAt(d) { var cu = live(d), n = (NECK[d.id] || {})[cu] || [0.16, 0.66]; return { x: d.face * (n[0] - ((CX[d.id] || {})[cu] || 0)), y: n[1] }; }   // 컷 너비·키에 대한 비율(몸 가운데 기준)
   function body(d, dt) {
     if (d.hop > 0 || d.vy > 0) { d.hop += d.vy * dt; d.vy -= 11 * dt; if (d.hop <= 0) { d.hop = 0; d.vy = 0; } }
     if (d.sayT > 0) { d.sayT -= dt; if (d.sayT <= 0) d.say = null; }
@@ -791,11 +799,11 @@
   function shadow(p, wM, a) { g.fillStyle = 'rgba(60,45,20,' + (a || 0.16) + ')'; g.beginPath(); g.ellipse(p.x, p.y, wM * p.s * 0.5, wM * p.s * 0.1, 0, 0, 7); g.fill(); }
   function drawDog(d) {
     var p = pj(d.X, d.z); if (!p) return;
-    var m = dims(d), c = rect(d), im = d.b.cuts[d.cut] ? d.im : gm(d, d.cut) ? gmIm(d.id) : (gx(d, d.cut) || {}).im || d.im, ox = ((CX[d.id] || {})[d.cut] || 0) * m.w * p.s, w = m.w * p.s, h = m.h * p.s, X = p.x + d.jit, Yv = p.y - (d.hop + d.bob) * p.s;
+    var cu = live(d), m = dims(d), c = rect(d), im = d.b.cuts[cu] ? d.im : gm(d, cu) ? gmIm(d.id) : (gx(d, cu) || {}).im || d.im, ox = ((CX[d.id] || {})[cu] || 0) * m.w * p.s, w = m.w * p.s, h = m.h * p.s, X = p.x + d.jit, Yv = p.y - (d.hop + d.bob) * p.s;
     shadow(p, m.w * 0.72); d.hit = { x: X, y: Yv - h * 0.5, r: Math.max(w, h) * 0.55 };
     if (!im.rdy) return;
     var huff = d.cut === 'pant' ? 26 : d === dog && (d.cut === 'lie' || d.cut === 'flat') ? 18.5 : 0;   // 헥헥 — 소리의 박자(헥헥 0.24초 · 엎드린 숨 0.34초)에 맞춰 몸이 들썩인다
-    var br = d.mv || d.hop > 0 || d.jit ? 0 : huff ? Math.sin(T * huff) * 0.024 : Math.sin(T * (/^(sleep|belly)$/.test(d.cut) ? 1.7 : 2.7) + d.z) * 0.012;   // 가만히 있을 때 숨
+    var br = d.mv || d.hop > 0 || d.jit ? 0 : huff ? Math.sin(T * huff) * (cu === d.cut ? 0.024 : 0.01) : Math.sin(T * (/^(sleep|belly)$/.test(d.cut) ? 1.7 : 2.7) + d.z) * 0.012;   // 가만히 있을 때 숨
     g.save();
     if (d.cut === 'sitback') { g.translate(X, Yv - h * 0.72); g.rotate(d.tilt); g.drawImage(im, c[0], c[1], c[2], c[3], -w / 2, -h * 0.28, w, h); }   // 목덜미를 축으로 엉덩이가 씰룩
     else { var pet = d === dog && petT > 0 ? Math.min(1, petT * 3) : 0;

@@ -265,7 +265,9 @@ for path in sorted(glob.glob(os.path.join(ROOT, 'sian-ref/gaemeong/*_back_sheet.
 ACT = ['shake0', 'shake1', 'scratch', 'yawn', 'airsniff', 'alert']
 ACT2 = ['tilt', 'pant', 'sneeze', 'dig', 'rollrub', 'flat']
 ACT3 = ['shakeL', 'shakeC', 'shakeR', 'sniffa', 'sniffb', 'drink']   # 12/29 셋째 판: 털기 앞모습(고개 왼쪽·가운데·오른쪽) / 옆모습 킁킁 둘 · 물 마시기
-ACT_NECK = {'shakeL': [0, 0.5], 'shakeC': [0, 0.5], 'shakeR': [0, 0.5], 'sniffa': [0.1, 0.78], 'sniffb': [0.1, 0.78], 'drink': [0.1, 0.78],
+ACT4 = ['liep0', 'liep1', 'liep2', 'pant0', 'pant1', 'pant2']         # 12/29 넷째 판: 엎드려 헥헥 셋(혀 조금 · 길게 · 눈 감고) / 서서 헥헥 셋
+ACT_NECK = {'liep0': [-0.17, 0.45], 'liep1': [-0.17, 0.45], 'liep2': [-0.17, 0.45], 'pant0': [-0.2, 0.55], 'pant1': [-0.2, 0.55], 'pant2': [-0.2, 0.55],
+            'shakeL': [0, 0.5], 'shakeC': [0, 0.5], 'shakeR': [0, 0.5], 'sniffa': [0.1, 0.78], 'sniffb': [0.1, 0.78], 'drink': [0.1, 0.78],
             'shake0': [0.06, 0.63], 'shake1': [0.06, 0.63], 'scratch': [0.0, 0.47], 'yawn': [0.04, 0.6], 'airsniff': [0.16, 0.7], 'alert': [0.16, 0.7],
             'tilt': [0.05, 0.5], 'pant': [0.04, 0.5], 'sneeze': [0.12, 0.72], 'dig': [0.1, 0.5], 'rollrub': [0.2, 0.45], 'flat': [0.0, 0.68]}
 
@@ -339,6 +341,13 @@ for path in sorted(glob.glob(os.path.join(ROOT, 'sian-ref/gaemeong/*_act_sheet.w
         c3 = cells_of(p3)
         k3 = want / float(np.median([back_h(x) for x in c3[3:]]))                # 아랫줄(옆모습)의 등 높이
         named += [(n, c, k3) for n, c in zip(ACT3, same_feet(c3[:3]) + same_feet(c3[3:]))]
+    p4 = path.replace('_act_sheet', '_act4_sheet')
+    if os.path.exists(p4) and os.path.exists(p2):
+        c4 = cells_of(p4)
+        lie_h = json.loads(re.search(r'^\s*' + re.escape(breed) + r': (\{.*\}),?\s*$', open(os.path.join(ROOT, 'plaza-data.js'), encoding='utf-8').read(), re.M).group(1))['cuts']['lie'][3]
+        kl = lie_h / float(np.median([x.height for x in c4[:3]]))               # 엎드린 줄 — 광장 엎드리기 컷과 같은 키
+        kp = b[1].height * k2 / float(np.median([x.height for x in c4[3:]]))    # 서 있는 줄 — 둘째 판 헥헥 칸과 같은 키
+        named += [(n, c, k) for n, c, k in zip(ACT4, same_feet(c4[:3]) + same_feet(c4[3:]), [kl] * 3 + [kp] * 3)]
     cuts = pack(named, os.path.join(ROOT, 'icons/gaemeong', breed + '_act.webp'))
     out['act'][breed] = {'cuts': cuts}
     print(breed, 'act k=%.3f' % k1, cuts)
