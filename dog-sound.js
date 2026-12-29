@@ -15,6 +15,7 @@
     pant:   { say: '헥헥 — 뛴 뒤 · 신났을 때', loop: true },
     breath: { say: '엎드려 쉬는 숨', loop: true },
     rain:   { say: '빗소리(파일 없이 만든다)', loop: true, syn: true },
+    whistle: { say: '휘파람 — 개를 부를 때(파일 없이 만든다)', syn: true },
     shake:  { say: '부르르 털기' },
     lick:   { say: '발 핥기 — 쉴 때' },
     drink:  { say: '물 마시기' },
@@ -42,7 +43,7 @@
   function load(names) { (names || Object.keys(LIST)).forEach((n) => { if (LIST[n]) fetchOne(n); }); }
   async function decode(names) {
     await Promise.all((names || Object.keys(LIST)).filter((n) => LIST[n] && !buf[n]).map(async (n) => {
-      if (LIST[n].syn) { buf[n] = rainBuf(); return; }
+      if (LIST[n].syn) { buf[n] = n === 'rain' ? rainBuf() : whistleBuf(); return; }
       const a = await fetchOne(n); if (!a) return;
       buf[n] = await new Promise((ok) => { try { ctx.decodeAudioData(a.slice(0), ok, () => ok(null)); } catch (e) { ok(null); } });
     }));
@@ -51,6 +52,17 @@
     const sr = ctx.sampleRate, b = ctx.createBuffer(1, sr * 4, sr), d = b.getChannelData(0);
     let lp = 0, s = 12345;
     for (let i = 0; i < d.length; i++) { s = (s * 1664525 + 1013904223) >>> 0; const w = s / 4294967296 * 2 - 1; lp += (w - lp) * 0.35; d[i] = (w - lp) * 0.5 + lp * 0.25; }
+    return b;
+  }
+  function whistleBuf() {   // 휘파람 두 마디 — 올라가는 맑은 소리
+    const sr = ctx.sampleRate, b = ctx.createBuffer(1, Math.floor(sr * 0.55), sr), d = b.getChannelData(0);
+    let ph = 0;
+    for (let i = 0; i < d.length; i++) {
+      const t = i / sr, k = t < 0.2 ? t / 0.2 : t < 0.27 ? -1 : (t - 0.27) / 0.28;
+      if (k < 0) { d[i] = 0; continue; }
+      const f = t < 0.2 ? 1500 + 500 * k : 1700 + 900 * Math.min(1, k * 1.6);
+      ph += 2 * Math.PI * f / sr; d[i] = Math.sin(ph) * Math.sin(Math.PI * Math.min(1, k)) * 0.5;
+    }
     return b;
   }
   async function unlock(names) {

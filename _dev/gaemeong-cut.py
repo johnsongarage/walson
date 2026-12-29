@@ -61,7 +61,7 @@ def body_h(im):
 out = {'unit': UNIT, 'breeds': {}}
 for path in sorted(glob.glob(os.path.join(ROOT, 'sian-ref/gaemeong/*_sheet.webp'))):
     breed = os.path.basename(path)[:-len('_sheet.webp')]
-    if breed in ('hand', 'props', 'passers') or re.search(r'_(back|act\d?|mood)$', breed):   # 자홍 바탕 판 · 뒷모습·몸짓·기분 판은 아래에서 따로
+    if breed in ('hand', 'props', 'passers', 'plants', 'town', 'far') or re.search(r'_(back|act\d?|mood)$', breed):   # 자홍 바탕 판 · 뒷모습·몸짓·기분 판은 아래에서 따로
         continue
     sheet = Image.open(path)
     W, H = sheet.size
@@ -123,6 +123,8 @@ SHEETS = [
     ('passers_sheet', 3, 2, ['bike', 'kid', 'jogger', 'delivery', 'pigeon', 'pigeon_fly']),
     ('props_sheet', 3, 2, ['cart', 'hydrant', 'trash', 'tree', 'pots', 'sign']),
     ('hand_sheet', 2, 1, ['hand_hold', 'hand_pull']),
+    ('plants_sheet', 3, 2, ['zelkova', 'ginkgo', 'sapling', 'shrub', 'pampas', 'cosmos']),   # 12/29 길가 나무·풀
+    ('town_sheet', 3, 2, ['house', 'shop', 'pavilion', 'bowl', 'leaves', 'fence']),            # 12/29 길가 동네 것들
 ]
 sizes = {}
 for sheet, nx, ny, names in SHEETS:
@@ -138,6 +140,16 @@ for sheet, nx, ny, names in SHEETS:
         c.save(os.path.join(ROOT, 'icons/gaemeong', name + '.webp'), quality=90, method=6)
         sizes[name] = list(c.size)
 print(sizes)
+
+# 먼 풍경 띠(12/29) — 하늘은 비워 받았다(하늘빛은 코드가 때에 맞춰 칠한다). 오른쪽 아래 생성기 표시는 잘라 낸다
+farp = os.path.join(ROOT, 'sian-ref/gaemeong/far_sheet.webp')
+if os.path.exists(farp):
+    fr = key_magenta(Image.open(farp))
+    fr = fr[:, :1850]
+    ys = np.where((fr[..., 3] > 8).any(axis=1))[0]
+    far = Image.fromarray(fr).crop((0, max(0, ys.min() - 2), fr.shape[1], fr.shape[0]))
+    far.save(os.path.join(ROOT, 'icons/gaemeong/far.webp'), quality=88, method=6)
+    print('far', far.size)
 
 # 동네 길 바탕 — 오른쪽 아래 생성기 표시만 옆 풀밭으로 덮는다(그림은 그대로)
 bgp = os.path.join(ROOT, 'sian-ref/gaemeong/street_bg.webp')
