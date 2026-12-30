@@ -280,8 +280,8 @@
 <script src="shop-visits.js?v=4"></script>
 <script src="qr-scan.js?v=7"></script>
 <script src="walk-screen.js?v=11"></script>
-<script src="walk-lines.js?v=22"></script>
-<script src="walk-go-say.js?v=1"></script>
+<script src="walk-lines.js?v=23"></script>
+<script src="walk-go-say.js?v=2"></script>
 <style>
   /* 12/21 흐린 자리 안내 판(locTip) — 핀 줄 위, 화면을 덮지 않음 */
   .loc-tip { position: fixed; left: 16px; right: 16px; bottom: calc(var(--tabbar-h, 0px) + 205px); z-index: 60; max-width: 420px; margin: 0 auto;
@@ -432,7 +432,9 @@
   // 선 세계(12/19, walk-lines.js) — 산책 중 화면에서만 그림. ?lines=0이면 예전 화면
   // 12/20 산책 시작 연출 박자(시안 walk-start-sian.html): 이웃은 2초쯤 · 전봇대는 15초에 처음(그 뒤 7분마다) · 응가·소변 땐 이웃이 바로 사라지고 발자국 멈춤.
   //   막 시작했을 때만(아래 goIntro) 발자국이 하나씩 천천히 찍힘(ramp)
-  var lineOpt = { passAt: 2000, poleAt: 15000, hush: true };
+  // 12/30 시안(refine-sian.html '다듬음') 안에서만 — 나갈 때 말은 의태어 하나, 산책 중엔 지나가는 이웃만. 앱에 넣을 땐 TRY = true
+  var TRY = false; try { TRY = !!(window.frameElement && window.frameElement.getAttribute('data-try') === 'refine'); } catch (e) { TRY = false; }
+  var lineOpt = { passAt: 2000, poleAt: 15000, hush: true, only: TRY };
   var lines = (window.WalsonWalkLines && !/[?&]lines=0/.test(location.search)) ? WalsonWalkLines.mount(views.walking, { bounds: function (W, H) {
     var a = views.walking.querySelector('.ws-clock-area').getBoundingClientRect(), b = views.walking.querySelector('.ws-pinbox').getBoundingClientRect();
     if (b.height) lineBox = { top: a.bottom + 30, bot: b.top - 34 };   // 끝내기를 한 번 누른 동안엔 핀 줄이 숨으니 마지막 자리 그대로
@@ -587,7 +589,7 @@
     var calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     lineOpt.ramp = 450; lineOpt.rampAt = 120; lineOpt.passAt = 2000;   // 선 세계는 연출이 걷힐 때 시작 — 발자국이 하나씩, 이웃은 2초쯤 뒤
     lineHold = true;
-    var say = window.WalsonGoSay ? WalsonGoSay.next({ walks: WalsonStore.walks(), rain: d.rain, snow: /snow/.test(d.bg) }) : '가자!';
+    var say = TRY && window.WalsonGoSay ? WalsonGoSay.cheer() : window.WalsonGoSay ? WalsonGoSay.next({ walks: WalsonStore.walks(), rain: d.rain, snow: /snow/.test(d.bg) }) : '가자!';
     var g = document.createElement('div'); g.className = 'gi' + (calm ? ' calm' : ''); g.setAttribute('aria-hidden', 'true');
     g.innerHTML = '<div class="gi-bg"></div><div class="gi-gray"></div><div class="gi-wash"></div>' +
       '<div class="gi-fx"><div class="gi-shadow"></div><div class="gi-ring"></div><div class="gi-puff l"><i></i><i></i><i></i></div><div class="gi-puff r"><i></i><i></i><i></i></div><div class="gi-zip a"></div><div class="gi-zip b"></div><div class="gi-zip c"></div></div>' +
@@ -600,7 +602,7 @@
     g.querySelector('.gi-bg').style.backgroundColor = /night/.test(d.bg) ? '#2a2d52' : /dusk/.test(d.bg) ? '#d99a83' : /dawn/.test(d.bg) ? '#b9b7dc' : /snow|cloudy|rain/.test(d.bg) ? '#cfd6de' : '#bfe0f2';
     document.body.appendChild(g);
     var born = performance.now();
-    var done = false, T = 0, seen = 0, HOLD = 280 + Math.max(1200, Math.min(1500, 850 + say.length * 40));   // 톡 뜨는 0.28초 + 읽는 시간(글자 수대로)
+    var done = false, T = 0, seen = 0, HOLD = 280 + (TRY ? 750 : Math.max(1200, Math.min(1500, 850 + say.length * 40)));   // 톡 뜨는 0.28초 + 읽는 시간(글자 수대로)
     function finish() { if (done) return; done = true; clearTimeout(T); lineHold = false; if (document.body.classList.contains('lw')) lines.start(); g.classList.add('out'); setTimeout(function () { g.remove(); }, 300); }
     g.addEventListener('click', function () { if (performance.now() - born > 500) finish(); });   // 12/28 산책 비평 9번 — 한 번 누르면 어느 때든 바로 산책 화면(끝내기·일시정지). 0.5초는 [산책 나가기]를 두 번 누른 손가락에 넘어가지 않게
     // 12/20 렉 — 화면을 처음 그리는 무거운 순간(첫 배치·그림 풀기)이 지난 뒤에 움직이기 시작: 그림을 미리 풀고 두 틀 쉬었다가

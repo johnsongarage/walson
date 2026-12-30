@@ -70,5 +70,13 @@
     try { localStorage.setItem(KEY, JSON.stringify([line].concat(said.filter(function (s) { return s !== line; })).slice(0, KEEP))); } catch (e) { /* 다음에 또 나올 수 있을 뿐 */ }
     return fill(line);
   }
-  window.WalsonGoSay = { next: next, fill: fill, all: { first: FIRST, second: SECOND, nth: NTH, now: NOW, any: ANY } };
+  // 12/30 가르시아 "나갈때 하는 멘트들이 너무 작위적이니까 간단하게 신남을 표현하는 의태어 같은걸로" — 문장 없이 의태어 하나. 바로 앞에 한 여섯은 건너뜀
+  var CHEER = ['폴짝폴짝!', '살랑살랑!', '들썩들썩!', '방방!', '콩콩콩!', '쫑긋!', '총총총!', '씰룩씰룩!', '두근두근!', '빙글빙글!', '팔랑팔랑!', '깡충!'], CKEY = 'walson_go_cheer';
+  function cheer() {
+    var said = read(CKEY); said = Array.isArray(said) ? said : [];
+    var line = rnd(CHEER.filter(function (s) { return said.indexOf(s) < 0; }));
+    try { localStorage.setItem(CKEY, JSON.stringify([line].concat(said).slice(0, 6))); } catch (e) { /* 다음에 또 나올 수 있을 뿐 */ }
+    return line;
+  }
+  window.WalsonGoSay = { next: next, cheer: cheer, fill: fill, all: { first: FIRST, second: SECOND, nth: NTH, now: NOW, any: ANY } };
 })();
