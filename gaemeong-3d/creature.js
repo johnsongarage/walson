@@ -1,7 +1,7 @@
 // 뼈대와 둥근 덩어리(캡슐 · 타원체)를 적어 주면 매끈한 한 덩어리 몸을 만들고, 뼈를 따라 움직이게 묶는다.
 // 덩어리들을 거리장으로 부드럽게 이어 붙인 뒤(마칭 큐브) 꼭짓점마다 가까운 덩어리의 뼈에 무게를 준다 — 그림 파일 없이 코드만으로 개·사람을 만든다.
-import { THREE } from './core.js?v=9';
-import { edgeTable, triTable } from './mc-tables.js?v=9';
+import { THREE } from './core.js?v=10';
+import { edgeTable, triTable } from './mc-tables.js?v=10';
 
 // spec = {
 //   bones: [{ name, parent, pos: [x,y,z] }]   — 쉬는 자세에서의 자리(몸 기준 절대 좌표). 부모가 먼저 나와야 한다
@@ -81,6 +81,13 @@ export function buildCreature(spec) {
   if (idx.length) { const a = idx[0] * 3, b = idx[1] * 3, c = idx[2] * 3, ux = PA[b] - PA[a], uy = PA[b + 1] - PA[a + 1], uz = PA[b + 2] - PA[a + 2], vx = PA[c] - PA[a], vy = PA[c + 1] - PA[a + 1], vz = PA[c + 2] - PA[a + 2];
     if ((uy * vz - uz * vy) * NA[a] + (uz * vx - ux * vz) * NA[a + 1] + (ux * vy - uy * vx) * NA[a + 2] < 0) { const I = geometry.index.array; for (let i = 0; i < I.length; i += 3) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; } } }
 
+  // 밖에서 만든 그물(spec.merge: { pos, nor, col, si, sw, idx })을 같은 뼈대의 한 몸으로 붙인다
+  let tv = nv, tt = idx.length / 3;
+  if (spec.merge) { const m = spec.merge, cat = (x, y, T) => { const o = new T(x.length + y.length); o.set(x); o.set(y, x.length); return o; }, I0 = geometry.index.array, I1 = new Uint32Array(I0.length + m.idx.length); I1.set(I0); for (let i = 0; i < m.idx.length; i++) I1[I0.length + i] = m.idx[i] + nv;
+    geometry.setAttribute('position', new THREE.BufferAttribute(cat(PA, m.pos, Float32Array), 3)); geometry.setAttribute('normal', new THREE.BufferAttribute(cat(NA, m.nor, Float32Array), 3)); geometry.setAttribute('color', new THREE.BufferAttribute(cat(CA, m.col, Float32Array), 3));
+    geometry.setAttribute('skinIndex', new THREE.BufferAttribute(cat(SI, m.si, Uint16Array), 4)); geometry.setAttribute('skinWeight', new THREE.BufferAttribute(cat(SW, m.sw, Float32Array), 4)); geometry.setIndex(new THREE.BufferAttribute(I1, 1));
+    tv = nv + m.pos.length / 3; tt = I1.length / 3; geometry.computeBoundingSphere(); geometry.boundingSphere.radius *= 1.6; }
+
   // 같은 몸을 여러 마리로 — 도형은 같이 쓰고 뼈대만 새로 만든다
   function spawn(material) {
     const list = spec.bones.map((b) => { const bn = new THREE.Bone(); bn.name = b.name; return bn; }), bones = {};
@@ -89,5 +96,5 @@ export function buildCreature(spec) {
     roots.forEach((r) => mesh.add(r)); mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(list)); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
     return { mesh, bones, root: roots[0] };
   }
-  return { geometry, spawn, sdf, verts: nv, tris: idx.length / 3 };
+  return { geometry, spawn, sdf, verts: tv, tris: tt };
 }
