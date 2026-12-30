@@ -28,6 +28,9 @@ def solid(rgb, holes=False, glow=False):
     if holes:   # 파이프·끈 사이에 갇힌 흰 칸
         lab, n = ndi.label((mn > 249) & (mx - mn < 6)); sz = ndi.sum(np.ones_like(mn), lab, range(1, n + 1))
         bg |= ndi.binary_dilation(np.isin(lab, 1 + np.nonzero(sz > 900)[0]), iterations=2) & (mn > 225)
+    if holes == 2:   # 작은 틈(옷걸이 안쪽 · 받침다리 사이)과 바탕에 남은 흰 티끌까지
+        lab, n = ndi.label(near & (mx - mn < 9)); ix = range(1, n + 1); sz = ndi.sum(np.ones_like(mn), lab, ix); av = ndi.mean(mn, lab, ix)
+        bg |= np.isin(lab, 1 + np.nonzero((sz > 120) & (av > 247))[0]); bg |= ndi.binary_dilation(bg, iterations=5) & (mn > 228) & (mx - mn < 12)
     fg = ndi.binary_erosion(~bg, iterations=2); fg = ndi.binary_opening(fg, iterations=1)
     lab, n = ndi.label(fg); sz = ndi.sum(fg, lab, range(1, n + 1))
     return np.isin(lab, 1 + np.nonzero(sz > max(3000, .02 * sz.max()))[0])
@@ -128,4 +131,24 @@ if want('chic_table'):
 from PIL import ImageOps   # 팻말은 글씨 없는 판이라 반대쪽은 뒤집은 것(글씨는 앱이)
 for n in ('sign_snack', 'board_refuse'):
     if want(n): ImageOps.mirror(Image.open(os.path.join(OUT, 'cute', n + '.webp'))).save(os.path.join(OUT, 'cute', n + '_L.webp'), 'WEBP', quality=90)
+# ── 무난한 가구(12/30, 프롬프트 #plain) → icons/soft/plain ──
+from PIL import ImageDraw
+def top(src, path, pw, bx, polys, squash=1, **kw):   # 우리 개 위에 다시 그릴 것(이불·옷) — azit.html SEAT_TOP. 본그림과 같은 칸
+    if not want(path.split('/')[1]): return
+    r = load(src); r = part(r, bx) if bx else r; m = solid(r, **kw); b = bbox(m); a = rgba(r, m)[b[1]:b[3], b[0]:b[2]]
+    def out(p, v): h, w = v.shape[:2]; save(p, resize(v, w, round(h * squash)) if squash != 1 else v, pw)
+    out(path, a)
+    if polys:
+        g = Image.new('L', (2000, 2000), 0); d = ImageDraw.Draw(g)
+        for q in polys: d.polygon([(x * K, y * K) for x, y in q], fill=255)
+        v = a.copy(); v[..., 3] *= ndi.gaussian_filter(np.asarray(g).astype(np.float32) / 255, 1.2)[b[1]:b[3], b[0]:b[2]]; out(path + '_top', v)
+floor('plain/armchair', 'plain/plain_armchair', 66)
+floor('plain/drawers', 'plain/plain_drawers', 46)
+floor('plain/beanbag', 'plain/plain_beanbag', 80)
+floor('plain/mirror', 'plain/plain_mirror', 44, holes=2)
+floor('plain/vanity', 'plain/plain_vanity', 66, (200, 300, 1150, 1660), holes=2)
+floor('plain/vanity', 'plain/plain_stool', 34, (1200, 1000, 1720, 1640), holes=2)
+# 받은 침대는 2도쯤 가팔라서(28.4도) 세로를 눌러 2:1로
+top('plain/bed', 'plain/plain_bed', 120, None, [[(505, 965), (560, 895), (680, 830), (800, 780), (890, 720), (1000, 670), (1100, 645), (1170, 670), (1235, 700), (1265, 745), (1400, 800), (1560, 885), (1690, 985), (1725, 1090), (1700, 1160), (1560, 1240), (1290, 1370), (1150, 1445), (1010, 1400), (870, 1345), (720, 1265), (640, 1215), (610, 1230), (540, 1190), (475, 1140), (470, 1090)]], .93)
+top('plain/rack', 'plain/plain_rack', 76, None, [[(395, 370), (530, 340), (640, 340), (740, 400), (800, 430), (870, 470), (925, 600), (870, 670), (880, 860), (780, 945), (620, 940), (610, 905), (500, 905), (490, 940), (400, 930)], [(1000, 1200), (1030, 860), (1060, 770), (1160, 700), (1200, 655), (1270, 680), (1330, 730), (1400, 740), (1455, 780), (1500, 830), (1545, 1110), (1530, 1195), (1450, 1210), (1450, 1600), (1410, 1600), (1405, 1240), (1250, 1290), (1240, 1315), (1160, 1310), (1150, 1245), (1070, 1240), (1060, 1215)]], holes=2)
 import json; print(json.dumps(WH))
