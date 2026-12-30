@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>간식 강화</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Poor+Story&display=swap">
+<style>
+  /* 12/30 가르시아 "우리 강아지를 강화하는건 어때" → "rpg를 원하는게 아니야 그냥 가볍게 해보자 간식먹여서 강화성공하면 강아지 외형 단계적으로 바뀌거나 아니면 행동모션에 변화를 준다거나"
+     간식 하나 = 강화 한 번. 성공하면 +1 — 몸짓과 겉모습이 번갈아 하나씩 는다. 실패하면 그대로(안 떨어짐), 다음 확률이 조금 오른다.
+     단계·확률·대사는 Claude 안. 비글 한 마리로만. 이 기기의 sian_feedup_v1에만 적고 보내지 않는다. 앱의 이름은 읽기만. */
+  :root { --ink: #1b1b1b; --soft: #5a5a5a; --hair: #d9d9d2; --press: #f2f2ee; --sun: #ffe347; --wine: #6e2f38; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; justify-content: center; background: var(--press); color: var(--ink); font: 400 16px/1.45 'Gowun Dodum', -apple-system, 'Noto Sans KR', sans-serif; word-break: keep-all; }
+  .app { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 480px; height: 100dvh; background: #fff; overflow: hidden; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible { outline: 3px solid var(--wine); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  #view { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #d5c4b2; }
+  #room { position: absolute; left: 50%; top: 50%; width: 520px; height: 414px; transform-origin: 0 0; }
+  #room .bg { position: absolute; left: 0; top: 0; width: 520px; height: 414px; display: block; }
+  #dim { position: absolute; inset: 0; background: #1b1b1b; opacity: 0; pointer-events: none; transition: opacity .3s; }
+  #view.wait #dim { opacity: .34; }
+  #dog { position: absolute; width: 300px; height: 260px; margin: -244px 0 0 -150px; padding: 0; border: 0; background: none; }
+  #dog canvas { width: 300px; height: 260px; display: block; }
+  #dog.hop canvas { animation: hop .4s ease-out; }
+  @keyframes hop { 40% { transform: translateY(-14px); } }
+  #view.wait #dog canvas { animation: thump .5s ease-in-out infinite; }
+  @keyframes thump { 50% { transform: scale(1.035); } }
+  #head { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 14px); display: flex; justify-content: center; align-items: baseline; gap: 6px; font-size: 19px; pointer-events: none; }
+  #lv { color: var(--wine); font-size: 25px; }
+  #lv.pop { animation: pop .5s ease-out; }
+  @keyframes pop { 30% { transform: scale(1.7); } }
+  #say { position: absolute; z-index: 5; width: max-content; max-width: min(86%, 290px); padding: 8px 15px 7px; border: 1.5px solid var(--ink); border-radius: 12px; background: #fff; text-align: center; text-wrap: balance; font: 400 21px/1.3 'Poor Story', 'Gowun Dodum', sans-serif; transform: translate(-50%, -100%); }
+  #say::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 9px; height: 9px; margin-left: -5px; background: #fff; border: solid var(--ink); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+  #flash { position: absolute; inset: 0; z-index: 6; background: #fff; opacity: 0; pointer-events: none; }
+  #flash.on { animation: flash .7s ease-out; }
+  @keyframes flash { 0% { opacity: .95; } 100% { opacity: 0; } }
+  #big { position: absolute; left: 0; right: 0; top: 30%; z-index: 7; text-align: center; font-size: 64px; color: var(--wine); text-shadow: 0 2px 0 #fff, 0 -2px 0 #fff, 2px 0 0 #fff, -2px 0 0 #fff; opacity: 0; pointer-events: none; }
+  #big.on { animation: bigup 1.3s ease-out; }
+  @keyframes bigup { 0% { opacity: 0; transform: scale(.4); } 18% { opacity: 1; transform: scale(1.15); } 30% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-18px); } }
+  #fly { position: absolute; z-index: 8; width: 34px; left: 0; top: 0; pointer-events: none; }
+  #veil { position: absolute; inset: 0; z-index: 9; display: grid; place-items: center; background: #fff; font-size: 21px; opacity: 0; pointer-events: none; transition: opacity .3s; }
+  #veil.on { opacity: 1; }
+  #pane { flex: none; padding: 12px 16px calc(8px + env(safe-area-inset-bottom)); }
+  #steps { display: flex; gap: 5px; margin-bottom: 8px; }
+  #steps i { flex: 1; height: 5px; border-radius: 3px; background: var(--hair); }
+  #steps i.on { background: var(--wine); }
+  #next { min-height: 24px; margin: 0 0 10px; }
+  #next b { font-weight: 400; color: var(--wine); }
+  #feed { display: flex; justify-content: center; align-items: center; gap: 10px; width: 100%; min-height: 56px; border: 0; border-radius: 10px; background: var(--sun); font-size: 19px; }
+  #feed:disabled { background: var(--press); color: var(--soft); cursor: default; }
+  #feed img { width: 30px; }
+  #feed:disabled img { opacity: .4; }
+  #rate { font-size: 22px; }
+  .row { display: flex; justify-content: space-between; align-items: center; margin-top: 2px; }
+  .txt { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; }
+  #walk.call { color: var(--ink); }
+  #have { color: var(--soft); }
+  /* 그림 맞춰 보기 ?debug=1 */
+  #dbg { padding: 10px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; overflow: auto; }
+  #dbg figure { margin: 0; background: #e9e4dc; font-size: 12px; text-align: center; }
+  #dbg canvas { width: 100%; display: block; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="view">
+    <div id="room"><img class="bg" src="icons/azit-hd/room_smooth.webp" alt=""><button id="dog" type="button" aria-label="쓰다듬기"><canvas></canvas></button><div id="say" hidden></div></div>
+    <div id="dim"></div>
+    <div id="head"><span id="lv"></span><span id="nm"></span></div>
+    <div id="big"></div><div id="flash"></div><img id="fly" src="icons/ui/jerky.webp" alt="" hidden>
+    <div id="veil">산책 다녀오는 중</div>
+  </div>
+  <div id="pane">
+    <div id="steps"></div>
+    <p id="next"></p>
+    <button id="feed" type="button"><img src="icons/ui/jerky.webp" alt=""><span id="ft">간식 주기</span><span id="rate"></span></button>
+    <div class="row"><button id="walk" class="txt" type="button">산책 다녀오기</button><span id="have" aria-live="polite"></span><button id="again" class="txt" type="button">처음부터</button></div>
+  </div>
+</div>
+<script>
+(function () {
+  // 단계 — 몸짓(move)과 겉모습(look)이 번갈아. pct = 그 단계로 올라갈 때 성공률
+  var STEP = [
+    { pct: 95, name: '꼬리 흔들기', got: '꼬리를 흔들어요' },
+    { pct: 85, name: '털에 윤기', got: '털이 반짝여요' },
+    { pct: 75, name: '방 돌아다니기', got: '방을 돌아다녀요' },
+    { pct: 65, name: '금목걸이', got: '금목걸이가 생겼어요' },
+    { pct: 55, name: '발라당 애교', got: '쓰다듬으면 발라당 누워요' },
+    { pct: 45, name: '금빛 후광', got: '금빛이 나고, 신나면 뛰어요' }
+  ];
+  var MAX = STEP.length, PITY = 10, START = 5, WALK = 3;
+  var MISS = ['…맛있었어.', '하나 더 주면 될 것 같아.', '방금 건 맛보기였어.', '거의 됐었어. 진짜야.', '씹느라 못 들었어.', '간식은 죄가 없어.'];
+  var DONE = ['이게 나야.', '더 줘도 돼. 그냥 먹을게.', '오늘 좀 빛나지?'];
+
+  var K = 'sian_feedup_v1', $ = function (i) { return document.getElementById(i); }, Q = new URLSearchParams(location.search);
+  function read(k) { try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch (e) { return {}; } }
+  function save() { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) { /* 이번만 */ } }
+  if (Q.get('reset') === '1') { try { localStorage.removeItem(K); } catch (e) { /* 없음 */ } }
+  var S = read(K); if (typeof S.lv !== 'number') S = { lv: 0, t: START, miss: 0 };
+  if (Q.get('lv')) { S.lv = Math.max(0, Math.min(MAX, +Q.get('lv') || 0)); S.t = Math.max(S.t, 3); }   // 시험: ?lv=4
+  var RM = matchMedia('(prefers-reduced-motion: reduce)').matches, NAME = (read('petwalk_profile').name || '').trim() || '우리 개';
+
+  // ── 그림 ── 한 컷 한 장(icons/soft/beagle). k = 서 있는 컷과 키를 맞추는 배율 · neck = 목걸이 [뒤 x, y, 앞 x, y](그림 안 비율)
+  var B = 'icons/soft/beagle/', CUT = {
+    stand: { s: 'pose9/stand', neck: [.615, .47, .775, .5] },
+    fly1: { s: 'copter/fly1', neck: [.6, .5, .76, .55] }, spin1: { s: 'copter/spin1', neck: [.6, .5, .76, .55] }, wag: { s: 'copter/wag', neck: [.62, .52, .78, .57] },
+    bow: { s: 'pose9/bow', neck: [.58, .62, .73, .7] }, sniff: { s: 'pose9/sniff' }, beg: { s: 'pose9/beg', neck: [.47, .47, .86, .47], front: 1 }, belly: { s: 'pose9/belly' },
+    jump: { s: 'copter/jump', neck: [.62, .5, .78, .62] }, land: { s: 'copter/land', neck: [.62, .58, .78, .68] }
+  };
+  [0, 1, 2, 3, 4, 5].forEach(function (n) { CUT['w' + n] = { s: 'walk6/' + n, k: .875, neck: [.615, .47, .775, .5] }; });
+  var IM = {}, left = 0;
+  Object.keys(CUT).forEach(function (c) { var i = IM[c] = new Image(); left++; i.onload = i.onerror = function () { if (!--left) boot(); }; i.src = B + CUT[c].s + '.webp?v=1'; });
+
+  var KD = .35, W = 300, H = 260, FOOT = 244;
+  function chain(g, c, im, w, h) {
+    var n = c.neck; if (!n) return; var x1 = -w / 2 + n[0] * w, y1 = -h + n[1] * h, x2 = -w / 2 + n[2] * w, y2 = -h + n[3] * h, sag = (c.front ? .2 : .16) * w, mx = (x1 + x2) / 2, my = (y1 + y2) / 2 + sag * .55;
+    g.lineCap = 'round';
+    [['#5b3d14', 8], ['#f2bf3a', 5.2], ['#fff1a8', 1.6]].forEach(function (p) { g.strokeStyle = p[0]; g.lineWidth = p[1]; g.beginPath(); g.moveTo(x1, y1); g.quadraticCurveTo(mx, my + sag * .45, x2, y2); g.stroke(); });
+    g.fillStyle = '#5b3d14'; g.beginPath(); g.arc(mx, my + 7, 7.4, 0, 7); g.fill(); g.fillStyle = '#f2bf3a'; g.beginPath(); g.arc(mx, my + 7, 5.6, 0, 7); g.fill(); g.fillStyle = '#fff1a8'; g.beginPath(); g.arc(mx - 1.6, my + 5.2, 1.7, 0, 7); g.fill();
+  }
+  function star(g, x, y, r, a) { g.globalAlpha = a; g.beginPath(); for (var i = 0; i < 8; i++) { var q = i * Math.PI / 4, m = i % 2 ? r * .28 : r; g.lineTo(x + Math.cos(q) * m, y + Math.sin(q) * m); } g.closePath(); g.fill(); g.globalAlpha = 1; }
+  var SPK = [[-.28, -.42, 0], [.06, -.55, 1.7], [.3, -.3, 3.1], [-.1, -.2, 4.4], [.2, -.72, 5.6]];
+  function paint(cv, cut, flip, lv, t, lift) {
+    var r = Math.min(3, devicePixelRatio || 1), g = cv.getContext('2d'), c = CUT[cut], im = IM[cut]; if (cv.width !== W * r || cv.height !== H * r) { cv.width = W * r; cv.height = H * r; }
+    g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H); if (!im || !im.naturalWidth) return;
+    var k = KD * (c.k || 1), w = im.naturalWidth * k, h = im.naturalHeight * k, up = lift || 0;
+    if (lv >= 6) { var p = RM ? 1 : .88 + .12 * Math.sin(t / 420), gr = g.createRadialGradient(W / 2, FOOT - 70, 10, W / 2, FOOT - 70, 138 * p); gr.addColorStop(0, 'rgba(255,224,110,.78)'); gr.addColorStop(.55, 'rgba(255,214,90,.3)'); gr.addColorStop(1, 'rgba(255,214,90,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+    g.fillStyle = 'rgba(60,40,20,' + (.18 - Math.min(.1, up / 300)) + ')'; g.beginPath(); g.ellipse(W / 2, FOOT - 2, w * .36, 6, 0, 0, 7); g.fill();
+    g.save(); g.translate(W / 2, FOOT - up); if (flip) g.scale(-1, 1);
+    if (lv >= 6) { g.shadowColor = 'rgba(255,196,40,.95)'; g.shadowBlur = 14 * r; }
+    if (lv >= 2) g.filter = 'brightness(1.05) saturate(1.12)';
+    g.drawImage(im, -w / 2, -h, w, h); g.shadowBlur = 0; g.filter = 'none';
+    if (lv >= 4) chain(g, c, im, w, h);
+    if (lv >= 2) { g.fillStyle = lv >= 6 ? '#fff3b0' : '#fff'; SPK.forEach(function (s) { var a = RM ? .8 : Math.max(0, Math.sin(t / 380 + s[2])); if (a > .05) star(g, s[0] * w, s[1] * h, 4 + 5 * a, a); }); }
+    g.restore();
+  }
+
+  // ── 방 · 개 ──
+  var d = { x: 260, y: 380, cut: 'stand', flip: 0, lift: 0 }, dogEl = $('dog'), cv = dogEl.firstChild, mode = 'idle', until = 0, nextAt = 0, tx = 260, busy = false, t0 = 0, sayT = 0;
+  function fit() { var v = $('view'), k = Math.max(v.clientWidth / 520, v.clientHeight / 414) * 1.02; k = Math.min(k, v.clientWidth / 330); $('room').style.transform = 'scale(' + k + ') translate(-50%,-50%)'; $('room').style.marginTop = Math.min(0, (v.clientHeight - 414 * k) / 2) * .55 + 'px'; }
+  function put() { dogEl.style.left = d.x + 'px'; dogEl.style.top = d.y + 'px'; }
+  function say(s, ms) { var e = $('say'); clearTimeout(sayT); e.textContent = s; e.hidden = false; e.style.left = Math.max(150, Math.min(370, d.x)) + 'px'; e.style.top = d.y - 178 + 'px'; sayT = setTimeout(function () { e.hidden = true; }, ms || 2600); }
+  function set(m, ms, now) { mode = m; until = now + ms; t0 = now; }
+  function pick(now) {
+    var o = []; if (S.lv >= 1) o.push('wag', 'wag'); if (S.lv >= 3) o.push('walk', 'walk'); if (S.lv >= 5) o.push('beg'); if (S.lv >= 6) o.push('jump');
+    if (!o.length || RM) { nextAt = now + 4000; return; }
+    var m = o[Math.floor(Math.random() * o.length)];
+    if (m === 'walk') { tx = 130 + Math.random() * 260; if (Math.abs(tx - d.x) < 60) tx = d.x < 260 ? d.x + 110 : d.x - 110; set('walk', 9000, now); }
+    else set(m, m === 'wag' ? 1500 : m === 'beg' ? 1700 : 900, now);
+  }
+  function tick(now) {
+    requestAnimationFrame(tick); var e = now - t0; d.lift = 0;
+    if (mode === 'idle') { d.cut = 'stand'; if (!busy && now > nextAt) pick(now); }
+    else if (mode === 'wag') { d.cut = ['fly1', 'spin1', 'wag', 'spin1'][Math.floor(e / 110) % 4]; }
+    else if (mode === 'walk') { var dir = tx > d.x ? 1 : -1; d.flip = dir < 0 ? 1 : 0; d.x += dir * 1.15; d.cut = 'w' + Math.floor(e / 110) % 6; put(); if (Math.abs(tx - d.x) < 2) until = 0; }
+    else if (mode === 'beg') d.cut = 'beg';
+    else if (mode === 'belly') d.cut = 'belly';
+    else if (mode === 'jump') { var q = e / 900; d.cut = q < .7 ? 'jump' : 'land'; d.lift = q < .7 ? Math.sin(q / .7 * Math.PI) * 46 : 0; }
+    else if (mode === 'eat') d.cut = 'bow';
+    else if (mode === 'miss') d.cut = 'sniff';
+    if (mode !== 'idle' && now > until) { mode = 'idle'; nextAt = now + 1800 + Math.random() * 2400; }
+    paint(cv, d.cut, d.flip, S.lv, now, d.lift);
+  }
+
+  // ── 화면 글 ──
+  function rate() { return S.lv >= MAX ? 0 : Math.min(100, STEP[S.lv].pct + S.miss * PITY); }
+  function ui() {
+    $('lv').textContent = S.lv ? '+' + S.lv : ''; $('nm').textContent = NAME;
+    var st = $('steps'); st.textContent = ''; STEP.forEach(function (_, i) { var b = document.createElement('i'); if (i < S.lv) b.className = 'on'; st.appendChild(b); });
+    var full = S.lv >= MAX, f = $('feed'); f.disabled = full || S.t < 1 || busy;
+    $('next').innerHTML = full ? '끝까지 컸어요' : '성공하면 <b>' + STEP[S.lv].name + '</b>';
+    $('ft').textContent = full ? '다 컸어요' : S.t < 1 ? '간식이 없어요' : '간식 주기'; $('rate').textContent = full || S.t < 1 ? '' : rate() + '%';
+    $('have').textContent = '간식 ' + S.t + '개'; $('walk').classList.toggle('call', S.t < 1 && !full);
+  }
+  function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  function toss() {   // 간식이 버튼에서 개 입으로
+    var f = $('fly'), a = $('feed').getBoundingClientRect(), v = $('view').getBoundingClientRect(), m = dogEl.getBoundingClientRect(), x0 = a.left - v.left + 20, y0 = a.top - v.top - 10, x1 = m.left - v.left + m.width * (d.flip ? .3 : .7) - 17, y1 = m.top - v.top + m.height * .5;
+    f.hidden = false; if (RM || !f.animate) return wait(200).then(function () { f.hidden = true; });
+    return f.animate([{ transform: 'translate(' + x0 + 'px,' + y0 + 'px) rotate(0)' }, { transform: 'translate(' + (x0 + x1) / 2 + 'px,' + (Math.min(y0, y1) - 90) + 'px) rotate(200deg)', offset: .55 }, { transform: 'translate(' + x1 + 'px,' + y1 + 'px) rotate(360deg) scale(.6)' }], { duration: 520, easing: 'ease-in' }).finished.then(function () { f.hidden = true; });
+  }
+  function fx(id) { var e = $(id); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
+  $('feed').onclick = async function () {
+    if (busy || S.t < 1 || S.lv >= MAX) return; busy = true; var p = rate(), now = performance.now(); S.t--; save(); ui(); $('say').hidden = true;
+    set('beg', 5000, now); await toss();
+    set('eat', 5000, performance.now()); dogEl.classList.remove('hop'); void dogEl.offsetWidth; dogEl.classList.add('hop'); await wait(650);
+    mode = 'idle'; nextAt = Infinity; $('view').classList.add('wait'); await wait(RM ? 500 : 1250); $('view').classList.remove('wait');
+    if (Math.random() * 100 < p) {
+      var st = STEP[S.lv]; S.lv++; S.miss = 0; save(); fx('flash'); $('big').textContent = '+' + S.lv; fx('big'); $('lv').classList.remove('pop'); void $('lv').offsetWidth; $('lv').classList.add('pop');
+      set(S.lv >= 6 ? 'jump' : 'wag', S.lv >= 6 ? 900 : 1600, performance.now()); busy = false; ui(); $('next').innerHTML = '<b>' + st.got + '</b>';
+      setTimeout(function () { if (!busy) ui(); }, 2600);
+    } else {
+      S.miss++; save(); set('miss', 2300, performance.now()); say(MISS[Math.floor(Math.random() * MISS.length)], 2300); busy = false; ui();
+    }
+  };
+  dogEl.onclick = function () {
+    if (busy) return; var now = performance.now();
+    if (S.lv >= MAX && Math.random() < .5) say(DONE[Math.floor(Math.random() * DONE.length)]);
+    if (S.lv >= 5) set('belly', 1700, now); else { if (mode === 'walk') mode = 'idle'; dogEl.classList.remove('hop'); void dogEl.offsetWidth; dogEl.classList.add('hop'); if (S.lv >= 1) set('wag', 1100, now); }
+  };
+  $('walk').onclick = async function () { if (busy) return; busy = true; ui(); $('veil').classList.add('on'); await wait(RM ? 400 : 1100); S.t += WALK; save(); $('veil').classList.remove('on'); busy = false; ui(); set('wag', 1500, performance.now()); };
+  $('again').onclick = function () { if (busy) return; S = { lv: 0, t: START, miss: 0 }; save(); d.x = 260; d.flip = 0; put(); mode = 'idle'; $('say').hidden = true; ui(); };
+
+  function boot() {
+    if (Q.get('debug') === '1') {   // 컷마다 목걸이·후광 자리 보기
+      var a = document.querySelector('.app'); a.innerHTML = '<div id="dbg"></div>'; a.style.height = 'auto'; a.style.maxWidth = '900px'; a.style.overflow = 'visible';
+      Object.keys(CUT).forEach(function (c) { var f = document.createElement('figure'), v = document.createElement('canvas'); f.append(v, c); a.firstChild.appendChild(f); paint(v, c, 0, +Q.get('lv') || 4, 0, 0); });
+      return;
+    }
+    fit(); addEventListener('resize', fit); put(); ui(); nextAt = performance.now() + 1500; requestAnimationFrame(tick);
+  }
+})();
+</script>
+</body>
+</html>
