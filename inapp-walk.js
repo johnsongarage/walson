@@ -34,7 +34,7 @@
       msg.textContent = '기록 담는 중…';
       var base = location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, '') + 'index.html';
       B.moveLink(base).then(function (r) {
-        msg.textContent = browser + '에서 열려요. 거기서 [산책 나가기]를 눌러 주세요' + (r.photoDropped ? '(강아지 사진은 커서 빼고 옮겨요)' : '') + '.';
+        msg.textContent = browser + '에서 열려요. 거기서 [나가기]를 눌러 주세요' + (r.photoDropped ? '(강아지 사진은 커서 빼고 옮겨요)' : '') + '.';
         I.openExternal(r.url);
       }).catch(function (e) { msg.textContent = e.message; });
     });

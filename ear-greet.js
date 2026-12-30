@@ -1,5 +1,5 @@
 // 세 순간 ① "네 발소리를 들었어"(12/17 왈슨월드 · 12/21 가르시아 "B안으로 가자, 첫 순간부터 만들어줘")
-// 앱을 여는 것 = 내 발소리. 우리 개가 달려와 "왔어?" 하고 반김.
+// 앱을 여는 것 = 내 발소리. 우리 개가 달려와 반김(12/30까지 "왔어?").
 // 언제: 앱을 새로 열 때(같은 사이트에서 넘어온 게 아닐 때 — 앱 안 탭 이동은 아님) · 다른 앱에 3분 넘게 갔다 돌아올 때.
 //   한 번 반기면 10분은 다시 안 함(walson_ear_at). 이 탭 세션에 한 번 반긴 뒤 탭을 옮겨도 안 함(walson_ear_s).
 //   index.html이 마지막 탭으로 넘길 땐 walson_ear_go 표시를 남겨 넘겨받은 화면이 반김.
@@ -11,10 +11,7 @@
   try { go = sessionStorage.getItem('walson_ear_go') === '1'; sessionStorage.removeItem('walson_ear_go'); } catch (e) { go = false; }
   var openLoad = !inner || go;
   function q(re) { return re.test(location.search); }
-  // 12/30 시안(refine-sian.html '다듬음') 안에서만 — 새 인사말, 시안을 열 때마다 반김. 앱에 넣을 땐 TRY = true(아래 due의 한 줄은 빼고)
-  var TRY = false; try { TRY = !!(window.frameElement && window.frameElement.getAttribute('data-try') === 'refine'); } catch (e) { TRY = false; }
   function due(why, gone) {
-    if (TRY && why === 'load' && /refine-sian/.test(document.referrer || '')) return true;
     if (q(/[?&]ear=1\b/)) return true;   // 시험
     if (q(/[?&]ear=0\b/)) return false;
     var now = Date.now(), at = 0, s = null;
@@ -46,10 +43,9 @@
     try { localStorage.setItem(key, JSON.stringify([s].concat(said).slice(0, keep))); } catch (e) { /* 다음에 또 나올 수 있을 뿐 */ }
     return s;
   }
-  function line() { return TRY ? fresh(HELLO, 'walson_ear_said', 2) : '왔어?'; }
-  // o = { rain, snow, night, walked } — 시안 밖에선 빈 글(부르는 쪽이 예전 말을 씀). 비·눈·밤이면 셋에 한 번쯤 그 말
+  function line() { return fresh(HELLO, 'walson_ear_said', 2); }
+  // o = { rain, snow, night, walked }. 비·눈·밤이면 셋에 한 번쯤 그 말
   function coax(o) {
-    if (!TRY) return '';
     var s = o.rain ? COAX.rain : o.snow ? COAX.snow : o.night ? COAX.night : null;
     return fresh(s && Math.random() < .35 ? s : o.walked ? COAX.again : COAX.first, 'walson_coax_said', o.walked ? 2 : 5);
   }

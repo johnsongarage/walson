@@ -84,8 +84,8 @@
   // 12/16 가르시아 "배경 그림은 좀 더 연하게": 별자리 뒤 그림을 FIG_DIM만큼 옅게(열두 달 그림자는 같은 날 "산책탭이 아니라 별자리 탭에" — sky.html로)
   var FIG_DIM = .5;
   // 12/30 시안(refine-sian.html '다듬음') 안에서만 — 밝은 하늘 별자리를 성글게. 가르시아 "낮에는 하늘에 이렇게만 표시하자(우리 개 얼굴 옅은 선) 별 무리가 박히니까 징그러워보여" ·
-  //   "아예 빼기보다 별들이 징그럽게 박혀있는 느낌이 안들게". 앱에 넣을 땐 SPARSE = SCENE
-  var SPARSE = false; try { SPARSE = SCENE && !!(window.frameElement && window.frameElement.getAttribute('data-try') === 'refine'); } catch (e) { SPARSE = false; }
+  //   "아예 빼기보다 별들이 징그럽게 박혀있는 느낌이 안들게". 12/30 앱에 넣음
+  var SPARSE = SCENE;
   function star4(g, x, y, r, col) {   // 빛무리 없는 작은 네 갈래 별
     g.fillStyle = col; g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r, y); g.quadraticCurveTo(x, y, x, y - r); g.fill();
   }
@@ -796,12 +796,10 @@
     q.appendChild(td); document.body.classList.add('wsh-has-td');
   }
   var go0 = document.getElementById('go-btn'), af0 = document.getElementById('after-btn');
-  var go = document.createElement('a'); go.href = go0 ? go0.getAttribute('href') : 'go.html'; go.textContent = go0 ? go0.textContent : '산책 나가기';
-  var af = document.createElement('button'); af.type = 'button'; af.textContent = '다녀온 산책 적기';   // 12/15 가르시아 '이미 다녀왔어요로 해서 좌우 반반'
+  var go = document.createElement('a'); go.href = go0 ? go0.getAttribute('href') : 'go.html'; go.textContent = go0 ? go0.textContent : '나가기';
+  var af = document.createElement('button'); af.type = 'button'; af.textContent = '다녀왔어요';   // 12/15 가르시아 '이미 다녀왔어요로 해서 좌우 반반'
   // 12/23 이름은 '이미 다녀왔어요'에서 '다녀온 산책 적기'로 — 버튼 밑 설명 한 줄은 넣었다가 뺌(가르시아 "텍스트가 너무 많아보인다. 설명빼줘")
   // 12/30 가르시아 "너무 길어" → "나가기 · 다녀왔어요로 시안에 넣어줘" — 산책 전이든 뒤든 늘 같은 말(산책 중 [산책 화면으로 돌아가기]는 그대로).
-  //   아직 시안(refine-sian.html '다듬음') 안에서만 — 앱에 넣을 땐 SPARSE 조건을 뺌
-  if (SPARSE) { if (/나가기$/.test(go.textContent)) go.textContent = '나가기'; af.textContent = '다녀왔어요'; }
   af.addEventListener('click', function () { if (af0) af0.click(); });
   // 12/15 첫인상 — 누르는 순간 눌림(아이폰은 touchstart가 있어야 :active), 나갈 땐 풍경이 길 안쪽으로 다가가듯 0.2초 뒤 넘어감
   go.className = 'wsh-go';
@@ -834,7 +832,8 @@
   cal.setAttribute('aria-label', (mo + 1) + '월 기록 — 달력·한 달 카드'); cal.setAttribute('aria-expanded', 'false');
   cal.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r=".9" fill="currentColor" stroke="none"/><circle cx="12" cy="14.5" r=".9" fill="currentColor" stroke="none"/></svg>';
   var gearB = who && who.querySelector('.gear');
-  if (gearB) { var tools = document.createElement('div'); tools.className = 'wsh-tools'; gearB.parentNode.insertBefore(tools, gearB); tools.appendChild(cal); tools.appendChild(gearB); }
+  if (gearB) { var tools = document.createElement('div'); tools.className = 'wsh-tools'; gearB.parentNode.insertBefore(tools, gearB); tools.appendChild(cal); tools.appendChild(gearB);
+    var rfD = document.createElement('span'), rfN = new Date(); rfD.className = 'rf-date'; rfD.textContent = (rfN.getMonth() + 1) + '월 ' + rfN.getDate() + '일 ' + '일월화수목금토'.charAt(rfN.getDay()) + '요일'; tools.insertBefore(rfD, tools.firstChild); }   // 12/30 다듬은 머리 — 날짜
   function drawer(open) { wrap.classList.toggle('open', open); grip.setAttribute('aria-expanded', String(open)); cal.setAttribute('aria-expanded', String(open)); if (!open) wrap.scrollTop = 0; }
   grip.addEventListener('click', function () { drawer(!wrap.classList.contains('open')); });
   cal.addEventListener('click', function () { drawer(!wrap.classList.contains('open')); });
@@ -1575,14 +1574,12 @@
     }
     // 톡 — 12/16 가르시아 "누르면 좌우로 움직이는데 막아야 하나 · 어차피 (버튼에) 접혀서 · 킁킁보다 눈 마주치면서 나가자고 꼬시는 게 · 비 올 때 비 맞고 있는 게 개연성 없어":
     //   길가로 걸어가 킁킁(12/14~15)은 뺌 — 그 자리(우산 밑)에서 폴짝 + 나를 보며 '나가자' 말풍선 + [산책 나가기] 반짝
-    var COAX = ['산책 가자!', '나가자 나가자!', '지금 나가면 딱인데…', '나 준비됐어!', '같이 가요!'], coaxN = 0, coaxT = 0;
+    var coaxT = 0;
     sceneDog.onclick = function () {
       sniffOff();
       sceneDog.classList.remove('hop', 'walk'); void sceneDog.offsetWidth; sceneDog.classList.add('hop');
       if (pos) { pos = 0; show(list[at]); }
-      var rain = hero.classList.contains('wx-rain'), t = rain && coaxN % 2 === 0 ? '우산 쓰고 가자!' : COAX[coaxN % COAX.length];
-      coaxN++;
-      t = window.WalsonEar && WalsonEar.coax && WalsonEar.coax({ rain: rain, snow: hero.classList.contains('wx-snow'), night: ph === 'night', walked: !!(window.__walsonToday && window.__walsonToday.n) }) || t;   // 12/30 시안 — 조르는 말은 ear-greet.js 한 곳
+      var t = window.WalsonEar ? WalsonEar.coax({ rain: hero.classList.contains('wx-rain'), snow: hero.classList.contains('wx-snow'), night: ph === 'night', walked: !!(window.__walsonToday && window.__walsonToday.n) }) : '산책 가자!';   // 조르는 말은 ear-greet.js 한 곳(12/30)
       var old = sceneDog.querySelector('.wsh-coax'); if (old) old.remove();
       var bb = document.createElement('div'); bb.className = 'wsh-coax'; bb.textContent = t; sceneDog.appendChild(bb);
       requestAnimationFrame(function () { requestAnimationFrame(function () { bb.classList.add('on'); }); });

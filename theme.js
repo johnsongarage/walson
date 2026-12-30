@@ -62,6 +62,20 @@
       accent: '#6e2f38', accentTint: '#fdeec2', hl: '#f6c34a', hlInk: '#3b2a1e', line: '#4a3426', shadowRgb: '74, 52, 38' }
   };
 
+  // 다듬은 모양(2026-12-30 가르시아 "이제 진짜 앱에 다 반영해줘" — 시안 refine-sian.html 일곱 판): 손님이 쓰는 화면만 html[data-rf] → refine.css.
+  // 글꼴 고운돋움 하나(위계는 크기로) · 우리 개 말만 손글씨 · 기본 색은 흰 종이 · 밝은 노랑 · 먹색(왈슨 모노의 값을 바꿈 — [내 색] 등은 고른 색 그대로).
+  // 운영자·인쇄·시안 화면은 예전 색·글꼴 그대로. 산책 중·산책 끝(RF_OWN)은 제 바탕(오트밀)이 있어 글꼴만 바뀌고 색은 예전 값
+  var RF_PAGES = ' index azit go walk walk-end town profile my-card start dex friends visit street guardians news notice message rewards location-guide privacy terms loc-terms about role-photo walk-type poop-toon show ';
+  var RF_OWN = ' go walk walk-end ';
+  var rfName = (location.pathname.split('/').pop() || 'index.html').toLowerCase().replace(/\.html$/, '');
+  var RF = RF_PAGES.indexOf(' ' + rfName + ' ') >= 0 && !/\/(channel|feedback|house|cafe)\/$/.test(location.pathname);
+  if (RF && RF_OWN.indexOf(' ' + rfName + ' ') < 0) {
+    (function (p) {
+      p.desc = '흰색 · 노랑 · 먹색'; p.bg = '#ffffff'; p.panel = '#ffffff'; p.panelBorder = '#d9d9d2'; p.ink = '#1b1b1b'; p.inkSoft = '#5a5a5a';
+      p.accent = '#1b1b1b'; p.accentTint = '#f3f3ef'; p.hl = '#ffe347'; p.hlInk = '#1b1b1b'; p.line = '#1b1b1b'; p.shadowRgb = '0, 0, 0';
+    })(PALETTES.wmono);
+  }
+
   // ── 내 색 — 바탕 · 포인트 · 글씨 셋만 고른다(11/30). 고를 수 있는 색(이름은 고르는 칸의 읽어 주기·설명 글).
   // 글씨는 바탕이 밝으면 진한 것, 어두우면 밝은 것만 보인다(inkDark) — 바탕을 밝은 쪽 ↔ 어두운 쪽으로 바꾸면 글씨도 그쪽 첫 색으로(theme-pick.js)
   var CKEY = 'walson_palette_custom';
@@ -149,6 +163,7 @@
   } catch (e) { /* 고른 색 그대로 */ }
 
   var root = document.documentElement;
+  if (RF) root.setAttribute('data-rf', '1');   // 다듬은 모양(12/30) — refine.css
   root.setAttribute('data-theme', 'soft');      // 예전 표시(다른 코드가 읽음)
   // 고른 색을 화면에 — 내 색은 data-custom 위에 변수(아래 customCss), 어두운 바탕이면 data-palette="black"이라 블랙 덮어쓰기·밤 지도도 그대로 따라온다
   function apply(k) {
@@ -186,6 +201,7 @@
   var H = 'html[data-palette]';
   var MONO_FONT = "'IBM Plex Sans KR', WalsonSans, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
   var MONO_FONT_URL = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap';
+  var RF_FONT_URL = 'https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Nanum+Pen+Script&family=Archivo:wdth,wght@118,800&display=swap';
   var BIG = "'Black Han Sans', WalsonSans, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
   var css = '';
   Object.keys(PALETTES).forEach(function (k) {
@@ -379,8 +395,12 @@
   document.head.appendChild(cst);
   // 모노 — 화면마다 덮어쓰기(theme-mono.css, 160KB쯤이라 모노일 때만)와 글꼴(IBM Plex Sans KR). 처음 열 때는 그리기 전에 받게 document.write
   function monoFiles() {
-    var fs = [['theme-mono.css?v=10', 'walson-mono-css'], [MONO_FONT_URL, 'walson-mono-font']];
+    var fs = [['theme-mono.css?v=10', 'walson-mono-css']];
+    if (!RF) fs.push([MONO_FONT_URL, 'walson-mono-font']);
     if (PALETTES[key] && PALETTES[key].mono) fs.push(['theme-wmono.css?v=14', 'walson-wmono-css']);   // 왈슨 모노 — 회색 칸을 따뜻하게(theme-mono.css 뒤)
+    cssFiles(fs);
+  }
+  function cssFiles(fs) {
     fs.forEach(function (f) {
       if (document.getElementById(f[1])) return;
       if (document.readyState === 'loading' && document.currentScript) {
@@ -388,11 +408,12 @@
       } else {
         var l = document.createElement('link');
         l.rel = 'stylesheet'; l.id = f[1]; l.href = f[0];
-        document.head.appendChild(l);
+        document.head.insertBefore(l, document.getElementById('walson-rf-css'));   // 나중에 색을 바꿔도 refine.css가 맨 뒤
       }
     });
   }
   if (PALETTES[key].mono) monoFiles();
+  if (RF) cssFiles([[RF_FONT_URL, 'walson-rf-font'], ['refine.css?v=1', 'walson-rf-css']]);   // 맨 뒤 — 위 것들보다 앞서게
 
   // 왈슨 카툰 제목 글꼴(주아) — 카툰일 때만
   function toonFont() {

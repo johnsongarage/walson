@@ -12,6 +12,8 @@
 <link rel="stylesheet" href="splash.css?v=4">
 <link rel="preload" as="image" href="icons/walson-logo.webp?v=2">
 <!-- 12/11 가르시아 "최초에 화면이 깨지는 문제": 큰 파일을 받는 동안 정리 전 화면(아래 판·버튼)이 먼저 비쳤다 — 프로그램이 다 돌 때까지(DOMContentLoaded) 본문을 숨기고 가운데 동그라미만. 자리는 그대로 잡혀 있어 방 크기 재기는 그대로 -->
+<!-- 다듬은 아지트 배치(12/30 refine.css) — 멍카페·모델하우스 편집은 배치가 달라 글꼴·색만 -->
+<script>if (!/[?&](shop|house)=/.test(location.search)) document.documentElement.classList.add('rf-room');</script>
 <style>html.az-boot main.wrap{visibility:hidden}html.az-boot::before{content:'';position:fixed;left:50%;top:42%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:3px solid rgba(0,0,0,.1);border-top-color:#f2b52f;animation:azboot .9s linear infinite;z-index:5}@keyframes azboot{to{transform:rotate(360deg)}}</style>
 <script>(function(){var h=document.documentElement;h.classList.add('az-boot');function off(){h.classList.remove('az-boot');}document.addEventListener('DOMContentLoaded',off);setTimeout(off,15000);})();</script>
 <style>html.tr-pre::after{content:var(--tr-say,'');position:fixed;inset:0;z-index:99999;background:#fbf3e3;color:#4a3828;display:flex;align-items:center;justify-content:center;padding:0 24px;text-align:center;font:700 18px/1.5 WalsonSans,system-ui,sans-serif;word-break:keep-all;pointer-events:none;transition:opacity .8s ease}html.tr-pre.tr-lift::after{opacity:0}</style>
@@ -1204,7 +1206,7 @@
 
 </style>
 <script src="store.js?v=7"></script>
-<link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=51"></script>
+<link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=52"></script>
 <script src="site-config.js?v=25"></script>
 <script src="inapp.js?v=10"></script>
 <script src="install.js?v=18"></script>
@@ -1280,7 +1282,7 @@
       <div class="edfab" id="edfab"><button type="button" class="fab" id="fab-undo" aria-label="되돌리기" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4L3 8l4 4"/><path d="M3 8h9a5 5 0 0 1 0 10H9"/></svg></button><button type="button" class="fab" id="fab-redo" aria-label="다시 하기" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l4 4-4 4"/><path d="M17 8H8a5 5 0 0 0 0 10h3"/></svg></button></div>
       <button type="button" class="fab-done" id="fab-done">다 했어요</button>
       <div class="zoombtns" id="zoombtns"><button type="button" id="zin" aria-label="크게">+</button><button type="button" id="zout" aria-label="작게">−</button></div>
-      <button type="button" class="addbtn" id="addbtn" hidden>✎ 꾸미기</button><button type="button" class="fulledit" id="fulledit">✎ 꾸미기</button>
+      <button type="button" class="addbtn" id="addbtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M14.5 6l3.5 3.5"/></svg><span id="addbtn-t">꾸미기</span></button><button type="button" class="fulledit" id="fulledit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M14.5 6l3.5 3.5"/></svg>꾸미기</button>
       <button type="button" class="fullbtn" id="fullbtn" aria-pressed="false" aria-label="전체 화면으로 보기" title="전체 화면"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="fullico" d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>
       <!-- 방 전체 ↔ 우리 개(12/09 가르시아 "아지트 탭 구성" → 시안 azit-tab-sian.html → "1. 왼쪽 위 2. 그대로 앱에 넣어줘") — 내 방 화면만, 왼쪽 위 -->
       <button type="button" class="wholebtn" id="wholebtn" hidden></button>
@@ -1502,6 +1504,17 @@
     <div class="box fc" id="fc-box" hidden data-drawer="azit-visit"></div>
 
       </div>
+    <script>(function () {   // 다듬은 배치(12/30) — 방 이름은 아래 종이로(내 방에선 안 보임), 머리줄엔 WALSON · 날짜 · 톱니. 방 크기를 재기 전에
+      if (!document.documentElement.classList.contains('rf-room')) return;
+      var head = document.querySelector('.shell > .head'), sheet = document.getElementById('sheet'), ht = head.querySelector('.head-txt'), n = new Date();
+      sheet.insertBefore(ht, sheet.firstChild);
+      function span(c, t) { var x = document.createElement('span'); x.className = c; x.textContent = t; return x; }
+      head.insertBefore(span('rf-date', (n.getMonth() + 1) + '월 ' + n.getDate() + '일 ' + '일월화수목금토'.charAt(n.getDay()) + '요일'), head.firstChild);
+      head.insertBefore(span('rf-wm', 'WALSON'), head.firstChild);
+      // 종이가 방 위로 올라온 만큼(--rf-over) 방 아래 단추도 올림
+      function over() { document.documentElement.style.setProperty('--rf-over', Math.max(0, Math.round(sheet.getBoundingClientRect().height) - 92) + 'px'); }
+      over(); if (window.ResizeObserver) new ResizeObserver(over).observe(sheet);
+    })();</script>
     </div>
     <!-- 11/27 가르시아 "화면엔 안 보이게, 설정으로 옮겨" — "아지트는 이 휴대폰에만 있어요 …" 안내는 톱니 판(AZIT_NOTE)과 개인정보 안내(privacy.html #azit)로 -->
   </div>
@@ -1535,7 +1548,7 @@
 <script src="dog-art.js?v=45"></script>
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
-<script src="ear-greet.js?v=4"></script>
+<script src="ear-greet.js?v=5"></script>
 <script src="azit-role.js?v=13"></script>
 <script src="azit-yard.js?v=6"></script>
 <script>/* 멍카페 파일은 가게(?shop=cafe)·가게 꾸미기일 때만 받는다(12/13 — 아지트완 따로, cafe-shop.js) */if (/[?&]shop=cafe\b/.test(location.search)) document.write(['cafe-talk.js?v=5', 'cafe-intro.js?v=13', 'cafe-sound.js?v=9', 'cafe-clear.js?v=4', 'cafe-review.js?v=10', 'cafe-regular.js?v=7', 'cafe-shop.js?v=33'].map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));</script>
@@ -7920,7 +7933,7 @@
     $('addbtn').hidden = view !== -1 && !adminShow;
     $('snapbtn').hidden = view !== -1 || !!HE;   // 방 사진(11/30) — 내 방만
     $('gifbtn').hidden = view !== -1 || !!HE || !memeDogOk();   // 꼬리콥터 짤(12/01) — 꼬리콥터 그림이 있는 개만
-    $('addbtn').textContent = adminShow ? '✎ 이 방 편집' : '✎ 꾸미기';
+    $('addbtn-t').textContent = adminShow ? '이 방 편집' : '꾸미기';
     if (view !== -1) hideAdd();
     canvas.setAttribute('aria-label', o.show ? o.sr.name : o.me ? (myName ? myName + '네 방' : '우리 개 방') : '친구 방');
     friendsRow();
@@ -9096,7 +9109,7 @@
         hideCard();
         if (state.hidden.indexOf(it.id) < 0) state.hidden.push(it.id);
         save(); refreshModel(); ui();
-        toast(it.name + ' 뺐어요' + (editMode ? '' : ' — [✎ 꾸미기]에서 다시 넣어요')); fillEdit();
+        toast(it.name + ' 뺐어요' + (editMode ? '' : ' — [꾸미기]에서 다시 넣어요')); fillEdit();
       });
       bx.appendChild(rm);
     }
@@ -10190,13 +10203,12 @@
   // 키 낮은 폰(화면 높이 720 아래 — 아이폰 SE 등)은 덜 당김(12/12 디자인 점검 — 1.5배면 바닥만 꽉 차고 벽·소품이 안 보임)
   var ihC = viewH(); addEventListener('resize', function () { ihC = viewH(); });
   function dogZ() { return ihC < 720 ? 1.2 : DOG_Z; }   // 12/20 렉 — 화면 높이는 바뀔 때만 읽음
-  // 12/30 가르시아 "뷰제어는 다른 버튼을 하나더 만들어서 · 저 뷰관련 버튼을 안만지고도 잘 구경할수 있게 만드는게 중요해보여" — 아직 시안(refine-sian.html '다듬음') 안에서만.
+  // 12/30 가르시아 "뷰제어는 다른 버튼을 하나더 만들어서 · 저 뷰관련 버튼을 안만지고도 잘 구경할수 있게 만드는게 중요해보여" → "이제 진짜 앱에 다 반영해줘"
   //   ① 처음부터 방이 벽 끝까지 화면 폭에 꽉 차게(예전엔 1.5배로 당겨 오른쪽이 잘린 채 시작 — 우리 개 가까이는 행동할 때 저절로 2초, 12/29) ② 손으로 끌거나 키우면 그 크기 그대로 두고, RV_IDLE초 안 만지면 다시 우리 개를 따라감
-  //   ③ 보기 버튼 하나(방 전체 · 우리 개 가까이 · 전체 화면), [⋯]는 기능만. 앱에 넣을 땐 RV_TRY = true
-  var RV_TRY = false; try { RV_TRY = !!(window.frameElement && window.frameElement.getAttribute('data-try') === 'refine'); } catch (e) { RV_TRY = false; }
+  //   ③ 보기 버튼 하나(방 전체 · 우리 개 가까이 · 전체 화면), [⋯]는 기능만.
   var RV_IDLE = 8, rvZ = 0, rvHandAt = 0;   // rvZ: 0 = 처음 모습, 아니면 고른(손으로 맞춘) 배율
-  function rvMid() { return Math.min(dogZ(), fitWhole * 1.08); }
-  function rvTarget() { return RV === 'dog' && RV_TRY ? rvZ || rvMid() : RV === 'dog' ? dogZ() : RV === 'whole' ? Math.min(1, fitWhole * 0.98) : null; }
+  function rvMid() { return TOUCH ? Math.min(dogZ(), fitWhole * 1.08) : fitWhole; }   // PC는 1배를 넘으면 정수 배율로 뛰어 방이 잘림 — 방이 다 들어가는 배율 그대로
+  function rvTarget() { return RV === 'dog' ? rvZ || rvMid() : RV === 'whole' ? Math.min(1, fitWhole * 0.98) : null; }
   function rvPt() { var d = ctlDog(), p = P(d.i, d.j); return { x: p.x, y: p.y - 18 }; }
   function rvCenter() { return { x: XC, y: (TALL_Y0 + RY1) / 2 }; }
   function rvSync(anim) {
@@ -10210,7 +10222,7 @@
   }
   function rvBtn() {
     var b = $('wholebtn'); if (!b) return;
-    var on = rvOn(); b.hidden = !on; if (RV_TRY && $('viewbtn')) $('viewbtn').hidden = !on; if (!on) { $('dogring').hidden = true; return; }
+    var on = rvOn(); b.hidden = !on; if ($('viewbtn')) $('viewbtn').hidden = !on; if (!on) { $('dogring').hidden = true; return; }
     var w = RV === 'whole';
     if (b.__w === w) return; b.__w = w;
     b.classList.toggle('back', w);
@@ -10238,7 +10250,7 @@
     rvBtn(); lightBtn();
     var r = $('dogring');
     if (r && !r.hidden) { var p = rvPt(); r.style.left = ((p.x - OX) * K) + 'px'; r.style.top = ((p.y + 6 - OY) * K) + 'px'; }
-    if (RV_TRY && RV === 'hand') {
+    if (RV === 'hand') {
       if (pan || pz || drag || !rvHandAt) rvHandAt = nowSec();
       else if (rvOn() && nowSec() - rvHandAt > RV_IDLE) { rvHandAt = 0; rvZ = zoom; RV = 'dog'; rvGlide = false; }   // 배율은 그대로, 우리 개가 가운데에서 벗어나 있으면 스르륵
     }
@@ -10261,7 +10273,7 @@
     rvSync(true);
     if (RV === 'whole') rvRing(); else $('dogring').hidden = true;
   });
-  if (RV_TRY) (function rvMenu() {
+  (function rvMenu() {
     var st = $('stage'), b = el('button', 'viewbtn'), m = el('div', 'viewrow'), wb = null;
     b.type = 'button'; b.id = 'viewbtn'; b.title = '보기'; b.setAttribute('aria-label', '보기 — 방 전체·가까이·전체 화면'); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'viewrow');
     b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20.5 20.5M7.5 10.5h6M10.5 7.5v6"/></svg>';
@@ -12994,9 +13006,9 @@
     if (typeof old.style === 'number') styleNew = stOpen.slice(old.style);   // 예전부터 쓰던 사람은 이미 열린 것까지 알리지 않음
     if (lim.garden > (old.garden | 0)) expMsg = lim.garden > 1 ? '마당을 한 칸 더 넓힐 수 있어요' : '우리 집에 마당을 만들 수 있어요';
     else if (lim.room > (old.room | 0)) expMsg = '방을 넓힐 수 있어요';
-    if (expMsg) expMsg += ' — [✎ 꾸미기] [소품] [창·문]';
+    if (expMsg) expMsg += ' — [꾸미기] [소품] [창·문]';
   })();
-  var STYLE_HOW = '[✎ 꾸미기] [스킨] [스타일]에서 바꿔요';
+  var STYLE_HOW = '[꾸미기] [스킨] [스타일]에서 바꿔요';
   function styleCard(s) { return { src: 'icons/room-style/' + s.id + '_room.webp', name: s.name, sub: '걸은 날 ' + s.days + '일 선물 · 방 스타일' }; }
   if (state.seen === null) { state.seen = gotNow; stashNew(gotNow); save(); }
   else {
@@ -13010,7 +13022,7 @@
       var names = fresh.map(function (id) { var x = AZ.byId(AZ.ITEMS, id) || AZ.byId(AZ.ACCS, id); return x ? x.name : ''; }).filter(Boolean);
       var mi = fresh.map(function (id) { var x = AZ.byId(AZ.ITEMS, id); return x && x.mile; }).filter(Boolean).sort(function (a, b) { return b.d - a.d; })[0];   // 12/15 걸은 날 이정표
       var newMsg = (mi ? '걸은 날 ' + mi.d + '일 이정표! ' : '') + '새로 생겼어요: ' + names.slice(0, 3).join(' · ') + (names.length > 3 ? ' 외 ' + (names.length - 3) + '개' : '') +
-        (stashed.length ? ' — [✎ 꾸미기]에서 방에 놓아요' : '');
+        (stashed.length ? ' — [꾸미기]에서 방에 놓아요' : '');
       // 12/16 가르시아 "아이템을 획득하는데 이펙트가 너무 없어" — 알림 한 줄 대신 화면 가득 획득 연출(walk-gift.js reveal), 닫으면 꾸미기 안내 한 줄
       var shows = fresh.map(function (id) { return AZ.byId(AZ.ITEMS, id); }).filter(function (x) { return x && x.spr; });
       // 12/22 이정표 가구를 맨 앞에(예전엔 목록 순서로 여섯이라 뒤로 밀려 안 나왔다) · 여섯 넘으면 마지막 카드에 '외 N개'
@@ -13852,7 +13864,7 @@
       var put = stashNew(ids, true), had = newList(); save();
       if (!put.length) return;
       setNew(had.concat(put.filter(function (id) { return had.indexOf(id) < 0; })));
-      if (!quiet) toast('[✎ 꾸미기]에서 방에 놓아요');
+      if (!quiet) toast('[꾸미기]에서 방에 놓아요');
     };
     WalsonGift.toRoom = true;   // 하나 받은 소품은 이 화면이 방에 놓음(획득 연출의 글)
     WalsonGift.goEdit = function () { setTimeout(function () { if (view === -1 && !editMode) openEdit('item'); }, 60); };   // 12/24 모두 열기 끝 [꾸미러 가기] — 새 소품이 맨 앞
@@ -13999,7 +14011,7 @@
     function take() {
       try {
         if ((YARD && YARD.mode !== 'auto') || (d && !done) || window.top !== window.self || window.__walsonWarm || !playOnly() || SHOP || HE || PLAY || full || LENT || !rvOn() || RV !== 'dog' || canvas !== LIVE_CANVAS || !staticLayer || veilUp() || blBusy() || !picsDone || reviveT || canvasBlank()) return;
-        var r = canvas.getBoundingClientRect(), ti = $('title'), q = document.createRange(); q.selectNodeContents(ti); var b = q.getBoundingClientRect(), cs = getComputedStyle(ti);
+        var r = canvas.getBoundingClientRect(), ti = document.querySelector('.rf-wm') || $('title'), q = document.createRange(); q.selectNodeContents(ti); var b = q.getBoundingClientRect(), cs = getComputedStyle(ti);
         if (!r.width || !r.height) return;
         sessionStorage.setItem('walson_room_snap', JSON.stringify({ sh: $('stage').offsetHeight, p: { z: zc && { x: zc.x, y: zc.y }, d: host.seat || host.mode || host.act ? null : [host.i, host.j, !!host.flip] }, k: window.__snapKey(), at: Date.now(), u: canvas.toDataURL('image/jpeg', 0.82), f: canvas.style.filter || '', x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height,
           t: ti.textContent, tx: b.left + scrollX, ty: b.top + scrollY, tf: cs.fontWeight + ' ' + cs.fontSize + '/' + b.height + 'px ' + cs.fontFamily, tl: cs.letterSpacing, tc: cs.color }));
@@ -14758,6 +14770,6 @@
     dogs: function () { return [host, guest].concat(kids).map(function (d) { var q = P(d.i, d.j); return { kid: d.kid || null, box: d.box, rest: d.rest, ti: d.ti, i: d.i, j: d.j, x: q.x, y: q.y, flip: d.flip, hop: d.hop, act: d.act ? { id: d.act.id, kind: d.act.kind, on: d.act.on } : null, mode: d.mode || null, sink: d.sink || 0, seat: d.seat ? d.seat.id : null }; }); } };
 })();
 </script>
-<script src="tabbar.js?v=45" data-tab="azit"></script>
+<script src="tabbar.js?v=46" data-tab="azit"></script>
 </body>
 </html>
