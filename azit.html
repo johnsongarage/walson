@@ -1206,7 +1206,7 @@
 
 </style>
 <script src="store.js?v=7"></script>
-<link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=54"></script>
+<link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=55"></script>
 <script src="site-config.js?v=25"></script>
 <script src="inapp.js?v=10"></script>
 <script src="install.js?v=19"></script>
@@ -5657,15 +5657,32 @@
       if (q.foot) blob(q.foot.x + (big ? -20 : 0), q.foot.y + (big ? 20 : 4), big ? 130 : 70, big ? '255, 160, 80' : '255, 190, 120', big ? 0.55 : 0.4, FLAT * 1.1);
     });
     [lent() ? guest : host].concat(kids || []).forEach(function (d) { if (!d || d.i == null) return; var q = P(d.i, d.j); blob(q.x, q.y - 8, 34, '255, 200, 150', 0.45, 0.8); });   // 강아지는 늘 보이게
-    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'multiply'; c.imageSmoothingEnabled = true; c.drawImage(cozyC, 0, 0, cw * COZY_S, ch * COZY_S); c.restore();
+    blendOver(c, function (b, x, y, w, h, gy) { b.globalCompositeOperation = 'multiply'; b.imageSmoothingEnabled = true; b.drawImage(cozyC, x / COZY_S, y / COZY_S, w / COZY_S, h / COZY_S, 0, gy, w, h); });
+  }
+  // 12/31 가르시아 "움직이는 강아지 주변에 사각형 영역이 번쩍번쩍" — 강아지 둘레만 다시 그리는 틀(dirtyRect)은 화면을 오려(clip) 그리는데, 갤럭시 크롬에선
+  //   그 틀만 색 섞기(multiply·soft-light)가 빠져 칸이 분위기 빛 없는 색이 됐다(전체 틀은 제대로 섞여서 번갈아 번쩍). → 오린 틀에선 칸을 작은 판에 옮겨
+  //   오리지 않고 섞은 뒤 도로 얹는다. render에 색 섞기를 새로 넣을 땐 화면에 바로 하지 말고 이 blendOver로
+  var partNow = null, blendC = null;
+  function blendOver(c, paint) {   // paint(g, x, y, w, h, gy) — 화면 (x, y, w, h) 칸을 g의 (0, gy) 자리에 섞기
+    if (!partNow || c !== ctx) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); paint(c, 0, 0, c.canvas.width, c.canvas.height, 0); c.restore(); return; }
+    var W = 0, H = 0; partNow.forEach(function (r) { W = Math.max(W, r[2] - r[0]); H += r[3] - r[1]; });
+    if (!blendC) { blendC = document.createElement('canvas'); blendC.width = blendC.height = 1; }
+    if (blendC.width < W || blendC.height < H) { W = Math.max(W, blendC.width); H = Math.max(H, blendC.height); blendC.width = W; blendC.height = H; }
+    var g = blendC.getContext('2d'), gy = 0;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, blendC.width, blendC.height);
+    partNow.forEach(function (r) { var w = r[2] - r[0], h = r[3] - r[1]; g.drawImage(c.canvas, r[0], r[1], w, h, 0, gy, w, h); gy += h; });   // 화면 읽기는 한꺼번에 — 읽고 쓰기를 번갈아 하면 그때마다 화면 전체가 복사됨
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); gy = 0;
+    partNow.forEach(function (r) { var w = r[2] - r[0], h = r[3] - r[1]; g.save(); paint(g, r[0], r[1], w, h, gy); g.restore(); gy += h; });
+    gy = 0;
+    partNow.forEach(function (r) { var w = r[2] - r[0], h = r[3] - r[1]; c.clearRect(r[0], r[1], w, h); c.drawImage(blendC, 0, gy, w, h, r[0], r[1], w, h); gy += h; });
+    c.restore();
   }
   function vibeTint(c, o) {   // render 끝 — 따뜻한·푸른 빛 한 겹(방 불 끈 막보다 먼저)
     if (!vibeOn()) return;
     var vd = VIBE_DEF[roomVibe().p] || {};
     if (vd.light) { if (o) cozyLight(c, o); return; }
     var t = vd.t; if (!t) return;
-    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = t[2]; c.globalAlpha = t[1]; c.fillStyle = t[0];
-    c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore();
+    blendOver(c, function (b, x, y, w, h, gy) { b.globalCompositeOperation = t[2]; b.globalAlpha = t[1]; b.fillStyle = t[0]; b.fillRect(0, gy, w, h); });
   }
   // 방 불(12/10 가르시아 "불끄는 기능 아지트에 없는데 넣어줘") — 내 방에서만, 저장(state.roomDark). 끄면 집 장치 '잠자리', 켜면 깸
   // 12/11 가르시아 "방 온오프는 서랍에 넣자" — 서랍 보기에서만(단추·어둡게 둘 다, state.roomDark 값은 그대로 둠)
@@ -12807,7 +12824,8 @@
     var hold = reviveT > 0, part = hold ? null : dirtyRect();
     if (hold) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); ctx.rect(0, 0, 0, 0); ctx.clip(); }   // 화면엔 아무것도 안 바뀜 — 보관본만 다시 만들어짐
     if (part) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); part.forEach(function (r) { ctx.rect(r[0], r[1], r[2] - r[0], r[3] - r[1]); }); ctx.clip(); }
-    try { render(); } finally { hdDeadline = Infinity; if (part || hold) ctx.restore(); dirtyNote(!!part); }
+    partNow = part;
+    try { render(); } finally { partNow = null; hdDeadline = Infinity; if (part || hold) ctx.restore(); dirtyNote(!!part); }
     if (hold) reviveCheck();
     if (hdLate) { staticDirty = true; setTimeout(kick, 16); }   // 12/11 못 다 그린 소품 원본은 다음 틀에(그동안은 점 그림)
     schedule();
@@ -12882,7 +12900,7 @@
     });
     // 12/25 가르시아 "아직도 아지트에서 간헐적으로 화면 깜박임" — 아래 보관본이 빠져 있어 회수된 빈 그림을 그대로 썼고, 벽·바닥을 다시 만드는 동안(kitPump)
     //   소품만 뜬 빈 방이 비쳤다 → 보관본을 다 버리고, 다 만들 때까지 화면은 돌아왔을 때 그림 그대로 둔다(step hold)
-    kitWx = {}; wxRects = null; bmpLast = {}; kitLast = null; kitHi = kitLo = null; KSKY = {}; KCUR = {}; KCF = {}; funMemo = {}; slotMemo = {}; if (shearMemo) shearMemo = new WeakMap(); if (dotMemo) dotMemo = new WeakMap();
+    blendC = null; kitWx = {}; wxRects = null; bmpLast = {}; kitLast = null; kitHi = kitLo = null; KSKY = {}; KCUR = {}; KCF = {}; funMemo = {}; slotMemo = {}; if (shearMemo) shearMemo = new WeakMap(); if (dotMemo) dotMemo = new WeakMap();
     staticLayer = null; staticNight = null; staticDirty = true; staticBase = false;
     if (canvas === LIVE_CANVAS) {
       reviveT = Date.now(); dirtyBoxes = [];

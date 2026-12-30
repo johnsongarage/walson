@@ -413,7 +413,7 @@
     });
   }
   if (PALETTES[key].mono) monoFiles();
-  if (RF) cssFiles([[RF_FONT_URL, 'walson-rf-font'], ['refine.css?v=3', 'walson-rf-css']]);   // 맨 뒤 — 위 것들보다 앞서게
+  if (RF) cssFiles([[RF_FONT_URL, 'walson-rf-font'], ['refine.css?v=4', 'walson-rf-css']]);   // 맨 뒤 — 위 것들보다 앞서게
 
   // 왈슨 카툰 제목 글꼴(주아) — 카툰일 때만
   function toonFont() {
