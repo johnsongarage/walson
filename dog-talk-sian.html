@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>우리 개가 말 걸기 — 말 없이 · 지금 말 · 새 말</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Nanum+Pen+Script&display=swap">
+<style>
+  /* 12/30 가르시아 "만들어줘 · 제대로 안 되면 차라리 아지트에서 왈왈 멍멍 짖거나 표정을 드러내는 게 나을 수도 · 느낌이 엣지 있냐 없냐는 대충 내가 정한 대사로 결정되는 게 아니라고"
+     → 같은 상황을 네 방식(말 없이 · 지금 말 · 새 말 · 몸짓 뒤 새 말)으로 보고, 방식을 가린 채 "우리 개 같다"를 모아 본다. 새 말 30개는 제안. 앱은 그대로. */
+  :root { --ink: #1b1b1b; --soft: #5a5a5a; --hair: #d9d9d2; --press: #f2f2ee; --sun: #ffe347; --wine: #6e2f38; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; justify-content: center; background: var(--press); color: var(--ink); font: 400 16px/1.45 'Gowun Dodum', -apple-system, 'Noto Sans KR', sans-serif; word-break: keep-all; }
+  .app { display: flex; flex-direction: column; width: 100%; max-width: 480px; height: 100dvh; background: #fff; }
+  button, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:focus-visible, select:focus-visible { outline: 3px solid var(--wine); outline-offset: 2px; }
+  .top { flex: none; display: flex; align-items: center; gap: 4px; padding: calc(4px + env(safe-area-inset-top)) 8px 4px 16px; }
+  .top select { min-height: 44px; border: 0; background: none; }
+  .top button { min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--soft); }
+  .top .gap { flex: 1; }
+
+  /* 방 */
+  #room { position: relative; flex: 1; min-height: 240px; overflow: hidden; background: #d5c1b1; }
+  #set { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; }
+  #pane { position: absolute; left: 0; top: 0; clip-path: polygon(76.5% 21.5%, 87.8% 27.2%, 87.8% 45.6%, 76.5% 40.2%); transition: opacity .4s; }
+  #tint { position: absolute; inset: 0; pointer-events: none; transition: background .4s; }
+  #rain { position: absolute; inset: 0; pointer-events: none; opacity: .55; background: repeating-linear-gradient(100deg, transparent 0 21px, rgba(255,255,255,.75) 21px 22px); background-size: 200% 200%; -webkit-mask: repeating-linear-gradient(10deg, #000 0 16px, transparent 16px 46px); mask: repeating-linear-gradient(10deg, #000 0 16px, transparent 16px 46px); animation: rain .5s linear infinite; }
+  #rain[hidden] { display: none; }
+  @keyframes rain { from { -webkit-mask-position: 0 0; mask-position: 0 0; } to { -webkit-mask-position: -8px 47px; mask-position: -8px 47px; } }
+  #dog { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
+  #dog::before { content: ''; position: absolute; left: 50%; bottom: -4px; width: 74%; height: 14px; transform: translateX(-50%); border-radius: 50%; background: rgba(60,40,20,.2); }
+  #body { position: relative; display: block; width: 100%; height: 100%; transform-origin: 50% 100%; }
+  #body img { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); display: block; pointer-events: none; }
+  #dog.flip #body img { transform: translateX(-50%) scaleX(-1); }
+  #say { position: absolute; left: 0; top: 0; width: max-content; max-width: min(78vw, 300px); padding: 8px 15px 6px; border: 1.5px solid var(--ink); border-radius: 16px; background: #fff; font: 400 27px/1.08 'Nanum Pen Script', 'Gowun Dodum', cursive; text-align: center; opacity: 0; pointer-events: none; }
+  #say.on { opacity: 1; transition: opacity .16s; }
+  #say::after { content: ''; position: absolute; left: var(--tail, 50%); bottom: -7px; width: 11px; height: 11px; margin-left: -6px; background: #fff; border: solid var(--ink); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+
+  /* 아래 판 */
+  #panel { flex: none; padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--hair); }
+  #panel > section[hidden] { display: none; }
+  .seg { display: grid; gap: 6px; }
+  .seg button { min-height: 44px; padding: 0 2px; border: 1px solid var(--hair); border-radius: 8px; background: #fff; }
+  .seg button[aria-pressed="true"] { border-color: var(--ink); background: var(--press); box-shadow: inset 0 0 0 1px var(--ink); }
+  #ways { grid-template-columns: repeat(4, 1fr); }
+  #scenes { grid-template-columns: repeat(3, 1fr); margin-top: 6px; }
+  .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .acts button, .vote button { min-height: 50px; border: 1px solid var(--ink); border-radius: 10px; background: #fff; }
+  .acts .main { background: var(--sun); }
+  .q { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 10px; font-size: 19px; }
+  .q small { color: var(--soft); font-size: 15px; font-variant-numeric: tabular-nums; }
+  .vote { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .vote button:disabled { opacity: .35; }
+  .app.end #room { display: none; }
+  .app.end #panel { display: flex; flex: 1; min-height: 0; border-top: 0; }
+  .app.end #done { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+  .res { flex: 1; min-height: 0; overflow: auto; }
+  .res h2 { margin: 0 0 8px; font-size: 19px; font-weight: 400; }
+  .res .r { display: grid; grid-template-columns: 6.6em 1fr 3.6em; gap: 8px; align-items: center; min-height: 32px; }
+  .res .r b { font-weight: 400; text-align: right; font-variant-numeric: tabular-nums; }
+  .bar { height: 12px; border-radius: 6px; background: var(--press); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--ink); }
+  .res .r.top1 .bar i { background: var(--wine); }
+  .res ul { margin: 10px 0 0; padding: 0; list-style: none; }
+  .res li { display: flex; gap: 10px; padding: 5px 0; border-top: 1px solid var(--hair); }
+  .res li span { flex: none; min-width: 4em; white-space: nowrap; color: var(--soft); }
+  .res p { margin: 8px 0 0; color: var(--soft); font-size: 15px; }
+  @media (prefers-reduced-motion: reduce) { #rain { animation: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <select id="breed" aria-label="강아지 고르기"></select>
+    <span class="gap"></span>
+    <button id="snd" aria-pressed="true">소리 켜짐</button>
+  </div>
+  <div id="room">
+    <img id="set" src="icons/azit-hd/room_smooth.webp" alt="">
+    <div id="pane"></div><div id="tint"></div><div id="rain" hidden></div>
+    <button id="dog" aria-label="우리 개 — 누르면 다시"><span id="body"><img id="pic" alt=""></span></button>
+    <div id="say" role="status"></div>
+  </div>
+  <div id="panel">
+    <section id="see">
+      <div class="seg" id="ways" role="group" aria-label="말 거는 방식"></div>
+      <div class="seg" id="scenes" role="group" aria-label="상황"></div>
+      <div class="acts"><button id="again">다른 말 보기</button><button id="test" class="main">가리고 골라 보기</button></div>
+    </section>
+    <section id="quiz" hidden>
+      <p class="q"><span id="qs"></span><small id="qn"></small></p>
+      <div class="vote" role="group" aria-label="우리 개 같은가요">
+        <button data-v="1">우리 개 같다</button><button data-v="0">모르겠다</button><button data-v="-1">아니다</button>
+      </div>
+      <div class="acts"><button id="replay">다시 보기</button><button id="quit">그만하기</button></div>
+    </section>
+    <section id="done" hidden>
+      <div class="res" id="res"></div>
+      <div class="acts"><button id="copy">결과 복사</button><button id="next" class="main">다음 사람</button><button id="back">직접 보기</button><button id="clear">결과 지우기</button></div>
+    </section>
+  </div>
+</div>
+<script src="dog-sound.js?v=1"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var BREEDS = [['maltese', '말티즈'], ['poodle', '푸들'], ['pom', '포메라니안'], ['bichon', '비숑'], ['maltipoo', '말티푸'], ['chihuahua', '치와와'], ['shihtzu', '시츄'], ['yorkie', '요크셔테리어'], ['dachs', '닥스훈트'], ['schnauzer', '슈나우저'], ['cocker', '코커스패니얼'], ['frenchie', '프렌치불독'], ['beagle', '비글'], ['shiba', '시바'], ['jindo', '진돗개'], ['corgi', '웰시코기'], ['bordercollie', '보더콜리'], ['golden', '골든리트리버'], ['husky', '허스키']];
+  var WAYS = [['mute', '말 없이'], ['now', '지금 말'], ['new', '새 말'], ['both', '몸짓+말']];
+
+  // 상황 여섯 — 앱이 정말 아는 것만(시각 · 비 · 오늘 걸었는지 · 며칠 쉬었는지)
+  // now: 지금 앱 말(ear-greet.js COAX 그대로) · neu: 새 말(제안)
+  // act: 몸짓 차례 [무엇, 초, 소리] — go는 자리 이동(d 문 · m 가운데 · n 앞), 나머지는 자세 컷
+  var FIRST = ['산책 가자!', '우리 나가자!', '같이 걷자!', '한 바퀴만, 응?', '나 준비 다 했어!'];
+  var SC = {
+    day: { nm: '낮', tint: '', now: FIRST,
+      neu: ['문 앞에 앉아 봤어. 그냥.', '줄은 저기 있어. 혹시 해서.', '집 냄새는 다 맡았어.', '밖에서 누가 나 불렀어. 아마도.', '양말 어디 있는지 나 알아.'],
+      act: [['go:d', 0], ['sniff', .7, 'sniff1'], ['sit', .8], ['go:n', 0], ['beg', 1.3, 'whine2']] },
+    eve: { nm: '저녁', tint: 'rgba(255,150,70,.2)', pane: 'linear-gradient(rgba(255,150,90,.75) 20%, rgba(255,205,130,.6) 46%)', now: ['바깥 냄새 맡고 싶어!', '문 열어 줘!', '오늘은 어디로 갈까?', '5분만 나갔다 오자!', '나 지금 나가고 싶어!'],
+      neu: ['전봇대에 답장해야 돼.', '밥 먹고 나면 그거잖아. 그거.', '해 지기 전에 볼일이 좀 있어.', '발바닥이 심심하대.', '아래층 개 발소리 났어. 들었어?'],
+      act: [['bow', .8, 'yap1'], ['go:d', 0], ['stand', .5], ['go:n', 0], ['bow', 1.2, 'yap2']] },
+    rain: { nm: '비 오는 날', tint: 'rgba(70,95,130,.24)', pane: 'rgba(120,132,146,.72)', rain: 1, now: ['우산 쓰고 가자!', '비 냄새 맡으러 가자!'],
+      neu: ['비 오면 냄새가 커져. 진짜야.', '젖는 건 발만이야. 네 개뿐이야.', '창문에서 흙냄새 난다.', '우비 입을게. 가만있을게.', '금방 그칠걸. 내 코가 그랬어.'],
+      act: [['go:w', 0], ['sniff', .9, 'sniff2'], ['stand', .6], ['go:n', 0], ['sit', 1.3, 'whine1']] },
+    night: { nm: '밤', tint: 'rgba(24,28,72,.42)', pane: 'linear-gradient(#141a3c 20%, #3b4674 46%)', now: ['밤 산책 가자!', '별 보러 나가자!'],
+      neu: ['안 졸려. 눈만 감은 거야.', '밤 냄새는 낮이랑 달라.', '한 바퀴면 푹 잘 것 같은데.', '조용하니까 다 들린다.', '불 끄기 전에 나 한 번 봐 줘.'],
+      act: [['sleep', 1.2, 'yawn1'], ['lie', .9], ['go:n', 0], ['sit', 1.2, 'whine2']] },
+    rest: { nm: '며칠 쉰 날', tint: '', now: FIRST,
+      neu: ['전봇대는 어디 안 가. 괜찮아.', '옆자리도 좋아. 여기 있을래.', '양말 하나 물어 왔어. 선물이야.', '나가도 좋고, 이렇게 있어도 좋아.', '쓰담쓰담은 신발 없어도 되잖아.'],
+      act: [['go:n', 0], ['lie', 1.1, 'sniff1'], ['belly', 1.6, 'pant1']] },
+    after: { nm: '다녀온 뒤', tint: '', now: ['한 바퀴 더!', '또 나가자!', '아까 거기 또 가자!', '한 번만 더, 응?'],
+      neu: ['발에서 아직 밖 냄새 나.', '아까 그 냄새, 누군지 생각났어.', '한 번 더 가도 모르는 척해 줄게.', '걷고 마시는 물이 맛있어.', '자는 거 아니야. 생각 중이야.'],
+      act: [['go:n', 0], ['stand', .7, 'shake'], ['belly', 1.1], ['lie', 1.4, 'yawn2']] }
+  };
+  var KEYS = Object.keys(SC), STORE = 'sian_dogtalk_v1';   // 이 기기에만. 앱 저장 칸(walson_…)과 섞지 않음
+  var st = { way: 'both', sc: 'day', breed: 'maltese' }, pos = { x: 0, y: 0, k: 1 }, run = 0, last = {}, cur = null;
+
+  // ── 그림 ──
+  function src(p) {
+    var b = 'icons/soft/' + st.breed;
+    return p === 'sit' ? 'icons/soft/dex/' + st.breed + '.webp' : /^w\d$/.test(p) ? b + '/walk6/' + p[1] + '.webp' : b + '/pose9/' + p + '.webp';
+  }
+  // 자세마다 보이는 키(앉은 그림 = 1) — 컷마다 원본 크기가 달라 키로 맞춘다
+  var H = { sit: 1, beg: 1.04, stand: .9, bow: .86, sniff: .84, lie: .8, sleep: .54, belly: .66, growl: .86, w: .9 };
+  var imgs = {};
+  function warm() { ['sit', 'beg', 'stand', 'bow', 'sniff', 'lie', 'sleep', 'belly', 'w0', 'w1', 'w2', 'w3', 'w4', 'w5'].forEach(function (p) { var s = src(p); if (!imgs[s]) { imgs[s] = new Image(); imgs[s].src = s; } }); }
+  function pose(p, left) {
+    var im = $('pic'); im.src = src(p); im.style.height = (H[p] || H.w) * 100 + '%';
+    $('dog').classList.toggle('flip', !!left);
+  }
+
+  // ── 방: 폭에 맞춰 문·창·바닥이 함께 보이게. 자리는 방 그림 안의 비율 ──
+  var SPOT = { d: [.30, .66, .8], w: [.66, .62, .8], m: [.5, .7, .92], n: [.5, .86, 1.12] }, view = null, at = 'm';
+  function fit() {
+    var r = $('room').getBoundingClientRect(), z = Math.max(r.width * 1.22 / 1930, r.height * .8 / 1536), w = 1930 * z, h = 1536 * z;
+    view = { x: (r.width - w) / 2, y: r.height - h * .985, w: w, h: h, s: Math.min(r.height * .34, r.width * .4), W: r.width, H: r.height };
+    if (view.y > 0) view.y = Math.min(view.y, r.height * .16);
+    $('set').style.cssText = 'width:' + w + 'px;height:' + h + 'px;transform:translate(' + view.x + 'px,' + view.y + 'px)';
+    $('pane').style.width = w + 'px'; $('pane').style.height = h + 'px'; $('pane').style.transform = 'translate(' + view.x + 'px,' + view.y + 'px)';
+    place(xy(at));
+  }
+  function xy(s) { var p = SPOT[s]; var m = view.s * p[2] * .74 + 4;   /* 몸이 긴 개도 화면 밖으로 안 나가게 */ return { x: Math.max(m, Math.min(view.W - m, view.x + p[0] * view.w)), y: Math.min(view.H - 14, view.y + p[1] * view.h), k: p[2] }; }
+  function place(p) {
+    pos = p; var s = view.s, d = $('dog');
+    d.style.width = d.style.height = s + 'px'; d.style.transformOrigin = '50% 100%';
+    d.style.transform = 'translate(' + (p.x - s / 2) + 'px,' + (p.y - s) + 'px) scale(' + p.k + ')';
+  }
+  var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function wait(s) { return new Promise(function (ok) { setTimeout(ok, s * 1000); }); }
+  function walk(to, id) {
+    var a = pos, b = xy(to), left = b.x < a.x - 4, dist = Math.hypot(b.x - a.x, b.y - a.y), T = calm ? 1 : Math.max(420, dist / view.s * 620), t0 = performance.now();
+    at = to;
+    return new Promise(function (ok) {
+      (function f(t) {
+        if (id !== run) return ok();
+        var k = Math.min(1, (t - t0) / T), e = k * k * (3 - 2 * k);
+        pose('w' + Math.floor((t - t0) / 105 % 6 + 6) % 6, left);
+        place({ x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e, k: a.k + (b.k - a.k) * e });
+        if (k < 1) requestAnimationFrame(f); else ok();
+      })(t0);
+    });
+  }
+  function pop(n) { if (!calm) $('body').animate([{ transform: 'none' }, { transform: 'scale(1.05,.92)' }, { transform: 'translateY(-' + n + '%) scale(.98,1.03)' }, { transform: 'scale(1.04,.95)' }, { transform: 'none' }], { duration: 430, easing: 'ease-out' }); }
+  function snd(n) { if (window.DogSound) DogSound.play(n === 'pant1' ? 'sniff2' : n, { v: .75 }); }
+
+  // ── 말풍선 — 개 머리 위, 화면 밖으로 안 나가게 ──
+  function say(s) {
+    var b = $('say'); b.textContent = s; 
+    var top = pos.y - view.s * pos.k * ($('pic').style.height.replace('%', '') / 100) - b.offsetHeight - 16, w = b.offsetWidth, x = Math.max(10, Math.min(view.W - w - 10, pos.x - w / 2));
+    b.style.setProperty('--tail', Math.max(20, Math.min(w - 20, pos.x - x)) + 'px');
+    b.style.left = x + 'px'; b.style.top = Math.max(8, top) + 'px'; b.classList.add('on');
+  }
+  function hush() { $('say').classList.remove('on'); $('say').textContent = ''; }
+
+  // ── 한 장면 ──
+  function pick(way, sc) {
+    if (way === 'mute') return '';
+    var l = way === 'now' ? SC[sc].now : SC[sc].neu, k = (way === 'now' ? 'now' : 'neu') + sc, i;
+    do { i = Math.floor(Math.random() * l.length); } while (l.length > 1 && i === last[k]);
+    last[k] = i; return l[i];
+  }
+  async function play(way, sc, line) {
+    var id = ++run, S = SC[sc];
+    cur = { way: way, sc: sc, line: line };
+    hush(); $('tint').style.background = S.tint || 'transparent'; $('rain').hidden = !S.rain; $('pane').style.background = S.pane || 'transparent';
+    at = 'm'; place(xy('m')); pose('sit');
+    await wait(.55); if (id !== run) return;
+    if (way === 'mute' || way === 'both') {
+      for (var i = 0; i < S.act.length; i++) {
+        var a = S.act[i];
+        if (a[0].slice(0, 3) === 'go:') await walk(a[0].slice(3), id);
+        else { pose(a[0], (at === 'd' && a[0] !== 'sit')); if (a[2]) { snd(a[2]); pop(a[0] === 'beg' || a[0] === 'bow' ? 12 : 3); } if (way === 'both' && i === S.act.length - 1) { await wait(.45); break; } await wait(a[1]); }
+        if (id !== run) return;
+      }
+    } else {   // 말만 — 지금 앱처럼 제자리 폴짝 + 말풍선(두 말의 조건을 똑같이)
+      pop(16);
+    }
+    if (line) say(line);
+    if (quiz) document.querySelectorAll('.vote button').forEach(function (b) { b.disabled = false; });
+  }
+  function show() { play(st.way, st.sc, pick(st.way, st.sc)); }
+
+  // ── 직접 보기 ──
+  function seg(el, list, key) {
+    el.innerHTML = ''; list.forEach(function (o) {
+      var b = document.createElement('button'); b.textContent = o[1]; b.dataset.v = o[0];
+      b.onclick = function () { sound(); st[key] = o[0]; paint(); show(); }; el.appendChild(b);
+    });
+  }
+  function paint() {
+    [['ways', 'way'], ['scenes', 'sc']].forEach(function (p) { $(p[0]).querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === st[p[1]])); }); });
+    $('again').textContent = st.way === 'mute' ? '다시 보기' : '다른 말 보기';
+  }
+  function sound() { if (window.DogSound) DogSound.unlock(['sniff1', 'sniff2', 'whine1', 'whine2', 'yap1', 'yap2', 'yawn1', 'yawn2', 'shake']); }
+  function sndPaint() { var m = window.DogSound && DogSound.mute(); $('snd').textContent = m ? '소리 꺼짐' : '소리 켜짐'; $('snd').setAttribute('aria-pressed', String(!m)); }
+
+  // ── 가리고 골라 보기: 열두 장면 = 방식마다 셋, 상황마다 둘(같은 상황은 다른 방식) ──
+  var quiz = null;
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function deck() {
+    var w = shuffle(WAYS.map(function (x) { return x[0]; })), k = shuffle(KEYS.slice()), out = [];
+    for (var i = 0; i < 12; i++) out.push({ sc: k[i % 6], way: w[i % 4] });
+    shuffle(out);
+    for (i = 1; i < 12; i++) if (out[i].sc === out[i - 1].sc) { var j = (i + 1) % 12, t = out[i]; out[i] = out[j]; out[j] = t; }
+    out.forEach(function (o) { o.line = pick(o.way, o.sc); });
+    return out;
+  }
+  function tab(n) { ['see', 'quiz', 'done'].forEach(function (s) { $(s).hidden = s !== n; }); document.querySelector('.app').classList.toggle('end', n === 'done'); if (n !== 'done') fit(); }
+  function start() { sound(); quiz = { d: deck(), i: 0, a: [] }; tab('quiz'); ask(); }
+  function ask() {
+    var o = quiz.d[quiz.i]; $('qs').textContent = SC[o.sc].nm + (o.sc === 'after' ? '' : ', 산책 전'); $('qn').textContent = (quiz.i + 1) + ' / 12';
+    document.querySelectorAll('.vote button').forEach(function (b) { b.disabled = true; });
+    play(o.way, o.sc, o.line);
+  }
+  function load() { try { var a = JSON.parse(localStorage.getItem(STORE) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return mem; } }
+  var mem = [];
+  function save(a) { mem = a; try { localStorage.setItem(STORE, JSON.stringify(a)); } catch (e) { /* 이번 화면에서만 */ } }
+  function vote(v) {
+    var o = quiz.d[quiz.i]; quiz.a.push({ w: o.way, s: o.sc, l: o.line, v: v });
+    if (++quiz.i < 12) return ask();
+    save(load().concat([{ b: st.breed, a: quiz.a }])); quiz = null; result();
+  }
+  function tally() {
+    var all = load(), w = {}, L = {};
+    WAYS.forEach(function (x) { w[x[0]] = { y: 0, n: 0, no: 0 }; });
+    all.forEach(function (p) { p.a.forEach(function (a) { var t = w[a.w]; if (!t) return; t.n++; if (a.v > 0) t.y++; if (a.v < 0) t.no++; if (a.l) { var q = L[a.l] = L[a.l] || { y: 0, no: 0 }; if (a.v > 0) q.y++; if (a.v < 0) q.no++; } }); });
+    return { people: all.length, w: w, L: L };
+  }
+  function result() {
+    ++run; hush(); var t = tally(), h = $('res'), best = Math.max.apply(null, WAYS.map(function (x) { return t.w[x[0]].y; }));
+    h.innerHTML = ''; var e = document.createElement('h2'); e.textContent = '우리 개 같다 · ' + t.people + '명'; h.appendChild(e);
+    WAYS.forEach(function (x) {
+      var q = t.w[x[0]], r = document.createElement('div'); r.className = 'r' + (best && q.y === best ? ' top1' : '');
+      r.innerHTML = '<span>' + x[1] + '</span><span class="bar"><i style="width:' + (q.n ? q.y / q.n * 100 : 0) + '%"></i></span><b>' + q.y + ' / ' + q.n + '</b>'; h.appendChild(r);
+    });
+    var ks = Object.keys(t.L).filter(function (k) { return t.L[k].y || t.L[k].no; }).sort(function (a, b) { return (t.L[b].y - t.L[b].no) - (t.L[a].y - t.L[a].no); });
+    if (ks.length) { var u = document.createElement('ul'); ks.forEach(function (k) { var li = document.createElement('li'), s = document.createElement('span'); s.textContent = t.L[k].y ? '같다 ' + t.L[k].y : '아니다 ' + t.L[k].no; if (t.L[k].y && t.L[k].no) s.textContent = t.L[k].y + ' : ' + t.L[k].no; li.appendChild(s); li.appendChild(document.createTextNode(k)); u.appendChild(li); }); h.appendChild(u); }
+    if (t.people < 5) { var p = document.createElement('p'); p.textContent = '한 사람은 방식마다 세 장면뿐이에요. 다섯 명은 모아 보고 정하세요.'; h.appendChild(p); }
+    tab('done'); pose('sit'); 
+  }
+  function text() {
+    var t = tally(), o = ['우리 개가 말 걸기 — ' + t.people + '명'];
+    WAYS.forEach(function (x) { var q = t.w[x[0]]; o.push(x[1] + ': 같다 ' + q.y + ' · 아니다 ' + q.no + ' · 모르겠다 ' + (q.n - q.y - q.no) + ' (모두 ' + q.n + ')'); });
+    Object.keys(t.L).forEach(function (k) { o.push('"' + k + '" 같다 ' + t.L[k].y + ' · 아니다 ' + t.L[k].no); });
+    return o.join('\n');
+  }
+
+  // ── 시작 ──
+  BREEDS.forEach(function (b) { var o = document.createElement('option'); o.value = b[0]; o.textContent = b[1]; $('breed').appendChild(o); });
+  $('breed').onchange = function () { st.breed = this.value; warm(); if (quiz) ask(); else if (!$('done').hidden) pose('sit'); else show(); };
+  $('snd').onclick = function () { sound(); if (window.DogSound) DogSound.mute(!DogSound.mute()); sndPaint(); };
+  $('again').onclick = function () { sound(); show(); };
+  $('dog').onclick = function () { sound(); if (quiz) play(cur.way, cur.sc, cur.line); else if ($('done').hidden) show(); };
+  $('test').onclick = start; $('next').onclick = start;
+  $('replay').onclick = function () { play(cur.way, cur.sc, cur.line); };
+  $('quit').onclick = $('back').onclick = function () { quiz = null; tab('see'); show(); };
+  $('clear').onclick = function () { if (confirm('모은 결과를 지울까요?')) { save([]); tab('see'); show(); } };
+  $('copy').onclick = function () {
+    var b = this, s = text();
+    (navigator.clipboard ? navigator.clipboard.writeText(s) : Promise.reject()).then(function () { b.textContent = '복사했어요'; }, function () { prompt('길게 눌러 복사하세요', s); });
+    setTimeout(function () { b.textContent = '결과 복사'; }, 1600);
+  };
+  document.querySelector('.vote').onclick = function (e) { var b = e.target.closest('button'); if (b && !b.disabled && quiz) vote(+b.dataset.v); };
+  seg($('ways'), WAYS, 'way'); seg($('scenes'), KEYS.map(function (k) { return [k, SC[k].nm]; }), 'sc');
+  addEventListener('resize', function () { if (!$('done').hidden) return; var on = $('say').textContent; fit(); if (on) say(on); });
+  if (window.DogSound) DogSound.load(['sniff1', 'sniff2', 'whine1', 'whine2', 'yap1', 'yap2', 'yawn1', 'yawn2', 'shake']);
+  paint(); sndPaint(); warm(); fit(); show();
+  window.__talk = { deck: deck, SC: SC, tally: tally };
+})();
+</script>
+</body>
+</html>
