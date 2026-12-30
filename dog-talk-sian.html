@@ -114,6 +114,7 @@
 
   // 상황 여섯 — 앱이 정말 아는 것만(시각 · 비 · 오늘 걸었는지 · 며칠 쉬었는지)
   // now: 지금 앱 말(ear-greet.js COAX 그대로) · neu: 새 말(제안)
+  // 소리는 그 몸짓이 그림에 있을 때만(12/30 가르시아 "푸드덕 거리는 모션이 없는데 들어간 게 아쉽고 하품도 · 짖고 낑낑대는 정도는 좋다") — 짖기는 엎드려 놀자, 낑낑은 앉아·두 발 들고, 킁킁은 코 박기
   // act: 몸짓 차례 [무엇, 초, 소리] — go는 자리 이동(d 문 · m 가운데 · n 앞), 나머지는 자세 컷
   var FIRST = ['산책 가자!', '우리 나가자!', '같이 걷자!', '한 바퀴만, 응?', '나 준비 다 했어!'];
   var SC = {
@@ -128,13 +129,13 @@
       act: [['go:w', 0], ['sniff', .9, 'sniff2'], ['stand', .6], ['go:n', 0], ['sit', 1.3, 'whine1']] },
     night: { nm: '밤', tint: 'rgba(24,28,72,.42)', pane: 'linear-gradient(#141a3c 20%, #3b4674 46%)', now: ['밤 산책 가자!', '별 보러 나가자!'],
       neu: ['안 졸려. 눈만 감은 거야.', '밤 냄새는 낮이랑 달라.', '한 바퀴면 푹 잘 것 같은데.', '조용하니까 다 들린다.', '불 끄기 전에 나 한 번 봐 줘.'],
-      act: [['sleep', 1.2, 'yawn1'], ['lie', .9], ['go:n', 0], ['sit', 1.2, 'whine2']] },
+      act: [['sleep', 1.2], ['lie', .9], ['go:n', 0], ['sit', 1.2, 'whine2']] },
     rest: { nm: '며칠 쉰 날', tint: '', now: FIRST,
       neu: ['전봇대는 어디 안 가. 괜찮아.', '옆자리도 좋아. 여기 있을래.', '양말 하나 물어 왔어. 선물이야.', '나가도 좋고, 이렇게 있어도 좋아.', '쓰담쓰담은 신발 없어도 되잖아.'],
-      act: [['go:n', 0], ['lie', 1.1, 'sniff1'], ['belly', 1.6, 'pant1']] },
+      act: [['go:n', 0], ['bow', .8, 'yap1'], ['lie', .8], ['belly', 1.6]] },
     after: { nm: '다녀온 뒤', tint: '', now: ['한 바퀴 더!', '또 나가자!', '아까 거기 또 가자!', '한 번만 더, 응?'],
       neu: ['발에서 아직 밖 냄새 나.', '아까 그 냄새, 누군지 생각났어.', '한 번 더 가도 모르는 척해 줄게.', '걷고 마시는 물이 맛있어.', '자는 거 아니야. 생각 중이야.'],
-      act: [['go:n', 0], ['stand', .7, 'shake'], ['belly', 1.1], ['lie', 1.4, 'yawn2']] }
+      act: [['go:n', 0], ['bow', .9, 'yap2'], ['belly', 1.1], ['lie', 1.4]] }
   };
   var KEYS = Object.keys(SC), STORE = 'sian_dogtalk_v1';   // 이 기기에만. 앱 저장 칸(walson_…)과 섞지 않음
   var st = { way: 'both', sc: 'day', breed: 'maltese' }, pos = { x: 0, y: 0, k: 1 }, run = 0, last = {}, cur = null;
@@ -185,7 +186,7 @@
     });
   }
   function pop(n) { if (!calm) $('body').animate([{ transform: 'none' }, { transform: 'scale(1.05,.92)' }, { transform: 'translateY(-' + n + '%) scale(.98,1.03)' }, { transform: 'scale(1.04,.95)' }, { transform: 'none' }], { duration: 430, easing: 'ease-out' }); }
-  function snd(n) { if (window.DogSound) DogSound.play(n === 'pant1' ? 'sniff2' : n, { v: .75 }); }
+  function snd(n) { if (window.DogSound) DogSound.play(n, { v: .75 }); }
 
   // ── 말풍선 — 개 머리 위, 화면 밖으로 안 나가게 ──
   function say(s) {
@@ -235,7 +236,7 @@
     [['ways', 'way'], ['scenes', 'sc']].forEach(function (p) { $(p[0]).querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === st[p[1]])); }); });
     $('again').textContent = st.way === 'mute' ? '다시 보기' : '다른 말 보기';
   }
-  function sound() { if (window.DogSound) DogSound.unlock(['sniff1', 'sniff2', 'whine1', 'whine2', 'yap1', 'yap2', 'yawn1', 'yawn2', 'shake']); }
+  function sound() { if (window.DogSound) DogSound.unlock(['sniff1', 'sniff2', 'whine1', 'whine2', 'yap1', 'yap2']); }
   function sndPaint() { var m = window.DogSound && DogSound.mute(); $('snd').textContent = m ? '소리 꺼짐' : '소리 켜짐'; $('snd').setAttribute('aria-pressed', String(!m)); }
 
   // ── 가리고 골라 보기: 열두 장면 = 방식마다 셋, 상황마다 둘(같은 상황은 다른 방식) ──
@@ -307,7 +308,7 @@
   document.querySelector('.vote').onclick = function (e) { var b = e.target.closest('button'); if (b && !b.disabled && quiz) vote(+b.dataset.v); };
   seg($('ways'), WAYS, 'way'); seg($('scenes'), KEYS.map(function (k) { return [k, SC[k].nm]; }), 'sc');
   addEventListener('resize', function () { if (!$('done').hidden) return; var on = $('say').textContent; fit(); if (on) say(on); });
-  if (window.DogSound) DogSound.load(['sniff1', 'sniff2', 'whine1', 'whine2', 'yap1', 'yap2', 'yawn1', 'yawn2', 'shake']);
+  if (window.DogSound) DogSound.load(['sniff1', 'sniff2', 'whine1', 'whine2', 'yap1', 'yap2']);
   paint(); sndPaint(); warm(); fit(); show();
   window.__talk = { deck: deck, SC: SC, tally: tally };
 })();
