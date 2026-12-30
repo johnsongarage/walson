@@ -1,15 +1,15 @@
 // 개멍 3D — 본체: 장면을 짓고, 개가 가자는 대로 끌려 걷는다(목줄 · 카메라 · 개 행동 · 다른 견주 흉내 · 소리)
-import { THREE, rng, clamp, lerp, damp, smooth, noise2, U } from './core.js?v=8';
-import * as W from './world.js?v=8';
-import { createSky, TODS } from './sky.js?v=8';
-import { createPost } from './post.js?v=8';
-import { makeGrass, makeFlowers, makeTrees, leafFade } from './flora.js?v=8';
+import { THREE, rng, clamp, lerp, damp, smooth, noise2, U } from './core.js?v=9';
+import * as W from './world.js?v=9';
+import { createSky, TODS } from './sky.js?v=9';
+import { createPost } from './post.js?v=9';
+import { makeGrass, makeFlowers, makeTrees, leafFade } from './flora.js?v=9';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
 const fail = (e) => { const el = $('err'); el.style.display = 'block'; el.textContent = '그리다 멈췄습니다: ' + (e && (e.stack || e.message) || e); console.error(e); };
 addEventListener('error', (e) => fail(e.error || e.message)); addEventListener('unhandledrejection', (e) => fail(e.reason));
 
-const [DOGM, HUMM, PROPM] = await Promise.all(['./dog.js?v=8', './human.js?v=8', './props.js?v=8'].map((p) => import(p).catch((e) => { console.warn('[3d] 못 불러옴', p, e.message); return null; })));
+const [DOGM, HUMM, PROPM] = await Promise.all(['./dog.js?v=9', './human.js?v=9', './props.js?v=9'].map((p) => import(p).catch((e) => { console.warn('[3d] 못 불러옴', p, e.message); return null; })));
 
 // ── 화질: 기기에 맞춰 고르고, 느리면 스스로 낮춘다
 const coarse = matchMedia('(pointer: coarse)').matches, tierName = Q.get('q') || (coarse ? 'mid' : 'high');
@@ -155,12 +155,13 @@ const cartS = W.sNear(40, -58), dAhead = (s) => (((s - D.s) % W.PATH_LEN) + W.PA
 // 한 바퀴 돌면 조용히 한 줄(2D 시안의 마무리 한 줄 그대로) — 기다린 시간만 적는다
 let waitAll = 0, lapFrom = S0 + 2.2, ended = false; const LAP = +(Q.get('lap') || 0) || W.PATH_LEN, lapDue = () => D.s - lapFrom >= LAP;
 function endLine() { const w = Math.round(waitAll), t = (w >= 60 ? Math.floor(w / 60) + '분 ' : '') + (w % 60 || w < 60 ? w % 60 + '초' : ''); return '오늘 나는 개를 ' + t.trim() + ' 기다렸습니다'; }
-function* ending() { D.vT = 0; D.act = 'stand'; yield* wait(0.6, false); D.act = 'sit'; D.look = [Math.PI * 0.85, -0.25]; D.wag = 0.9; ended = true; $('endline').textContent = endLine(); $('end').classList.remove('off'); while (ended) { D.tug = 0; yield; } D.act = 'stand'; D.look = null; lapFrom = D.s; waitAll = 0; }
+function* ending() { D.vT = 0; D.act = 'stand'; yield* wait(0.6, false); D.act = 'sit'; D.look = [Math.PI * 0.85, -0.25]; D.wag = 0.9; ended = true; $('endline').textContent = endLine(); $('end').classList.remove('off'); while (ended) { D.tug = 0; yield; } D.act = 'stand'; D.look = null; lapFrom = D.s; waitAll = 0; order = []; }
 const placeDue = () => !!PROPM && cartLap !== lapNow() && dAhead(cartS) < 7 && dAhead(cartS) > 1.5;
 // 시작하자마자 한 쌍을 만난다(가르시아 "시작하자마자 10초 내에 주민과 마주치게 해줘") — 첫 견주를 바로 앞에 세워 둔다
 function meetSoon() { greetCool = 0; const n = npcs[0]; if (n) { n.s = D.s + 15; n.cool = 0; n.greet = 0; } }
 // 개가 하는 일들 — 하나씩 차례로(제너레이터). yield 하면 한 프레임 쉰다
-const rr = (a, b) => a + rnd() * (b - a), tugged = () => D.tug > 0;
+const wr = rng(+Q.get('seed') || ((Math.random() * 1e9) | 0) + 1);   // 산책마다 다른 씨앗(공원은 그대로) — ?seed= 로 고정
+const rr = (a, b) => a + wr() * (b - a), tugged = () => D.tug > 0;
 function* wait(sec, cut = true) { let t = 0; while (t < sec) { if (cut && tugged()) return true; t += DT; yield; } return false; }
 function* stroll(dist) { const s0 = D.s; D.act = 'stand'; D.vT = rr(0.95, 1.25); D.nose = 0; D.look = null; D.wag = 0.35; while (D.s - s0 < dist) { D.latT = (noise2(D.s * 0.06, 3.3) - 0.5) * 1.7; if (greetNear() || placeDue() || lapDue()) return; if (tugged()) { D.look = [Math.PI * 0.85, -0.2]; D.vT = 0.5; yield* wait(1.1, false); D.look = null; D.vT = rr(0.95, 1.25); D.tug = 0; } yield; } }
 const ACT = {
@@ -198,9 +199,11 @@ const ACT = {
 };
 let greetCool = 0;
 function greetNear() { if (greetCool > 0) return null; for (const n of npcs) { if (n.cool > 0 || n.greet) continue; const d = Math.hypot(n.dog.group.position.x - D.pos.x, n.dog.group.position.z - D.pos.z), ahead = (((n.s - 1.5 - D.s) % W.PATH_LEN) + W.PATH_LEN) % W.PATH_LEN; if (d < 2.8 && ahead > 0.6 && ahead < 4) return n; } return null; }   // 앞에서 마주 올 때만(이미 지나친 개는 보내 준다)
-const ORDER = ['sniff', 'post', 'bike', 'sit', 'pigeon', 'sniff', 'poop', 'look', 'post', 'shake', 'bike', 'sniff', 'zoom', 'post', 'pigeon', 'sit'];
-function* director() { let i = 0; if (Q.get('act') && ACT[Q.get('act')]) { yield* stroll(3); yield* ACT[Q.get('act')](npcs[0]); }
-  for (;;) { yield* stroll(rr(14, 30)); if (lapDue()) { yield* ending(); continue; } const n = greetNear(); if (n) yield* ACT.greet(n); else if (placeDue()) yield* ACT.cart(); else yield* ACT[ORDER[i++ % ORDER.length]]();
+// 산책마다 순서를 섞는다(가르시아 "산책마다 순서 섞어줘") — 한 주머니(16가지)를 섞어 다 쓰면 다시 섞고, 같은 일이 연달아·한 칸 건너 나오지 않게 한다
+const BAG = ['sniff', 'sniff', 'sniff', 'post', 'post', 'post', 'bike', 'bike', 'sit', 'sit', 'pigeon', 'pigeon', 'poop', 'look', 'shake', 'zoom'], DID = []; let order = [], prevDo = '';
+function nextDo() { if (!order.length) for (let t = 0; t < 300; t++) { order = BAG.slice(); for (let k = order.length - 1; k > 0; k--) { const j = Math.floor(wr() * (k + 1)); [order[k], order[j]] = [order[j], order[k]]; } if (order[order.length - 1] !== prevDo && order.every((a, k) => (!k || a !== order[k - 1]) && (k < 2 || a !== order[k - 2]))) break; } prevDo = order.pop(); DID.push(prevDo); return prevDo; }
+function* director() { if (Q.get('act') && ACT[Q.get('act')]) { yield* stroll(3); yield* ACT[Q.get('act')](npcs[0]); }
+  for (;;) { yield* stroll(rr(14, 30)); if (lapDue()) { yield* ending(); continue; } const n = greetNear(); if (n) yield* ACT.greet(n); else if (placeDue()) yield* ACT.cart(); else yield* ACT[nextDo()]();
     if (D.tug > 0) { D.look = [Math.PI * 0.85, -0.2]; D.vT = 0; D.act = 'stand'; yield* wait(0.7, false); D.look = null; D.tug = 0; } } }
 const run = director(); let DT = 1 / 60;
 const hearts = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#ff7d9c'; g.beginPath(); g.moveTo(32, 54); g.bezierCurveTo(4, 34, 8, 10, 24, 10); g.bezierCurveTo(30, 10, 32, 16, 32, 18); g.bezierCurveTo(32, 16, 34, 10, 40, 10); g.bezierCurveTo(56, 10, 60, 34, 32, 54); g.fill();
@@ -338,5 +341,5 @@ place(D.s, 0, D.pos); place(M.s, 0, M.pos); meetSoon(); D.yaw = M.yaw = Math.ata
 for (let i = 0, n = Math.round(+(Q.get('t') || 0) * 30); i < n; i++) update(1 / 30);
 resize(); update(1 / 60); updateCamera(1 / 60); requestAnimationFrame(frame);
 $('load').classList.add('off');
-window.__g3 = { tug, pet, begin, sky, step(dt) { update(dt); updateCamera(dt); }, CAM, D, M, npcs, LOG, state: () => ({ t: +T.toFixed(1), s: +D.s.toFixed(1), act: D.act, v: +D.v.toFixed(2), fps: Math.round(fps), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, pr: pixelRatio, wait: waitShown, mods: [!!DOGM, !!HUMM, !!PROPM] }) };
+window.__g3 = { tug, pet, begin, sky, step(dt) { update(dt); updateCamera(dt); }, CAM, D, M, npcs, LOG, DID, state: () => ({ t: +T.toFixed(1), s: +D.s.toFixed(1), act: D.act, v: +D.v.toFixed(2), fps: Math.round(fps), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, pr: pixelRatio, wait: waitShown, mods: [!!DOGM, !!HUMM, !!PROPM] }) };
 console.log('[3d] 준비', Math.round(performance.now()) + 'ms', JSON.stringify(window.__g3.state()));

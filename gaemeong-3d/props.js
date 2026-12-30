@@ -1,6 +1,6 @@
 // 개멍 3D — 동네 공원 소품. 그림 파일 없이 코드로만 만든다(모서리를 굴린 상자 · 돌려 깎은 도형 · 휜 튜브 + 꼭짓점 색).
 // 모든 소품: 원점은 바닥 가운데, 앞은 +Z, 단위 m. 소품 하나는 도형을 합쳐 메시 1~2개. 불 켜지는 곳만 재질이 따로다(glow).
-import { THREE, rng, clamp, lerp, smooth, tint, at, mergeGeos, paintMat, noise2, fbm } from './core.js?v=8';
+import { THREE, rng, clamp, lerp, smooth, tint, at, mergeGeos, paintMat, noise2, fbm } from './core.js?v=9';
 
 const MAT = paintMat();
 // 밤에 main이 emissiveIntensity를 올린다 — 가로등 갓 · 집 창문(모든 소품이 같이 쓴다)

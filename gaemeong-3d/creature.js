@@ -1,7 +1,7 @@
 // 뼈대와 둥근 덩어리(캡슐 · 타원체)를 적어 주면 매끈한 한 덩어리 몸을 만들고, 뼈를 따라 움직이게 묶는다.
 // 덩어리들을 거리장으로 부드럽게 이어 붙인 뒤(마칭 큐브) 꼭짓점마다 가까운 덩어리의 뼈에 무게를 준다 — 그림 파일 없이 코드만으로 개·사람을 만든다.
-import { THREE } from './core.js?v=8';
-import { edgeTable, triTable } from './mc-tables.js?v=8';
+import { THREE } from './core.js?v=9';
+import { edgeTable, triTable } from './mc-tables.js?v=9';
 
 // spec = {
 //   bones: [{ name, parent, pos: [x,y,z] }]   — 쉬는 자세에서의 자리(몸 기준 절대 좌표). 부모가 먼저 나와야 한다
