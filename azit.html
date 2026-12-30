@@ -12401,6 +12401,7 @@
   function trDent(d, now) {   // 4초 넘게 앉아 있다 일어나면 앉았던 자리가 눌림(타는 소품·책상은 빼고)
     var s = d.seat; if (!s || s.ride || now - (d.modeT0 || now) < 4) return;
     var q = P(s.at.i, s.at.j);
+    if (SEAT_TOP[s.spr]) return;   // 이불·걸린 옷 속은 자국이 얼룩처럼 보임(12/30)
     TR = TR.filter(function (r) { return !(r.k === 'dent' && r.id === s.id); });
     trAdd('dent', q.x, q.y, { id: s.id, z: s.z - 0.2, w: LIE_ON.indexOf(s.spr) >= 0 ? 14 : 10 });
   }
@@ -12440,7 +12441,7 @@
   }
   function trSeed() {   // 모델하우스 — 들어갈 때부터 사는 집처럼
     if (view > -2 || SHOP || HE || !cur) return;
-    var it, list = sprites.filter(function (q) { it = AZ.byId(AZ.ITEMS, q.id); return it && SEATS[it.spr] && !RIDES[it.spr] && !it.decal; });
+    var it, list = sprites.filter(function (q) { it = AZ.byId(AZ.ITEMS, q.id); return it && SEATS[it.spr] && !RIDES[it.spr] && !SEAT_TOP[it.spr] && !it.decal; });
     if (list.length) {
       var q0 = list[Math.floor(Math.random() * list.length)], st = seatOf(AZ.byId(AZ.ITEMS, q0.id));
       if (st && !(host.seat && host.seat.id === st.id)) { var pq = P(st.at.i, st.at.j), r = trAdd('dent', pq.x, pq.y, { id: st.id, z: st.z - 0.2, w: LIE_ON.indexOf(st.spr) >= 0 ? 14 : 10 }); if (r) r.t0 -= 30; }
@@ -12477,7 +12478,7 @@
     var w = r.w, h = w * 0.42;
     ctx.save(); ctx.globalAlpha = a;
     var g = ctx.createRadialGradient(r.x, r.y - 1, 0, r.x, r.y - 1, w);
-    g.addColorStop(0, 'rgba(60, 38, 24, 0.4)'); g.addColorStop(0.55, 'rgba(60, 38, 24, 0.2)'); g.addColorStop(1, 'rgba(70, 45, 30, 0)');
+    g.addColorStop(0, 'rgba(150, 100, 62, 0.3)'); g.addColorStop(0.55, 'rgba(150, 100, 62, 0.15)'); g.addColorStop(1, 'rgba(150, 100, 62, 0)');   // 12/30 진한 갈색 → 베이지(크림색 천에서 때처럼 보임)
     ctx.translate(r.x, r.y - 1); ctx.scale(1, h / w); ctx.translate(-r.x, -(r.y - 1));
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(r.x, r.y - 1, w, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = 'rgba(255, 250, 240, 0.45)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(r.x, r.y - 1, w * 0.8, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
