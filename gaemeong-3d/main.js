@@ -1,15 +1,15 @@
 // 개멍 3D — 본체: 장면을 짓고, 개가 가자는 대로 끌려 걷는다(목줄 · 카메라 · 개 행동 · 다른 견주 흉내 · 소리)
-import { THREE, rng, clamp, lerp, damp, smooth, noise2, U } from './core.js?v=7';
-import * as W from './world.js?v=7';
-import { createSky, TODS } from './sky.js?v=7';
-import { createPost } from './post.js?v=7';
-import { makeGrass, makeFlowers, makeTrees, leafFade } from './flora.js?v=7';
+import { THREE, rng, clamp, lerp, damp, smooth, noise2, U } from './core.js?v=8';
+import * as W from './world.js?v=8';
+import { createSky, TODS } from './sky.js?v=8';
+import { createPost } from './post.js?v=8';
+import { makeGrass, makeFlowers, makeTrees, leafFade } from './flora.js?v=8';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
 const fail = (e) => { const el = $('err'); el.style.display = 'block'; el.textContent = '그리다 멈췄습니다: ' + (e && (e.stack || e.message) || e); console.error(e); };
 addEventListener('error', (e) => fail(e.error || e.message)); addEventListener('unhandledrejection', (e) => fail(e.reason));
 
-const [DOGM, HUMM, PROPM] = await Promise.all(['./dog.js?v=7', './human.js?v=7', './props.js?v=7'].map((p) => import(p).catch((e) => { console.warn('[3d] 못 불러옴', p, e.message); return null; })));
+const [DOGM, HUMM, PROPM] = await Promise.all(['./dog.js?v=8', './human.js?v=8', './props.js?v=8'].map((p) => import(p).catch((e) => { console.warn('[3d] 못 불러옴', p, e.message); return null; })));
 
 // ── 화질: 기기에 맞춰 고르고, 느리면 스스로 낮춘다
 const coarse = matchMedia('(pointer: coarse)').matches, tierName = Q.get('q') || (coarse ? 'mid' : 'high');

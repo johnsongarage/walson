@@ -1,14 +1,14 @@
 // 개멍 3D — 개. 그림 파일 없이 코드로만 만든다: 거리장으로 이어 붙인 한 덩어리 몸(creature.js) + 뼈대 + 절차적 움직임(클립 없음).
 // 개는 제자리에서 +Z를 보고 발바닥이 y=0. 왼쪽이 +X.
-import { THREE, clamp, lerp, damp, smooth, rng } from './core.js?v=7';
-import { buildCreature } from './creature.js?v=7';
+import { THREE, clamp, lerp, damp, smooth, rng } from './core.js?v=8';
+import { buildCreature } from './creature.js?v=8';
 
 // 품종 — 같은 뼈대·움직임에 비율과 색만 다르다
 const BREEDS = {
   beagle: { scale: 1, leg: 1, len: 1, head: 1, girth: 1, ear: 'drop', tail: 'flag', base: '#c98444', ear2: '#a5642c', dark: '#2b2421', white: '#fbf5ea', saddle: 1, blaze: 1, socks: 1 },
-  corgi: { scale: 0.95, leg: 0.6, len: 1.1, head: 1.02, girth: 1.06, ear: 'prick', tail: 'stub', base: '#e3a257', ear2: '#d18c41', dark: '#2b2421', white: '#fdf8ee', saddle: 0, blaze: 1, socks: 1 },
-  shiba: { scale: 1, leg: 1.03, len: 0.94, head: 1, girth: 1, ear: 'prick', tail: 'curl', base: '#dc9550', ear2: '#c67c38', dark: '#2b2421', white: '#fbf1df', saddle: 0, blaze: 0.5, socks: 0.7 },
-  maltese: { scale: 0.7, leg: 0.82, len: 0.9, head: 1.1, girth: 1.16, ear: 'drop', tail: 'plume', base: '#fbf7f0', ear2: '#f1ebe0', dark: '#2b2421', white: '#ffffff', saddle: 0, blaze: 0, socks: 0 }
+  corgi: { scale: 0.95, leg: 0.6, len: 1.1, head: 1.04, girth: 1.1, earS: 1.3, ear: 'prick', tail: 'stub', base: '#e3a257', ear2: '#d18c41', dark: '#2b2421', white: '#fdf8ee', saddle: 0, blaze: 1, socks: 1 },
+  shiba: { scale: 0.98, leg: 0.9, len: 0.94, head: 1.07, girth: 1.1, redLegs: 1, ear: 'prick', tail: 'curl', base: '#dc9550', ear2: '#c67c38', dark: '#2b2421', white: '#fbf1df', saddle: 0, blaze: 0, socks: 0.8 },
+  maltese: { scale: 0.72, leg: 0.7, len: 0.9, head: 1.14, girth: 1.26, fluff: 1, ear: 'drop', tail: 'plume', base: '#fbf7f0', ear2: '#f1ebe0', dark: '#2b2421', white: '#ffffff', saddle: 0, blaze: 0, socks: 0 }
 };
 const LEGS = ['FL', 'FR', 'HL', 'HR'];
 
@@ -27,7 +27,8 @@ function dims(B) {
   });
   const tb = [0, D.yB + 0.03, D.zH - 0.085];
   if (B.tail === 'flag') D.tail = [tb, [0, tb[1] + 0.085, tb[2] - 0.055], [0, tb[1] + 0.165, tb[2] - 0.075], [0, tb[1] + 0.235, tb[2] - 0.06]];
-  else if (B.tail === 'curl' || B.tail === 'plume') D.tail = [tb, [0, tb[1] + 0.085, tb[2] - 0.02], [0, tb[1] + 0.13, tb[2] + 0.045], [0, tb[1] + 0.095, tb[2] + 0.1]];
+  else if (B.tail === 'curl') D.tail = [tb, [0, tb[1] + 0.085, tb[2] - 0.005], [0, tb[1] + 0.11, tb[2] + 0.065], [0, tb[1] + 0.055, tb[2] + 0.095]];
+  else if (B.tail === 'plume') D.tail = [tb, [0, tb[1] + 0.085, tb[2] - 0.02], [0, tb[1] + 0.13, tb[2] + 0.045], [0, tb[1] + 0.095, tb[2] + 0.1]];
   else D.tail = [tb, [0, tb[1] + 0.02, tb[2] - 0.03], [0, tb[1] + 0.03, tb[2] - 0.045], [0, tb[1] + 0.035, tb[2] - 0.055]];
   return D;
 }
@@ -46,6 +47,11 @@ function makeBlueprint(B) {
   prims.push({ bone: 'head', a: hc, s: [0.087 * hs, 0.08 * hs, 0.09 * hs], color: B.base, k: 0.03 });
   prims.push({ bone: 'head', a: [0, hc[1] - 0.012 * hs, hc[2] + 0.05 * hs], s: [0.07 * hs, 0.05 * hs, 0.05 * hs], color: B.base, k: 0.03 });   // 볼 · 눈두덩
   prims.push({ bone: 'head', a: [0, D.muz[1] + 0.004, D.muz[2] - 0.035 * hs], b: [0, D.muz[1], D.muz[2] + 0.012 * hs], r: [0.046 * hs, 0.037 * hs], color: B.white, k: 0.03 });
+  if (B.fluff) {
+    prims.push({ bone: 'head', a: [0, hc[1] + 0.055 * hs, hc[2] + 0.012 * hs], s: [0.07 * hs, 0.045 * hs, 0.07 * hs], color: B.white, k: 0.03 });
+    [1, -1].forEach((sx) => prims.push({ bone: 'head', a: [sx * 0.04 * hs, D.muz[1] - 0.014 * hs, D.muz[2] - 0.012 * hs], s: [0.034 * hs, 0.036 * hs, 0.04 * hs], color: B.white, k: 0.025 }));
+    prims.push({ bone: 'neck', a: [0, D.neck[1] - 0.03, D.neck[2] + 0.02], s: [0.092 * gi, 0.075, 0.075], color: B.white, k: 0.04 });
+  }
   // 귀
   [1, -1].forEach((sx) => {
     const s = sx > 0 ? 'L' : 'R';
@@ -57,25 +63,25 @@ function makeBlueprint(B) {
     } else {
       const er = [sx * 0.05 * hs, hc[1] + 0.06 * hs, hc[2] - 0.02 * hs], em = [sx * 0.062 * hs, hc[1] + 0.105 * hs, hc[2] - 0.022 * hs];
       bones.push({ name: 'ear' + s, parent: 'head', pos: er }, { name: 'ear2' + s, parent: 'ear' + s, pos: em });
-      prims.push({ bone: 'ear' + s, a: [sx * 0.052 * hs, hc[1] + 0.085 * hs, hc[2] - 0.02 * hs], s: [0.034 * hs, 0.045 * hs, 0.018], rot: [-0.12, 0, -sx * 0.22], color: B.ear2, k: 0.014, w: 1.4 });
-      prims.push({ bone: 'ear2' + s, a: [sx * 0.064 * hs, hc[1] + 0.118 * hs, hc[2] - 0.023 * hs], b: [sx * 0.074 * hs, hc[1] + 0.152 * hs, hc[2] - 0.026 * hs], r: [0.02, 0.007], color: B.ear2, k: 0.014, w: 1.6 });
+      prims.push({ bone: 'ear' + s, a: [sx * 0.052 * hs, hc[1] + 0.085 * hs, hc[2] - 0.02 * hs], s: [0.034 * hs * (B.earS || 1), 0.045 * hs * (B.earS || 1), 0.018], rot: [-0.12, 0, -sx * 0.22], color: B.ear2, k: 0.014, w: 1.4 });
+      prims.push({ bone: 'ear2' + s, a: [sx * 0.064 * hs, hc[1] + 0.118 * hs, hc[2] - 0.023 * hs], b: [sx * (0.064 + 0.01 * (B.earS || 1)) * hs, hc[1] + (0.118 + 0.034 * (B.earS || 1)) * hs, hc[2] - 0.026 * hs], r: [0.02 * (B.earS || 1), 0.007], color: B.ear2, k: 0.014, w: 1.6 });
     }
   });
   // 꼬리
-  const T = D.tail, tr = B.tail === 'plume' ? [0.034, 0.036, 0.034, 0.024] : B.tail === 'curl' ? [0.03, 0.03, 0.028, 0.02] : B.tail === 'stub' ? [0.03, 0.026, 0.022, 0.016] : [0.03, 0.024, 0.019, 0.012];
+  const T = D.tail, tr = B.tail === 'plume' ? [0.04, 0.05, 0.05, 0.036] : B.tail === 'curl' ? [0.036, 0.042, 0.042, 0.032] : B.tail === 'stub' ? [0.03, 0.026, 0.022, 0.016] : [0.03, 0.024, 0.019, 0.012];
   for (let i = 0; i < 3; i++) { bones.push({ name: 'tail' + (i + 1), parent: i ? 'tail' + i : 'hips', pos: T[i] }); prims.push({ bone: 'tail' + (i + 1), a: T[i], b: T[i + 1], r: [tr[i], tr[i + 1]], color: B.base, k: 0.022, w: 1.3 }); }
   // 다리
   LEGS.forEach((n) => {
     const g = D.leg[n], j = g.j, sx = g.sx;
     if (n[0] === 'F') {
       bones.push({ name: 'u' + n, parent: 'chest', pos: j[0] }, { name: 'l' + n, parent: 'u' + n, pos: j[1] }, { name: 'p' + n, parent: 'l' + n, pos: j[2] });
-      prims.push({ bone: 'u' + n, a: [j[0][0], j[0][1] + 0.01, j[0][2]], b: j[1], r: [0.05 * gi, 0.038 * gi], color: B.white, k: 0.04 });
-      prims.push({ bone: 'l' + n, a: j[1], b: j[2], r: [0.037 * gi, 0.032 * gi], color: B.white, k: 0.025 });
+      prims.push({ bone: 'u' + n, a: [j[0][0], j[0][1] + 0.01, j[0][2]], b: j[1], r: [0.05 * gi, 0.038 * gi], color: B.redLegs ? B.base : B.white, k: 0.04 });
+      prims.push({ bone: 'l' + n, a: j[1], b: j[2], r: [0.037 * gi, 0.032 * gi], color: B.redLegs ? B.base : B.white, k: 0.025 });
       prims.push({ bone: 'p' + n, a: g.paw, s: [0.04 * gi, 0.028, 0.052], color: B.white, k: 0.02, w: 1.3 });
     } else {
       bones.push({ name: 'u' + n, parent: 'hips', pos: j[0] }, { name: 'l' + n, parent: 'u' + n, pos: j[1] }, { name: 'm' + n, parent: 'l' + n, pos: j[2] }, { name: 'p' + n, parent: 'm' + n, pos: j[3] });
       prims.push({ bone: 'u' + n, a: [j[0][0] - sx * 0.006, j[0][1] + 0.012, j[0][2] + 0.01], b: j[1], r: [0.07 * gi, 0.046 * gi], color: B.base, k: 0.045 });
-      prims.push({ bone: 'l' + n, a: j[1], b: j[2], r: [0.042 * gi, 0.031 * gi], color: B.white, k: 0.025 });
+      prims.push({ bone: 'l' + n, a: j[1], b: j[2], r: [0.042 * gi, 0.031 * gi], color: B.redLegs ? B.base : B.white, k: 0.025 });
       prims.push({ bone: 'm' + n, a: j[2], b: j[3], r: [0.03 * gi, 0.029 * gi], color: B.white, k: 0.02 });
       prims.push({ bone: 'p' + n, a: g.paw, s: [0.039 * gi, 0.028, 0.05], color: B.white, k: 0.02, w: 1.3 });
     }
