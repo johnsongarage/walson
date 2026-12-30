@@ -132,5 +132,5 @@
 
   var api = { KINDS: KINDS, LINES: LINES, dayOf: dayOf, blank: blank, clean: clean, visit: visit, note: note, next: next, done: done, fill: fill };
   if (typeof module === 'object' && module.exports) module.exports = api;
-  if (root) root.WalsonNews = api;
+  if (root) root.WalsonDogNews = api;
 })(typeof window !== 'undefined' ? window : null);

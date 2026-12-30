@@ -1209,10 +1209,10 @@
 <link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=54"></script>
 <script src="site-config.js?v=25"></script>
 <script src="inapp.js?v=10"></script>
-<script src="install.js?v=18"></script>
+<script src="install.js?v=19"></script>
 <script src="track.js?v=20"></script>
 <script src="cloud-backup.js?v=32" defer></script>
-<script src="account.js?v=20" defer></script>
+<script src="account.js?v=21" defer></script>
 <script src="account-row.js?v=4"></script>
 <script src="theme-pick.js?v=9"></script>
 <script src="quick-set.js?v=33"></script>
@@ -1550,6 +1550,8 @@
 <script>if (/[?&]arttry=1/.test(location.search)) { window.__walsonHouseEdit = true; window.__walsonNoSave = true; }   // 12/08 변환 결과 시안 — 저장 안 함</script>
 <script src="dogs.js?v=1"></script>
 <script src="ear-greet.js?v=7"></script>
+<script src="dog-news.js?v=3"></script>
+<script src="dog-news-app.js?v=1"></script>
 <script src="dog-sound.js?v=1"></script>
 <script src="azit-role.js?v=13"></script>
 <script src="azit-yard.js?v=6"></script>
@@ -8614,6 +8616,9 @@
   }
   function addItem(it, fromBtn) {   // 12/1 가르시아 "누르면 날아가는 게 아니라 맵에 생성되고 잠깐 테두리가 강조돼서 위치를 알려 주는 게" — 바로 방에 생기고 테두리가 1.6초 반짝
     hideCard(); if (moveSel) endMove();
+    // 12/30 먼저 꺼내는 한마디 — 처음 놓는 소품만 적는다: 새것 점이 아직 있거나, 받아서 넣어 두었던(stash) 바닥 소품인데 자리를 잡아 본 적이 없을 때.
+    //   뺐다 다시 넣는 것·처음부터 방에 있던 살림(밥그릇·공)은 아님. 벽 소품·깔개는 자리가 안 남아 새것 점으로만 안다
+    if (newList().indexOf(it.id) >= 0 || (it.stash && !it.wall && !it.corner && !it.decal && !state.pos[it.id])) newsNote('item');
     var i = state.hidden.indexOf(it.id); if (i >= 0) state.hidden.splice(i, 1);
     dropNew(it.id);
     save(); refreshModel();
@@ -9640,7 +9645,7 @@
     else if (a.kind === 'treat') {   // 12/14 간식 통 — 조르기(통통) → 간식이 날아와(TREAT_FLY) 냠 → 오물오물
       if (t < TREAT_FLY[0]) hop = Math.round(2 * Math.abs(Math.sin(t * Math.PI / 0.35)));
       else if (t < TREAT_FLY[1]) hop = 0;
-      else { if (!a.ate) { a.ate = true; if (d !== guest && view === -1) treatUse(); showReact(d, pick(TREAT_YUM)); } hop = Math.floor(t * 7) % 2; }
+      else { if (!a.ate) { a.ate = true; if (d !== guest && view === -1) { treatUse(); if (d === host) newsNote('treat'); } showReact(d, pick(TREAT_YUM)); } hop = Math.floor(t * 7) % 2; }
     }
     else if (a.kind === 'mirror') {   // 12/14 거울 — 으르렁 → 놀자(엎드려 엉덩이) → 나잖아
       var mp = t < 1.4 ? 0 : t < 2.9 ? 1 : 2;
@@ -12215,7 +12220,7 @@
     for (;;) {
       dv.k++; st = dv.steps[dv.k]; dv.until = null; dv.end = now;
       if (!st) { devEnd(true); return; }
-      if (st.say && !st.use) { sayFor(d, st.say === 'ear' && window.WalsonEar ? WalsonEar.line() : pick(st.say), st.sec || 2.4); dv.end = now + (st.sec || 2.4); }
+      if (st.say && !st.use) { sayFor(d, st.say === 'ear' && window.WalsonEar ? WalsonEar.line() : pick(st.say), st.sec || 2.4); dv.end = now + (st.sec || 2.4); if (st.news) newsSaid(st.news); }
       if (st.fx && !(st.fx === 'zzz' && dv.skipBed)) { fxAdd(st.fx, st.sec); if (!st.say) dv.end = now + (st.fx === 'zzz' ? 2.4 : 0.6); }
       if (st.wait) dv.end = now + st.wait;
       if (st.at === 'door') { stopAct(d); unseat(d); var q0 = doorQ(); d.i = d.ti = q0.i; d.j = d.tj = q0.j; }
@@ -12225,7 +12230,7 @@
         stopAct(d); d.ti = d.i; d.tj = d.j;
         d.act = { id: '', kind: st.up ? 'play' : 'look', cut: st.pose, say: '', fx: null, on: false, seat: null, quiet: true, len: st.sec };
         if (st.snd) talkSnd(st.snd);
-        if (st.word) { sayFor(d, st.word, st.sec); actZoomIn(d, d.act); }   // 말할 때 우리 개 쪽으로 바짝 2초(소품 행동과 같은 장면 줌)
+        if (st.word) { sayFor(d, st.word, st.sec); actZoomIn(d, d.act); if (st.news) newsSaid(st.news); }   // 말할 때 우리 개 쪽으로 바짝 2초(소품 행동과 같은 장면 줌)
         dv.end = now + st.sec; return;
       }
       if (st.hop) { d.act = { id: '', kind: 'play', say: '', fx: null, on: false, seat: null, quiet: true, len: 1.2 }; dv.end = now + 1.2; }
@@ -12286,6 +12291,12 @@
     var t0 = Date.now();
     (function go() { if (!DogSound.play(n, { v: 0.6 }) && Date.now() - t0 < 600) setTimeout(go, 60); })();
   }
+  // 12/30 먼저 꺼내는 한마디(가르시아 "앱에 넣기" — dog-news.js·dog-news-app.js, 시안 dog-news-sian.html): 앱이 아는 일(며칠 만에·산책·처음 놓은 소품·간식) 하나를 하루 한마디.
+  //   [아지트]를 열면 마중 자리(문으로 달려와 폴짝)에서 인사 대신 그 말 — 다른 장면이 먼저였던 날은 첫 톡에서 몸짓 뒤에. 꺼낼 일이 없으면 예전 그대로.
+  //   말풍선이 정말 떴을 때만 닫는다(newsSaid) — 그 전에 끊기면 다음에 다시. 역할을 고른 개도 같은 말. 적는 것은 이 휴대폰 walson_news_v1뿐(보내지 않음)
+  function newsPick() { try { return window.WalsonDogNewsApp && devHere() ? WalsonDogNewsApp.peek(Date.now()) : null; } catch (e) { return null; } }
+  function newsSaid(p) { try { WalsonDogNewsApp.said(p, Date.now()); } catch (e) { /* 다음에 한 번 더 나올 뿐 */ } }
+  function newsNote(kind) { try { if (window.WalsonDogNewsApp && view === -1 && !HE && cur && cur.me) WalsonDogNewsApp.note(kind, Date.now()); } catch (e) { /* 메모만 안 남는다 */ } }
   function talkScene() {
     var d0 = new Date(); d0.setHours(0, 0, 0, 0); var t0 = d0.getTime(), last = 0, out = false;
     try { (WalsonStore.walks ? WalsonStore.walks() : []).forEach(function (w) {
@@ -12323,16 +12334,19 @@
     if (fetchJob && fetchJob.dog === host) dropFetch();
     if (!devHere() || host.mode === 'hop' || host.mode === 'hopout') return false;
     if (window.DogSound) DogSound.unlock(TALK_SND);
-    var role = window.WalsonAzitRole && RL.kind && RL.kind(), say = talkN++ % 3 === 0, r = say && role ? RL.tap() : null;   // 역할을 고른 개는 몸짓은 같고 말은 그 역할 말
-    var sc = talkScene(), word = say ? r ? r.say : WalsonEar.talk(sc) : '', d = host;
+    var np = newsPick(); if (np) talkN = 1;   // 오늘 꺼낼 일이 아직 남았으면(마중을 놓친 날) 이 톡에 그 말 — 방금 말한 셈이라 다음 두 번은 몸짓만
+    var role = window.WalsonAzitRole && RL.kind && RL.kind(), say = !np && talkN++ % 3 === 0, r = say && role ? RL.tap() : null;   // 역할을 고른 개는 몸짓은 같고 말은 그 역할 말
+    var sc = talkScene(), word = np ? np.text : say ? r ? r.say : WalsonEar.talk(sc) : '', d = host;
     if (say) roleTrack('tap');
     stopAct(d); d.ti = d.i; d.tj = d.j; d.fast = false; d.idle = null; d.cut = null;
     if (d.seat) {   // 방석·소파·탈것에 있으면 그 자리에서 — 일으켜 세우지 않음
       d.rest = 10 + Math.random() * 4;
       d.act = { id: '', kind: 'look', say: word, fx: null, on: false, seat: null, role: true, quiet: !word };
+      if (np) newsSaid(np);
       talkSnd('whine2'); kick(); return true;
     }
-    DEVS.talk = { name: '', quiet: true, steps: talkSteps(sc, word) };
+    var steps = talkSteps(sc, word); if (np) steps[steps.length - 1].news = np;
+    DEVS.talk = { name: '', quiet: true, steps: steps };
     return devStart('talk');
   }
   var devNightT = 0;
@@ -12345,7 +12359,7 @@
     ST[3].say = nm === '멍푸치노' ? '홀짝홀짝' : '냠냠냠';
     ST[4].say = [nm + ' 최고야!', '또 먹고 싶다…', '고마워! 맛있었어'];
     if (!devStart('treat')) return false;
-    AZ.giftTreat(true); return true;
+    AZ.giftTreat(true); newsNote('treat'); return true;
   }
   // 12/15 덤 카드 방 효과 — 그날 하루 내 방에 꽃잎·비눗방울(그림 위 DOM, 저장·사진엔 안 담김)
   function giftFx() {
@@ -12396,6 +12410,7 @@
   function enterMove(why, gone) {
     var cv = copterGet(), seen0 = cv.seen || 0;
     copterSeen();   // 들어온 것 = 본 것(꼬리콥터 6시간 셈)
+    try { if (window.WalsonDogNewsApp && (why === 'load' || why === 'back') && !/[?&]warm=1/.test(location.search)) WalsonDogNewsApp.open(Date.now()); } catch (e) { /* 며칠 만인지만 못 잰다 */ }   // 12/30 먼저 꺼내는 한마디 — 연 때
     if (walkOut || away || editMode || view !== -1 || HE || copter || copterBusy || PLAY || DEV) { enterAfter(); return; }   // 산책 나가 있음·남의 방·꾸미기·이미 무언가 하는 중
     var st = devSt(), day = new Date().toISOString().slice(0, 10), hr = new Date().getHours(), did = false;
     if (devHere()) {
@@ -12424,6 +12439,11 @@
     if (!did && roleHere() && $('firstcard').hidden && !PLAY && !PLAY_TEST && playBoss() && hasItem('desk_boss') && hasItem('treat_jar') && playCan('steal', 600, 1) && Math.random() <= 0.4)
       did = playStart('steal', 'enter');   // ③ 하루 — 개사장 간식 횡령(열에 넷)
     if (!did && !SHOP && copterCan() && longWalkToday() && !(cv.day === copterToday() && (cv.n || 0) >= 1)) did = copterGo();   // ④ 꼬리콥터 — 오늘 한 시간 넘게 걸은 날, 하루 한 번(12/21 — 예전 '6시간 넘게 안 봤으면' 대신 · 마중보다 앞: 신나는 날은 반김 대신 날아서) · 톡톡톡·멍카페 피버는 그대로
+    var np = !did && !SHOP && (why === 'load' || (why === 'back' && gone > 60000)) ? newsPick() : null;   // 12/30 먼저 꺼내는 한마디 — 오늘 꺼낼 일이 있으면 마중 자리에서 인사 대신(하루 한 번이라 마중의 10분 쉼과 따로)
+    if (np) {
+      DEVS.news = { name: '', quiet: true, steps: [{ go: 'door' }, { hop: 1 }, { say: [np.text], sec: 3.8, news: np }] };
+      did = devStart('news'); if (did && window.WalsonEar) WalsonEar.take();
+    }
     if (!did && devHere() && !SHOP && window.WalsonEar && (why === 'load' || why === 'back') && WalsonEar.due(why, gone) && $('firstcard').hidden) {   // 12/21 세 순간 ① 마중 — 앱을 열 때(앱 안 탭 이동 X)·다른 앱에 3분 넘게 갔다 올 때
       did = devStart('greet'); if (did) WalsonEar.take();
     }
