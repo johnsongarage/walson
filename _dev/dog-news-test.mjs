@@ -152,7 +152,6 @@ test('모든 추천 문장 — 값을 넣어도 자리가 안 남고 받침 조�
   assert.deepEqual(Object.keys(N.LINES), N.KINDS);
   const D = ['이틀', '사흘', '나흘', '닷새', '엿새', '일주일', '한참'], W = ['아까', '어제', '그저께'], H = ['비 오는데', '눈 오는데', '밤늦게'];
   N.KINDS.forEach((k) => {
-    assert.equal(N.LINES[k].length, 5, k + ' 다섯 문장');
     N.LINES[k].forEach((line) => {
       // 값 자리 바로 뒤엔 띄어쓰기·문장 부호나 '분'·'개'만('{w}가'는 셋 다 받침이 없어 됨)
       assert.doesNotMatch(line.replace(/\{w\}가/g, ''), /\}(?![ .,?!분개]|$)/, line);
@@ -166,20 +165,14 @@ test('모든 추천 문장 — 값을 넣어도 자리가 안 남고 받침 조�
   });
 });
 
-test('시안 후보 문장(dog-news-more.js) — 종류마다 일곱, 추천과 안 겹치고 같은 규칙', () => {
-  const M = createRequire(import.meta.url)('../dog-news-more.js');
-  assert.deepEqual(Object.keys(M), N.KINDS);
-  const seen = new Set();
-  N.KINDS.forEach((k) => {
-    assert.equal(M[k].length, 7, k + ' 일곱 문장');
-    M[k].concat(N.LINES[k]).forEach((line) => { assert.ok(!seen.has(line), '겹침: ' + line); seen.add(line); });
-    M[k].forEach((line) => {
-      assert.doesNotMatch(line.replace(/\{w\}가/g, ''), /\}(?![ .,?!분개]|$)/, line);
-      const t = N.fill(line, { d: '일주일', w: '그저께', h: '비 오는데', n: k === 'nth' ? '365번째' : '3', m: 50 });
-      assert.doesNotMatch(t, /[{}]/, line);
-      assert.ok(t.length <= 34, '두 줄 안(' + t.length + '): ' + t);
-    });
-  });
+test('가르시아가 고른 말(12/30) — 종류마다 개수, 겹치는 문장 없음', () => {
+  const want = { away: 5, nth: 5, long: 7, short: 7, hard: 7, poop: 7, walk: 9, item: 8, treat: 9 }, seen = new Set();
+  N.KINDS.forEach((k) => { assert.equal(N.LINES[k].length, want[k], k); N.LINES[k].forEach((l) => { assert.ok(!seen.has(l), '겹침: ' + l); seen.add(l); }); });
+  assert.equal(seen.size, 64);
+  assert.ok(N.LINES.long.includes('{w} 오래 걸어서 네 걸음 소리 외웠어.'));
+  assert.ok(N.LINES.walk.includes('{w} 산책 얘기, 앞집 개한테 해 줄 거야.'));
+  assert.ok(N.LINES.treat.includes('{w} 간식, 포장 뜯는 소리부터 알았어.'));
+  assert.ok(!N.LINES.short.includes('{w} {m}분이면 딱 응가 시간이야. 알뜰했어.'));   // 안 고른 후보
 });
 
 // ── 12/30 검토에서 나온 것 ──

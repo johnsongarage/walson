@@ -11,7 +11,7 @@
   /* 12/30 가르시아 "애완새가 여행 갔다 와서 켤 때마다 편지를 보내는 앱 … 말을 걸어오는 기능의 엔진 두뇌를 업그레이드" → "골라 둔 말 장치로" → "B 장부로" → "설계대로 시안 만들기"
      앱이 진짜 아는 일(산책·며칠 만에 옴·새 소품·간식) 하나를 골라 하루 한마디 — 열면 우리 개가 먼저 다가와 말한다. 한 번 꺼낸 일은 다시 안 꺼내고, 사흘 지난 일은 버리고, 같은 문장은 두 주 쉰다.
      고르고 닫는 계산은 dog-news.js(앱에 넣을 때 같은 파일을 씀), 여기는 가짜 기록·날짜 넘기기·말 고르기만. 틀·방·개 그림은 habit-talk-sian.html에서 옮김(버릇·흔적은 뺌).
-     이 기기의 sian_news_v1에만 적고 보내지 않는다. 앱의 이름·견종은 읽기만. 후보 문장은 dog-news-more.js(문구는 Claude 안). */
+     이 기기의 sian_news_v1에만 적고 보내지 않는다. 앱의 이름·견종은 읽기만. 문장은 12/30 가르시아가 후보 108개에서 고른 64개(dog-news.js LINES). */
   :root { --ink: #1b1b1b; --soft: #5a5a5a; --hair: #d9d9d2; --press: #f2f2ee; --sun: #ffe347; --wine: #6e2f38; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; }
@@ -95,12 +95,11 @@
 <script src="plaza-data.js?v=2"></script>
 <script src="gaemeong-data.js?v=8"></script>
 <script src="dog-sound.js?v=7"></script>
-<script src="dog-news.js?v=1"></script>
-<script src="dog-news-more.js?v=1"></script>
+<script src="dog-news.js?v=2"></script>
 <script>
 (function () {
   'use strict';
-  var N = WalsonNews, MORE = WalsonNewsMore, D = PLAZA_DATA, GM = GAEMEONG_DATA, RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var N = WalsonNews, D = PLAZA_DATA, GM = GAEMEONG_DATA, RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // 종류 — [열쇠, 이름, 언제 나오는지, 판에서 보여 줄 때 넣는 값]
   var KIND = {
     away: ['며칠 만에 옴', '지난번 연 날에서 이틀 넘게 지나 열었을 때', { d: '사흘' }],
@@ -113,7 +112,7 @@
     item: ['새 소품', '꾸미기에서 소품을 새로 놓은 뒤', { w: '어제' }],
     treat: ['간식', '간식을 먹은 뒤', { w: '어제', n: 2 }]
   };
-  var CAND = {}; N.KINDS.forEach(function (k) { CAND[k] = N.LINES[k].concat(MORE[k]); });   // 후보 12 = 추천 5 + 7
+  var CAND = N.LINES;   // 12/30 가르시아가 고른 64문장 — 여기서 끄면 이 시안에서만 안 씀
 
   var K = 'sian_news_v1', $ = function (i) { return document.getElementById(i); }, S = {};
   function read(k) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } }
@@ -227,11 +226,11 @@
   $('d1').onclick = function () { skip(1, '다음 날'); }; $('d3').onclick = function () { skip(3, '사흘 뒤'); };
   $('re').onclick = function () { fresh(S.pick); save(); enter('처음부터'); };
 
-  // ── 말 고르기 — 종류마다 후보 열둘에서 켜고 끄기. 방은 켜 둔 문장만 쓴다 ──
+  // ── 말 고르기 — 고른 문장을 켜고 끄기. 방은 켜 둔 문장만 쓴다 ──
   function count(k, el) { var n = picked()[k].length; el.textContent = n ? n + '개 고름' : '다 꺼서 이 일은 말 안 함'; el.className = n ? '' : 'off'; }
   $('see').onclick = function () {
     halt(); acts(); var box = $('lines'), on = picked(); box.textContent = ''; $('copied').textContent = ''; $('out').hidden = true;
-    var top = document.createElement('p'); top.textContent = '종류마다 다섯쯤 켜 두세요. [보기]를 누르면 방에서 그 말을 해요.'; box.appendChild(top);
+    var top = document.createElement('p'); top.textContent = '지금 고른 말이에요. [보기]를 누르면 방에서 그 말을 해요. 끄면 이 화면에서만 안 써요.'; box.appendChild(top);
     N.KINDS.forEach(function (k) {
       var h = document.createElement('h2'), cnt = document.createElement('small'), why = document.createElement('p'); h.append(KIND[k][0], cnt); why.textContent = KIND[k][1]; box.append(h, why); count(k, cnt);
       CAND[k].forEach(function (line) {
