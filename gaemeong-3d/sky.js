@@ -1,5 +1,5 @@
 // 개멍 3D — 하늘 · 해와 달 · 구름 · 빛 · 안개. 낮 → 노을 → 밤을 부드럽게 넘긴다(시안은 늘 밝은 낮으로 연다)
-import { THREE, lerp, damp, U } from './core.js?v=5';
+import { THREE, lerp, damp, U } from './core.js?v=6';
 
 const C = (h) => new THREE.Color(h);
 // 시각마다의 빛 — elev/az 는 해(밤엔 달)의 높이·방위(도)

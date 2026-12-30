@@ -1,15 +1,15 @@
 // 개멍 3D — 본체: 장면을 짓고, 개가 가자는 대로 끌려 걷는다(목줄 · 카메라 · 개 행동 · 다른 견주 흉내 · 소리)
-import { THREE, rng, clamp, lerp, damp, smooth, noise2, U } from './core.js?v=5';
-import * as W from './world.js?v=5';
-import { createSky, TODS } from './sky.js?v=5';
-import { createPost } from './post.js?v=5';
-import { makeGrass, makeFlowers, makeTrees, leafFade } from './flora.js?v=5';
+import { THREE, rng, clamp, lerp, damp, smooth, noise2, U } from './core.js?v=6';
+import * as W from './world.js?v=6';
+import { createSky, TODS } from './sky.js?v=6';
+import { createPost } from './post.js?v=6';
+import { makeGrass, makeFlowers, makeTrees, leafFade } from './flora.js?v=6';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
 const fail = (e) => { const el = $('err'); el.style.display = 'block'; el.textContent = '그리다 멈췄습니다: ' + (e && (e.stack || e.message) || e); console.error(e); };
 addEventListener('error', (e) => fail(e.error || e.message)); addEventListener('unhandledrejection', (e) => fail(e.reason));
 
-const [DOGM, HUMM, PROPM] = await Promise.all(['./dog.js?v=5', './human.js?v=5', './props.js?v=5'].map((p) => import(p).catch((e) => { console.warn('[3d] 못 불러옴', p, e.message); return null; })));
+const [DOGM, HUMM, PROPM] = await Promise.all(['./dog.js?v=6', './human.js?v=6', './props.js?v=6'].map((p) => import(p).catch((e) => { console.warn('[3d] 못 불러옴', p, e.message); return null; })));
 
 // ── 화질: 기기에 맞춰 고르고, 느리면 스스로 낮춘다
 const coarse = matchMedia('(pointer: coarse)').matches, tierName = Q.get('q') || (coarse ? 'mid' : 'high');
@@ -142,14 +142,27 @@ const pigeons = (() => {
   const white = new THREE.MeshLambertMaterial({ color: '#f6f3ea' }), green = new THREE.MeshLambertMaterial({ color: '#2f6b4a' }); api.ducks = [0, 1, 2, 3].map((i) => { const d = make(white, i % 2 ? green : white); d.scale.setScalar(2.3); d.visible = true; d.userData.wl.visible = d.userData.wr.visible = false; d.children[0].position.y = 0.03; d.children[1].position.y = 0.12; return d; });
   api.swim = () => api.ducks.forEach((d, i) => { const a = T * 0.07 * (i % 2 ? 1 : -0.8) + i * 1.7, r = 5 + i * 1.3 + Math.sin(T * 0.2 + i) * 0.8, P = W.PLACES.pond; d.position.set(P.x + Math.cos(a) * r, W.WATER + 0.02 + Math.sin(T * 1.6 + i) * 0.012, P.z + Math.sin(a) * r * 0.8); d.rotation.y = Math.atan2(-Math.sin(a) * (i % 2 ? 1 : -1), Math.cos(a) * 0.8 * (i % 2 ? 1 : -1)); });
   return api; })();
+// ── 응가(치우는 건 나) · 자전거(지나가면 개가 으르렁) · 붕어빵 수레(그 앞에서 버틴다)
+const poop = (() => { const m = new THREE.MeshLambertMaterial({ color: '#6b4a2b' }), g = new THREE.Group(); [[0.036, 0.02], [0.027, 0.05], [0.017, 0.074]].forEach(([r, y]) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), m); s.position.y = y; s.scale.y = 0.75; g.add(s); }); g.visible = false; scene.add(g); return g; })();
+const bike = (() => { const g = new THREE.Group(), dark = new THREE.MeshLambertMaterial({ color: '#2b3038' }), frame = new THREE.MeshLambertMaterial({ color: '#e8643c' }), Y = new THREE.Vector3(0, 1, 0);
+  const wheel = (z) => { const w = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.028, 6, 22), dark); w.rotation.y = Math.PI / 2; w.position.set(0, 0.36, z); w.castShadow = true; g.add(w); };
+  const tube = (a, b, r = 0.022, mat = frame) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, A.distanceTo(B), 6), mat); m.position.copy(A).lerp(B, 0.5); m.quaternion.setFromUnitVectors(Y, B.clone().sub(A).normalize()); m.castShadow = true; g.add(m); };
+  wheel(0.52); wheel(-0.52); tube([0, 0.36, -0.52], [0, 0.82, -0.18]); tube([0, 0.82, -0.18], [0, 0.36, 0.05]); tube([0, 0.36, 0.05], [0, 0.36, -0.52]); tube([0, 0.82, -0.18], [0, 0.86, 0.36]); tube([0, 0.36, 0.05], [0, 0.86, 0.36]); tube([0, 0.36, 0.52], [0, 1.02, 0.34]); tube([-0.24, 1.02, 0.34], [0.24, 1.02, 0.34], 0.018, dark);
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, 0.26), dark); seat.position.set(0, 0.9, -0.22); g.add(seat);
+  const rider = humKit ? humKit.spawn(77, { hair: 'beanie' }) : null; if (rider) { rider.group.position.set(0, 0.46, -0.2); g.add(rider.group); }
+  g.visible = false; scene.add(g); return { g, rider, on: false, s: 0, pos: { x: 0, y: 0, z: 0 } }; })();
+const cartS = W.sNear(40, -58), dAhead = (s) => (((s - D.s) % W.PATH_LEN) + W.PATH_LEN) % W.PATH_LEN, lapNow = () => Math.floor(D.s / W.PATH_LEN); let cartLap = -1;
+const placeDue = () => !!PROPM && cartLap !== lapNow() && dAhead(cartS) < 7 && dAhead(cartS) > 1.5;
+// 시작하자마자 한 쌍을 만난다(가르시아 "시작하자마자 10초 내에 주민과 마주치게 해줘") — 첫 견주를 바로 앞에 세워 둔다
+function meetSoon() { greetCool = 0; const n = npcs[0]; if (n) { n.s = D.s + 15; n.cool = 0; n.greet = 0; } }
 // 개가 하는 일들 — 하나씩 차례로(제너레이터). yield 하면 한 프레임 쉰다
 const rr = (a, b) => a + rnd() * (b - a), tugged = () => D.tug > 0;
 function* wait(sec, cut = true) { let t = 0; while (t < sec) { if (cut && tugged()) return true; t += DT; yield; } return false; }
-function* stroll(dist) { const s0 = D.s; D.act = 'stand'; D.vT = rr(0.95, 1.25); D.nose = 0; D.look = null; D.wag = 0.35; while (D.s - s0 < dist) { D.latT = (noise2(D.s * 0.06, 3.3) - 0.5) * 1.7; if (greetNear()) return; if (tugged()) { D.look = [Math.PI * 0.85, -0.2]; D.vT = 0.5; yield* wait(1.1, false); D.look = null; D.vT = rr(0.95, 1.25); D.tug = 0; } yield; } }
+function* stroll(dist) { const s0 = D.s; D.act = 'stand'; D.vT = rr(0.95, 1.25); D.nose = 0; D.look = null; D.wag = 0.35; while (D.s - s0 < dist) { D.latT = (noise2(D.s * 0.06, 3.3) - 0.5) * 1.7; if (greetNear() || placeDue()) return; if (tugged()) { D.look = [Math.PI * 0.85, -0.2]; D.vT = 0.5; yield* wait(1.1, false); D.look = null; D.vT = rr(0.95, 1.25); D.tug = 0; } yield; } }
 const ACT = {
   *sniff() { const sd = rnd() < 0.5 ? -1 : 1; D.latT = sd * rr(1.5, 3.1); D.vT = 0.55; D.act = 'sniff'; D.wag = 0.5; while (Math.abs(D.lat - D.latT) > 0.25) { if (tugged()) return; yield; } D.vT = 0; snd('sniff' + (1 + Math.floor(rnd() * 2)), 0.5); if (yield* wait(rr(5, 9))) return; if (rnd() < 0.5) { D.vT = 0.3; snd('sniff1', 0.4); if (yield* wait(rr(2, 4))) return; } },
-  *post() { const nx = posts.find((p) => { const d = ((p.s - D.s) % W.PATH_LEN + W.PATH_LEN) % W.PATH_LEN; return d > 2 && d < 16; }); if (!nx) return; D.vT = 1.3; D.wag = 0.7;
-    while ((((nx.s - 0.35) - D.s) % W.PATH_LEN + W.PATH_LEN) % W.PATH_LEN < 20 && (((nx.s - 0.35) - D.s) % W.PATH_LEN + W.PATH_LEN) % W.PATH_LEN > 0.15) { D.latT = nx.lat * 0.92; if (tugged()) return; yield; }
+  *post() { const nx = posts.find((p) => { const d = ((p.s - D.s) % W.PATH_LEN + W.PATH_LEN) % W.PATH_LEN; return d > 2 && d < 30; }); if (!nx) return; D.vT = 1.3; D.wag = 0.7;
+    while ((((nx.s - 0.35) - D.s) % W.PATH_LEN + W.PATH_LEN) % W.PATH_LEN < 34 && (((nx.s - 0.35) - D.s) % W.PATH_LEN + W.PATH_LEN) % W.PATH_LEN > 0.15) { D.latT = nx.lat * 0.92; if (tugged()) return; yield; }
     D.vT = 0; D.act = 'sniff'; snd('sniff2', 0.5); if (yield* wait(rr(7, 12))) { D.tug = 0; D.look = [Math.PI * 0.8, -0.2]; yield* wait(1.0, false); D.look = null; snd('sniff1', 0.5); if (yield* wait(rr(4, 6))) { D.act = 'stand'; return; } } D.act = 'pee'; yield* wait(2.6, false); D.act = 'stand'; yield* wait(0.5, false); },
   *sit() { D.vT = 0; yield* wait(0.4, false); D.act = 'sit'; D.look = [Math.PI * 0.82, -0.25]; D.pant = 0.8; D.wag = 0.6; hold('pant', 0.3); const cut = yield* wait(rr(6, 11)); hold('pant', 0); D.pant = 0; D.look = null; D.act = 'stand'; if (!cut) yield* wait(0.5, false); },
   *shake() { D.vT = 0; yield* wait(0.5, false); dog.trigger('shake'); snd('shake', 0.6); yield* wait(1.9, false); },
@@ -160,14 +173,30 @@ const ACT = {
     D.vT = 0; D.mood = 'alert'; D.look = [0, 0.1]; D.wag = 0; if (yield* wait(1.5)) { D.mood = 'happy'; D.look = null; D.wag = 0.4; D.tug = 0; return; }
     D.mood = 'happy'; D.look = null; D.vT = 3.6; D.wag = 1; D.latT = lat; snd(rnd() < 0.5 ? 'yap1' : 'yap2', 0.45); while (pigeons.on && s - D.s > 0.5) yield;
     pigeons.scare(D.pos.x, D.pos.z); D.vT = 0; D.look = [rr(-0.5, 0.5), -0.7]; D.pant = 0.9; hold('pant', 0.3); yield* wait(rr(3, 4.5)); hold('pant', 0); D.pant = 0; D.look = null; },
+  *poop() { D.vT = 0.35; D.act = 'sniff'; D.latT = D.lat + (D.lat > 0 ? -0.5 : 0.5); yield* wait(2.2, false); D.vT = 0; D.act = 'poop'; D.look = [0, 0]; D.wag = 0; yield* wait(5.5, false); D.tug = 0;
+    const c = Math.sin(D.yaw), d = Math.cos(D.yaw), sP = D.s - 0.3; poop.position.set(D.pos.x - c * 0.3, W.groundAt(D.pos.x - c * 0.3, D.pos.z - d * 0.3), D.pos.z - d * 0.3); poop.visible = true;
+    D.act = 'stand'; D.look = null; D.wag = 0.8; D.vT = 0.9; D.latT = D.lat; while (D.s < sP + 2.5) yield; D.vT = 0; D.look = [Math.PI * 0.85, -0.2];
+    let t = 0; while (M.s < sP - 0.25 && t < 4) { t += DT; yield; }   // 내가 다가가 쭈그려 치운다
+    M.crouch = 1; yield* wait(1.5, false); poop.visible = false; yield* wait(0.9, false); M.crouch = 0; D.look = null; D.tug = 0; yield* wait(0.5, false); },
+  *bike() { if (bike.on) return; bike.s = D.s + 46; bike.on = true; bike.g.visible = true; D.vT = 1.0; D.act = 'stand';
+    while (bike.on && bike.s - D.s > 15) { D.latT = 0.5; yield; }
+    D.vT = 0; D.mood = 'alert'; D.wag = 0; snd('growl1', 0.55); let near = false;
+    while (bike.on && bike.s - D.s > -9) { const a = Math.atan2(bike.pos.x - D.pos.x, bike.pos.z - D.pos.z) - D.yaw; D.look = [Math.atan2(Math.sin(a), Math.cos(a)), -0.05]; if (!near && bike.s - D.s < 2.5) { near = true; snd('growl2', 0.6); } D.tug = 0; yield; }
+    D.mood = 'happy'; D.look = null; D.wag = 0.4; dog.trigger('shake'); snd('shake', 0.5); yield* wait(1.6, false); },
+  *cart() { cartLap = lapNow(); D.wag = 1; D.vT = 1.5; D.act = 'stand';
+    while (dAhead(cartS) > 1.3 && dAhead(cartS) < 20) { D.latT = -0.9; D.tug = 0; yield; }
+    D.vT = 0.3; D.latT = -2.4; let t = 0; while (Math.abs(D.lat + 2.4) > 0.25 && t < 5) { t += DT; yield; }
+    D.vT = 0; D.act = 'sit'; D.look = [0, -0.45]; snd('whine1', 0.5); D.tug = 0;
+    if (yield* wait(rr(14, 20))) { D.tug = 0; D.look = [Math.PI * 0.8, -0.2]; snd('whine2', 0.5); yield* wait(1.4, false); D.look = [0, -0.45]; yield* wait(rr(9, 13)); }   // 한 번 당기면 돌아보고 버틴다 · 두 번째에 일어난다
+    D.tug = 0; D.act = 'stand'; D.look = [Math.PI * 0.7, -0.1]; D.wag = 0.2; D.mood = 'tired'; D.vT = 0.7; D.latT = 0; yield* wait(2.4, false); D.look = null; D.mood = 'happy'; },
   *greet(n) { D.vT = 0; n.greet = 1; D.act = 'stand'; D.wag = 1; D.look = null; snd(rnd() < 0.5 ? 'yap1' : 'yap2', 0.5); n.human.trigger && n.human.trigger('wave'); if (yield* wait(1.2)) { n.greet = 0; n.cool = 40; greetCool = 50; return; }
     D.act = 'bow'; if (!(yield* wait(1.6))) { D.act = 'sniff'; snd('sniff1', 0.5); yield* wait(rr(3.5, 6)); } D.act = 'stand'; n.greet = 0; n.cool = 60; greetCool = rr(80, 130); },
 };
-let greetCool = 45;
+let greetCool = 0;
 function greetNear() { if (greetCool > 0) return null; for (const n of npcs) { if (n.cool > 0 || n.greet) continue; const d = Math.hypot(n.dog.group.position.x - D.pos.x, n.dog.group.position.z - D.pos.z), ahead = (((n.s - 1.5 - D.s) % W.PATH_LEN) + W.PATH_LEN) % W.PATH_LEN; if (d < 2.8 && ahead > 0.6 && ahead < 4) return n; } return null; }   // 앞에서 마주 올 때만(이미 지나친 개는 보내 준다)
-const ORDER = ['sniff', 'post', 'pigeon', 'sit', 'sniff', 'look', 'post', 'shake', 'pigeon', 'sniff', 'zoom', 'post', 'sit'];
-function* director() { let i = Math.floor(rnd() * ORDER.length); if (Q.get('act') && ACT[Q.get('act')]) { yield* stroll(3); yield* ACT[Q.get('act')](npcs[0]); }
-  for (;;) { yield* stroll(rr(14, 30)); const n = greetNear(); if (n) yield* ACT.greet(n); else yield* ACT[ORDER[i++ % ORDER.length]]();
+const ORDER = ['sniff', 'post', 'bike', 'sit', 'pigeon', 'sniff', 'poop', 'look', 'post', 'shake', 'bike', 'sniff', 'zoom', 'post', 'pigeon', 'sit'];
+function* director() { let i = 0; if (Q.get('act') && ACT[Q.get('act')]) { yield* stroll(3); yield* ACT[Q.get('act')](npcs[0]); }
+  for (;;) { yield* stroll(rr(14, 30)); const n = greetNear(); if (n) yield* ACT.greet(n); else if (placeDue()) yield* ACT.cart(); else yield* ACT[ORDER[i++ % ORDER.length]]();
     if (D.tug > 0) { D.look = [Math.PI * 0.85, -0.2]; D.vT = 0; D.act = 'stand'; yield* wait(0.7, false); D.look = null; D.tug = 0; } } }
 const run = director(); let DT = 1 / 60;
 const hearts = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#ff7d9c'; g.beginPath(); g.moveTo(32, 54); g.bezierCurveTo(4, 34, 8, 10, 24, 10); g.bezierCurveTo(30, 10, 32, 16, 32, 18); g.bezierCurveTo(32, 16, 34, 10, 40, 10); g.bezierCurveTo(56, 10, 60, 34, 32, 54); g.fill();
@@ -193,12 +222,12 @@ function update(dt) {
   const gap = D.s - M.s, want = clamp((gap - 2.35) * 1.8, 0, 3.6); M.v = damp(M.v, want, 3, dt); M.s += M.v * dt; M.lat = damp(M.lat, D.lat * 0.45, 1.1, dt); place(M.s, M.lat, M.pos);
   M.yaw = angDamp(M.yaw, Math.atan2(D.pos.x - M.pos.x, D.pos.z - M.pos.z), 4, dt); M.pull = damp(M.pull, 0, 3, dt);
   if (meBody) { pose(meBody.group, M.pos, M.yaw, dt, false); v3.set(D.pos.x - M.pos.x, -0.9, D.pos.z - M.pos.z); const dl = Math.hypot(v3.x, v3.z) || 1, c = Math.cos(-M.yaw), s = Math.sin(-M.yaw), lx = (v3.x * c + v3.z * s) / dl, lz = (-v3.x * s + v3.z * c) / dl, ten = clamp((dl - 1.6) / 1.2, 0.15, 1);
-    meBody.set({ speed: M.v, leash: [lx * ten, -0.45 * ten, lz * ten], act: 'stand' }); meBody.update(dt); }
+    meBody.set({ speed: M.v, leash: [lx * ten, -0.45 * ten, lz * ten], act: M.crouch ? 'crouch' : 'stand' }); meBody.update(dt); }
   U.dogPos.value.set(D.pos.x, D.pos.y, D.pos.z); U.mePos.value.set(M.pos.x, M.pos.y, M.pos.z);
   // 다른 견주들
   greetCool -= dt;
   for (const n of npcs) {
-    n.cool = Math.max(0, n.cool - dt); const going = n.greet ? 0 : 1, hp = v3b; n.s += n.dir * n.v * going * dt; const hpos = place(n.s, n.lat, n._h || (n._h = {}));
+    n.cool = Math.max(0, n.cool - dt); const going = n.greet || (!started && n === npcs[0]) ? 0 : 1, hp = v3b; n.s += n.dir * n.v * going * dt; const hpos = place(n.s, n.lat, n._h || (n._h = {}));
     const hy = Math.atan2(hpos.tx, hpos.tz) + (n.dir < 0 ? Math.PI : 0); n.yaw = angDamp(n.yaw, n.greet ? Math.atan2(D.pos.x - hpos.x, D.pos.z - hpos.z) : hy, 5, dt); pose(n.human.group, hpos, n.yaw, dt, false);
     const dl = n.lat + Math.sin(n.s * 0.21 + n.mins) * 0.5, dpos = place(n.s + n.dir * (1.5 + 0.25 * Math.sin(n.s * 0.13)), dl, n._d || (n._d = {}));
     n.dyaw = angDamp(n.dyaw, n.greet ? Math.atan2(D.pos.x - dpos.x, D.pos.z - dpos.z) : hy + Math.cos(n.s * 0.21 + n.mins) * 0.2, 6, dt); pose(n.dog.group, dpos, n.dyaw, dt);
@@ -216,7 +245,8 @@ function update(dt) {
   for (const b of birds) { const u = b.userData, t = T * 0.11 + 1.3, k = u.i % 3 - 1, row = Math.floor(u.i / 3), cx = Math.sin(t) * 70, cz = Math.cos(t * 0.8) * 80, hx = Math.cos(t) * 70, hz = -Math.sin(t * 0.8) * 64, hl = Math.hypot(hx, hz) || 1;
     b.position.set(cx - hx / hl * (row * 2.4 + Math.abs(k) * 1.3) + hz / hl * k * 2.2, 38 + Math.sin(t * 2 + u.i) * 1.5, cz - hz / hl * (row * 2.4 + Math.abs(k) * 1.3) - hx / hl * k * 2.2); b.rotation.y = Math.atan2(hx, hz); const fl = Math.sin(T * 5 + u.ph); b.scale.set(1.2, 1, 1.2); b.geometry === birds[0].geometry && (b.rotation.z = 0); b.position.y += fl * 0.12; b.visible = sky.cur.night < 0.6; }
   for (const h of hearts) { const u = h.userData; u.t += dt; const k = clamp(u.t / 1.3, 0, 1); h.material.opacity = u.t < 0 || k >= 1 ? 0 : Math.sin(k * Math.PI); dog.collar.getWorldPosition(h.position); h.position.y += 0.18 + k * 0.5; h.position.x += u.x || 0; h.scale.setScalar(0.1 + k * 0.08); }
-  pigeons.update(dt); pigeons.swim();
+  pigeons.update(dt); pigeons.swim(); M.cr = damp(M.cr || 0, M.crouch ? 1 : 0, 5, dt);
+  if (bike.on) { bike.s -= 4.6 * dt; const bp = place(bike.s, -1.15, bike.pos); pose(bike.g, bp, Math.atan2(bp.tx, bp.tz) + Math.PI, dt, false); if (bike.rider) { bike.rider.set({ speed: 0, act: 'sit', leash: null }); bike.rider.update(dt); } if (bike.s < D.s - 60) { bike.on = false; bike.g.visible = false; } }
   // 기다리는 시계
   const idle = started && D.v < 0.08; if (idle) { waitT += dt; goT = 0; } else { goT += dt; if (goT > 0.8) waitT = 0; }
   const txt = waitT >= 3 ? '기다리는 중 ' + Math.floor(waitT / 60) + ':' + ('0' + Math.floor(waitT % 60)).slice(-2) : ''; if (txt !== waitShown) { waitShown = txt; if (txt) $('waitc').textContent = txt; $('waitc').classList.toggle('on', !!txt); }
@@ -232,9 +262,10 @@ function updateCamera(dt) {
   const wantDrone = CAM.mode === 'drone' || !started; CAM.blend = damp(CAM.blend, wantDrone ? 1 : 0, 2.2, dt); if (!CAM.init) { CAM.blend = wantDrone ? 1 : 0; }
   const portrait = camera.aspect < 0.8; camera.fov = lerp(portrait ? 70 : 54, portrait ? 58 : 44, CAM.blend);
   // 눈높이 시점
-  const bob = Math.sin(T * 6.2) * 0.012 * clamp(M.v, 0, 1.5), ey = M.pos.y + 1.52 + bob, ahead = place(D.s + 9, D.lat * 0.4, tp);
-  const near = clamp((Math.hypot(D.pos.x - M.pos.x, D.pos.z - M.pos.z) - 1.6) / 1.4, 0.05, 0.6) * (D.v < 0.3 ? 0.45 : 1) * (portrait ? 1 : 0.55);
+  const bob = Math.sin(T * 6.2) * 0.012 * clamp(M.v, 0, 1.5), ey = M.pos.y + 1.52 - 0.5 * (M.cr || 0) + bob, ahead = place(D.s + 9, D.lat * 0.4, tp);
+  const near = clamp((Math.hypot(D.pos.x - M.pos.x, D.pos.z - M.pos.z) - 1.6) / 1.4, 0.05, 0.6) * (D.v < 0.3 ? (Math.abs(D.lat) > 1.4 ? 0.1 : 0.45) : 1) * (portrait ? 1 : 0.55);
   v3.set(lerp(D.pos.x, ahead.x, near), lerp(D.pos.y + 0.35, ahead.y + 1.25, near), lerp(D.pos.z, ahead.z, near));
+  if (M.cr > 0.02) v3.lerp(poop.position, M.cr * 0.45);
   if (T - CAM.lastDrag > 2.5) { CAM.yawU = damp(CAM.yawU, 0, 1.6, dt); CAM.pitchU = damp(CAM.pitchU, 0, 1.6, dt); }
   const dx = v3.x - M.pos.x, dz = v3.z - M.pos.z, yaw = Math.atan2(dx, dz) + CAM.yawU, pitch = Math.atan2(v3.y - ey, Math.hypot(dx, dz)) + CAM.pitchU, cp = Math.cos(pitch);
   const e1 = v3b.set(M.pos.x, ey, M.pos.z), l1 = v3c.set(M.pos.x + Math.sin(yaw) * cp * 4, ey + Math.sin(pitch) * 4, M.pos.z + Math.cos(yaw) * cp * 4);
@@ -249,7 +280,7 @@ function updateCamera(dt) {
   // 내 몸은 눈높이 시점에선 그림자만(눈앞을 가리지 않게)
   if (meBody) { const show = CAM.blend > 0.35; if (meBody.group.userData.show !== show) { meBody.group.userData.show = show; meBody.group.traverse((o) => { if (o.material) { o.material.colorWrite = show; o.material.depthWrite = show; } }); } }
   // 목줄: 눈높이에선 화면 오른쪽 아래의 (안 보이는) 손에서, 드론에선 내 손에서
-  if (meBody && CAM.blend > 0.35) meBody.hand.getWorldPosition(hand); else { const c = Math.cos(M.yaw), s = Math.sin(M.yaw); hand.set(M.pos.x + s * 0.62 - c * 0.3, M.pos.y + 0.82 - M.pull * 0.1, M.pos.z + c * 0.62 + s * 0.3); }
+  if (meBody && CAM.blend > 0.35) meBody.hand.getWorldPosition(hand); else { const c = Math.cos(M.yaw), s = Math.sin(M.yaw); hand.set(M.pos.x + s * 0.62 - c * 0.3, M.pos.y + 0.82 - M.pull * 0.1 - 0.45 * (M.cr || 0), M.pos.z + c * 0.62 + s * 0.3); }
   dog.collar.getWorldPosition(collar); leash.update(Math.min(dt, 1 / 30), hand, collar);
 }
 
@@ -294,12 +325,12 @@ const TODN = { day: '낮', dusk: '노을', night: '밤' };
 $('tod').textContent = TODN[sky.tod]; $('tod').onclick = () => { const n = TODS[(TODS.indexOf(sky.tod) + 1) % TODS.length]; sky.setTod(n); $('tod').textContent = TODN[n]; };
 const camLabel = () => { $('cam').textContent = CAM.mode === 'pov' ? '목줄' : '드론'; }; camLabel(); $('cam').onclick = () => { CAM.mode = CAM.mode === 'pov' ? 'drone' : 'pov'; camLabel(); };
 const sndLabel = () => { $('snd').textContent = DS && DS.mute && DS.mute() ? '소리 끔' : '소리 켬'; }; sndLabel(); $('snd').onclick = () => { if (DS && DS.mute) { DS.mute(!DS.mute()); sndLabel(); } };
-function begin() { if (started && heard) return; started = true; $('start').classList.add('off'); $('hint').classList.add('on'); setTimeout(() => $('hint').classList.remove('on'), 7000);
+function begin() { if (started && heard) return; if (!started) meetSoon(); started = true; $('start').classList.add('off'); $('hint').classList.add('on'); setTimeout(() => $('hint').classList.remove('on'), 7000);
   if (DS && DS.unlock) { DS.unlock(); heard = true; setTimeout(() => hold('wind', 0.2), 600); } }
 $('begin').onclick = begin; if (started) $('start').classList.add('off');
 
 // 미리 돌리기(시험용) · 첫 그림
-place(D.s, 0, D.pos); place(M.s, 0, M.pos); D.yaw = M.yaw = Math.atan2(D.pos.tx, D.pos.tz);
+place(D.s, 0, D.pos); place(M.s, 0, M.pos); meetSoon(); D.yaw = M.yaw = Math.atan2(D.pos.tx, D.pos.tz);
 for (let i = 0, n = Math.round(+(Q.get('t') || 0) * 30); i < n; i++) update(1 / 30);
 resize(); update(1 / 60); updateCamera(1 / 60); requestAnimationFrame(frame);
 $('load').classList.add('off');
