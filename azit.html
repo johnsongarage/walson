@@ -6140,7 +6140,7 @@
     }
     dogOnLow(things);   // 방석 위를 걷거나 서 있으면 방석보다 앞에(12/12)
     if (TR.length) trDraw(things);   // 생활감(12/11) — 물 자국·부스러기·흙 발자국(바닥에 납작), 눌린 방석 자국은 방석 바로 다음
-    things.sort(function (a, b) { return a.z - b.z || a.x - b.x; });
+    things.sort(function (a, b) { return a.z - b.z || a.x - b.x; }); mirrOn = [];
     if (SV) drawPlayFloor();   // 상황극 — 쏟은 간식 조각·부스러기(바닥에 납작, 소품·강아지보다 먼저)
     things.forEach(function (t) {
       if (t.draw) {   // 멍카페 가구(12/08) — bid가 있으면 피어나기(12/13, 카운터 위 벨·커피 머신은 카운터와 같이)
@@ -6222,6 +6222,7 @@
       var mk = t.mir && SR !== SL ? SR - SL : 0;
       if (mk) { ctx.save(); ctx.transform(1, mk, 0, 1, 0, -mk * t.x); }
       putId = t.id; putItem(ctx, t.spr, x, y, hd(t.hdn) ? t.hdn : null, !!t.mir);
+      if (MIRR[t.id]) mirrDraw(t, things, x, y);
       if (mk) ctx.restore();
       if (bl) blPop(ctx, t.x, t.y, bl, t.spr.width);
       sprites.push(lazyShape({ id: t.id, x: x, y: y, w: t.spr.width, h: t.spr.height, foot: { x: t.x, y: t.y }, img: null, src: t.spr, mir: !!t.mir, hdn: hdOf(t.hdn), hf: !!t.mir, sh: mk, low: !!t.low, flat: !!t.flat }, true, t.spr, hd(t.hdn) ? t.hdn : null, !!t.mir));   // sh — 밀어 그린 만큼 테두리·누르는 곳도(12/07)
@@ -9244,8 +9245,39 @@
     showTip(s);
   }
   // 설 자리 {i, j} + 바라볼 곳의 화면 x(fx — 없으면 그대로)
+  // ── 거울에 비친 우리 개(12/30 가르시아 "거울 비치게 하고") ── 거울 앞에 선 강아지를 거울 면 건너편 자리에 뒤집어 그리고 유리 모양으로 자름.
+  //   glass = 유리 모양(그림 비율) · base = 거울이 바닥에 닿는 줄의 한 점 · bust = 화장대처럼 작은 거울은 얼굴이 가운데 오게(그대로 비추면 거의 밖으로 나감)
+  var MIRR = {
+    plain_mirror: { base: [0.66, 0.914], glass: [[0.548, 0.045], [0.468, 0.054], [0.407, 0.071], [0.347, 0.099], [0.288, 0.134], [0.246, 0.179], [0.217, 0.241], [0.22, 0.313], [0.262, 0.492], [0.304, 0.67], [0.328, 0.778], [0.339, 0.822], [0.347, 0.858], [0.354, 0.893], [0.36, 0.92], [0.37, 0.938], [0.376, 0.938], [0.455, 0.92], [0.558, 0.893], [0.704, 0.858], [0.847, 0.822], [0.905, 0.778], [0.881, 0.67], [0.841, 0.492], [0.802, 0.313], [0.786, 0.241], [0.772, 0.179], [0.759, 0.134], [0.73, 0.099], [0.688, 0.071], [0.64, 0.054], [0.601, 0.045]] },
+    plain_vanity: { base: [0.29, 0.806], bust: 1, glass: [[0.455, 0.039], [0.401, 0.043], [0.373, 0.051], [0.337, 0.063], [0.305, 0.079], [0.273, 0.099], [0.24, 0.126], [0.208, 0.158], [0.16, 0.237], [0.148, 0.316], [0.16, 0.363], [0.174, 0.383], [0.188, 0.399], [0.21, 0.414], [0.236, 0.426], [0.295, 0.434], [0.299, 0.434], [0.345, 0.426], [0.389, 0.414], [0.421, 0.399], [0.449, 0.383], [0.477, 0.363], [0.527, 0.316], [0.575, 0.237], [0.585, 0.158], [0.579, 0.126], [0.567, 0.099], [0.551, 0.079], [0.527, 0.063], [0.511, 0.051], [0.493, 0.043], [0.465, 0.039]] }
+  }, mirrOn = [];
+  function mirrDraw(t, things, x, y) {
+    var M = MIRR[t.id], w = t.spr.width, h = t.spr.height, s = t.mir ? -1 : 1, X = function (u) { return x + (t.mir ? 1 - u : u) * w; }, bx = X(M.base[0]), by = y + M.base[1] * h, open = false, hit = false;
+    things.forEach(function (q) {
+      var d = q.dog, b = d && !q.over && d.box; if (!b || !b.w || (copter && d === copDog())) return;
+      var up = d.seat && d.mode === 'sit' ? Math.max(0, d.seat.y1 - d.seat.clipY - 5) : 0, fx = (q.x - bx) * s, fy = q.y + up - by;
+      var a = (fx - 2 * fy) / 4, n = (fx + 2 * fy) / 4;   // a = 거울을 따라 비낀 만큼 · n = 거울 앞으로 나온 만큼
+      if (n < 1.5 || n > (M.bust ? 30 : 12) || Math.abs(a) > (M.bust ? 18 : 14)) return;
+      var im = dogBitmap(d.cutId || q.dogId, false, sizeK(d)); if (!im) return;
+      if (!open) {
+        open = true; ctx.save(); ctx.beginPath(); M.glass.forEach(function (g, i) { ctx[i ? 'lineTo' : 'moveTo'](X(g[0]), y + g[1] * h); }); ctx.closePath(); ctx.clip();
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      }
+      var iw = im.width / Z, ih = im.height / Z, ix = b.x + b.w / 2 - iw / 2 - 4 * n * s, iy = b.y + b.h - ih - 2 * n;
+      if (M.bust) { var g0 = M.glass[0], gb = M.glass[M.glass.length >> 1]; ix = X((g0[0] + gb[0]) / 2) - iw / 2; iy = y + (g0[1] + (gb[1] - g0[1]) * 0.2) * h; }
+      ctx.save(); ctx.globalAlpha = 0.86 * (q.alpha != null ? q.alpha : 1);
+      if (!d.flip) { ctx.translate(ix * 2 + iw, 0); ctx.scale(-1, 1); }
+      ctx.drawImage(im, ix, iy, iw, ih); ctx.restore(); hit = true;
+    });
+    if (open) { ctx.fillStyle = 'rgba(214, 228, 236, 0.16)'; ctx.fillRect(x, y, w, h); ctx.restore(); }
+    if (hit) mirrOn.push({ x: x, y: y, w: w, h: h, item: true });
+  }
   function playSpot(it, s, who, kind) {
     var p = posOf(cur, it), side, u;
+    if (it.spr === 'plain_mirror' && !p.wall && p.shelf == null) {   // 거울 — 비친 모습이 유리 가운데 오는 앞 옆자리
+      var mf = mirrorOf(cur, it), mk0 = iscK(it.spr), mq = mf ? { i: p.i - 8.5 * mk0 / 0.8, j: p.j + 5.4 * mk0 / 0.8 } : { i: p.i + 5.4 * mk0 / 0.8, j: p.j - 8.5 * mk0 / 0.8 }, mc = clampFloor(mq);
+      if (Math.abs(mc.i - mq.i) + Math.abs(mc.j - mq.j) < 1.5) { var mG = navBuild(), mn = mG && navCell(mG, mc.i, mc.j); if (!mG || !mG.b[mn[0] * mG.nj + mn[1]]) return { i: mc.i, j: mc.j, fx: P(p.i, p.j).x }; }
+    }
     if (it.corner || p.wall || p.shelf != null) {   // 벽·선반·모서리 — 그 아래 바닥, 벽 앞 몇 칸에서 조금 비켜(소품이 머리에 가려지지 않게)
       if (it.corner) { var cg = clampFloor({ i: 67, j: 8 }); return { i: cg.i, j: cg.j, fx: GARLAND_AT.x }; }   // 가랜드 = 창 위(11/26) — 창 아래 바닥에서 올려다봄
       if (p.wall) { side = p.wall; u = p.u; }
@@ -12095,7 +12127,7 @@
   }
   function seatSink(d) { return d.seat && d.seat.sink != null ? d.seat.sink : SINK; }
   // 12/10 아지트는 우리 개가 주인인 집(hq DECISIONS 12/10) — 혼자 돌아다니다 가끔 자기 가구로 간다: 소파·침대에 앉기 · 주방 앞 조르기 · 스피커 · 창가 구경
-  var HOME_GO = ['house_sofa', 'house_bed_round', 'house_bed_square', 'house_bed_flat', 'house_bed_fluffy', 'house_lcounter', 'house_counter', 'house_fridge', 'house_speaker', 'house_speaker2', 'cafe_bar', 'jar_shelf'];
+  var HOME_GO = ['plain_beanbag', 'plain_bed', 'plain_rack', 'plain_armchair', 'plain_stool', 'plain_mirror', 'chic_sofa', 'house_sofa', 'house_bed_round', 'house_bed_square', 'house_bed_flat', 'house_bed_fluffy', 'house_lcounter', 'house_counter', 'house_fridge', 'house_speaker', 'house_speaker2', 'cafe_bar', 'jar_shelf'];
   var WIN_SAY = ['바깥 구경 중…', '저기 산책 가는 친구다!', '오늘 날씨 좋다', '킁킁, 바깥 냄새'];
   function windowVisit(d) {   // 창 아래 바닥에 가서 올려다봄(조각 방만 — 창 자리를 앎)
     var w = KIT && KIT.win; if (!w) return false;
@@ -12711,6 +12743,7 @@
       var id = d && d.act && d.act.id; if (!id) return;
       sprites.forEach(function (q) { if (q.id === id && q.w) dirtyBoxes.push({ x: q.x, y: q.y, w: q.w, h: q.h, item: true }); });
     });
+    dirtyBoxes = dirtyBoxes.concat(mirrOn);   // 거울에 비친 모습도 다음 틀에 다시
     if (!wasPart) dirtyStar = sprites.some(function (q) { return /^star_/.test(q.id); }) || wallHits.some(function (q) { return /^star_/.test(q.id); });
   }
   function schedule() {

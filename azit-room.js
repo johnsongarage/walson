@@ -1280,8 +1280,8 @@
     // 12/22 벽 소품 다섯 중 넷(표창장은 응가 치운 횟수) — 우리 개가 들어가는 것
     ['neon_walk', 1, 'night'], ['throne', 1], ['wanted', 2], ['magazine', 2],
     ['pet_stairs', 2, 'long'], ['balloons', 2], ['pole', 2, 'long'], ['house_roof', 2, 'rain'],
-    // 12/30 모던·시크 넷
-    ['chic_table', 1], ['chic_lamp', 2, 'night'], ['chic_cabinet', 2], ['chic_sofa', 2]
+    // 12/30 새 소품 다섯(나머지 일곱은 걸은 날 — MILESTONES)
+    ['chic_table', 1], ['plain_drawers', 1], ['plain_beanbag', 1], ['plain_armchair', 1], ['chic_lamp', 2, 'night']
   ];
   GIFT_POOL.forEach(function (g) {
     var it = byId(ITEMS, g[0]); if (!it || it.gone) return;
@@ -1296,14 +1296,15 @@
   //   12/22 가르시아 "5일째 몰리는 거 분산해줘" — 하루에 상자 말고 셋(묶음은 하나로 셈)까지만 생기게 날을 나눔: 큰 화분 5→4 · 스피커 5→6 · 가랜드 9(예전 도장판 5일) ·
   //   주방 15→16(15일은 산책 등급 소품) · 공원 나무 30→37 · 파라솔 35→42 · 스탠드 에어컨 18→55. 사진·응가·밤·긴·킁킁·겨울·도장 소품 횟수도 겹치지 않게(ITEMS need). 날이나 횟수를 바꾸면 겹침을 다시 볼 것
   //   12/30 가르시아 "40대 느낌이 나는 것과 20·30 느낌" → "세 가지 다 앱에 넣고 배포해줘": 첫 산책 선물은 버섯 램프(22일에서), 강아지 소파는 22일로. 이미 받은 사람은 받은 목록(KEPT_KEY)으로 그대로
+  //   12/30 가르시아 "26개 다 배포해줘. 언제줄지 정해줘" — 하루 한 번 걷는 사람 기준으로 한산한 날에: 화장대 세트 5(첫 주) · 전신거울 13 · 행거 19 · 낮은 침대 23 · 모던 거실 32
   var MILESTONES = [
-    [1, '첫 산책 선물', ['hotel_lamp']], [2, '침실', ['house_bed_square']], [3, '거실', ['house_sofa', 'house_coffee_table']], [4, '큰 화분', ['house_plant']],
+    [1, '첫 산책 선물', ['hotel_lamp']], [2, '침실', ['house_bed_square']], [3, '거실', ['house_sofa', 'house_coffee_table']], [4, '큰 화분', ['house_plant']], [5, '화장대 세트', ['plain_vanity', 'plain_stool']],
     [6, '음악', ['house_speaker', 'house_speaker2']], [7, '식탁 세트', ['house_table', 'house_chair', 'house_chair2', 'house_chair3']], [8, '명화 「개흐의 자화상」', ['art_gogh']],
-    [9, '가랜드', ['garland']], [10, '수납 · 방 넓히기', ['house_sideboard', 'house_cabinet']], [11, '왈슨 배구공', ['volleyball']], [12, '냉장고', ['house_fridge']], [14, '벽난로', ['cozy_fireplace']],
-    [16, '주방', ['house_counter', 'house_hood', 'coffee_machine']], [18, '시원한 집', ['house_aircon']], [20, '명화 「개크의 절규」', ['art_munch']], [21, '현관', ['house_bench', 'house_rug']],
-    [22, '호텔 협탁', ['hotel_table'], 1], [22, '구름 소파', ['house']],   // 넷째 값 = 호텔 세트 몇 번째(획득 카드 '호텔 세트 1/4')
+    [9, '가랜드', ['garland']], [10, '수납 · 방 넓히기', ['house_sideboard', 'house_cabinet']], [11, '왈슨 배구공', ['volleyball']], [12, '냉장고', ['house_fridge']], [13, '아치 전신거울', ['plain_mirror']], [14, '벽난로', ['cozy_fireplace']],
+    [16, '주방', ['house_counter', 'house_hood', 'coffee_machine']], [18, '시원한 집', ['house_aircon']], [19, '드레스룸 행거', ['plain_rack']], [20, '명화 「개크의 절규」', ['art_munch']], [21, '현관', ['house_bench', 'house_rug']],
+    [22, '호텔 협탁', ['hotel_table'], 1], [22, '구름 소파', ['house']], [23, '낮은 침대', ['plain_bed']],   // 넷째 값 = 호텔 세트 몇 번째(획득 카드 '호텔 세트 1/4')
     [25, '큰 주방', ['house_lcounter']], [26, '천장 조명', ['hotel_pendant'], 2], [27, '발바닥 그림과 긴 베개', ['hotel_art', 'hotel_art_black', 'hotel_bolster', 'hotel_bolster_brown'], 3],
-    [29, '호텔 침대', ['hotel_bed', 'hotel_headboard'], 4], [30, '정원 · 마당', ['house_bush', 'house_fence', 'house_stones']], [35, '공원 한 켠 · 마당 넓히기', ['park_bench', 'park_lamp']], [37, '공원 나무', ['park_tree']],
+    [29, '호텔 침대', ['hotel_bed', 'hotel_headboard'], 4], [30, '정원 · 마당', ['house_bush', 'house_fence', 'house_stones']], [32, '모던 거실', ['chic_sofa', 'chic_cabinet']], [35, '공원 한 켠 · 마당 넓히기', ['park_bench', 'park_lamp']], [37, '공원 나무', ['park_tree']],
     [40, '간식 선반', ['jar_shelf']], [42, '카페 파라솔', ['parasol_set']], [45, '담요 텐트', ['cozy_tent']], [50, '책장', ['cozy_bookshelf']], [55, '스탠드 에어컨', ['house_aircon_stand']]
   ];
   MILESTONES.forEach(function (m) {
