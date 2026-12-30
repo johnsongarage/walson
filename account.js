@@ -549,7 +549,7 @@
       var row = x.j && x.j[0];
       if (!row || (b && (row.at || '') === b.at)) return false;
       if (may && may.pushOnly) { var o = new Error('나중에 맞춰요.'); o.later = true; throw o; }   // 산책 끝 — 다른 곳에서 올린 게 있으면 합치지 않고 다음에 열 때로
-      return script('walk-photos.js?v=2', function () { return !!window.WalkPhotos; }).then(function () { return script('backup.js?v=33', function () { return !!window.WalsonBackup; }); })
+      return script('walk-photos.js?v=2', function () { return !!window.WalkPhotos; }).then(function () { return script('backup.js?v=34', function () { return !!window.WalsonBackup; }); })
         .then(fetchMine).then(function (r) {
           if (!r) return false;
           if (may && !may()) { /* 받는 사이 화면을 만지기 시작함 */ var w = new Error('나중에 맞춰요.'); w.later = true; throw w; }
@@ -584,7 +584,7 @@
   function locMod() {
     var s = read(KEY);
     if (!locSwitch() || !s || !s.uid || s.hold || sample()) return Promise.reject(new Error('카카오로 다시 들어와 주세요.'));
-    return script('backup.js?v=33', function () { return !!window.WalsonBackup; }).then(function () { return script('loc-sync.js?v=1', function () { return !!window.WalsonLocSync; }); }).then(function () { return window.WalsonLocSync; });
+    return script('backup.js?v=34', function () { return !!window.WalsonBackup; }).then(function () { return script('loc-sync.js?v=1', function () { return !!window.WalsonLocSync; }); }).then(function () { return window.WalsonLocSync; });
   }
   function locSync(may, due) {
     if (!locSwitch()) return Promise.resolve(null);

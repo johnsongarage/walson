@@ -109,3 +109,36 @@ test('새 소식 판(whatsnew.js)의 window.WalsonNews와 이름이 겹치지 �
   assert.equal(typeof win.WalsonDogNewsApp.peek, 'function');
   assert.equal(win.WalsonDogNewsApp.peek(Date.now()), null);
 });
+
+// ── 12/30 앱 연결 검토에서 나온 것 ──
+test('같은 소품은 한 번만 적는다 — 뺐다 다시 넣어도, 다시 열어도', () => {
+  const e = env(), A = make(N, e);
+  const items = () => (JSON.parse(e.box.walson_news_v1).notes.find((n) => n.k === 'item') || { n: 0 }).n;
+  A.note('item', at(29, 10), 'house_sofa'); A.note('item', at(29, 11), 'house_sofa');
+  assert.equal(items(), 1);
+  make(N, e).note('item', at(29, 12), 'house_sofa');
+  assert.equal(items(), 1);
+  A.note('item', at(29, 13), 'cozy_tree');
+  assert.equal(items(), 2);
+  A.open(at(30)); A.said(A.peek(at(30)), at(30));   // 말하고 닫아도 적어 둔 소품은 남는다
+  A.note('item', at(30, 12), 'cozy_tree');
+  assert.equal(JSON.parse(e.box.walson_news_v1).notes.filter((n) => n.k === 'item' && N.dayOf(n.t) === N.dayOf(at(30))).length, 0);
+});
+
+test('처음 켠 날 이미 갖고 있던 소품은 새 소품이 아니다 — 한 번만 적어 둔다', () => {
+  const e = env(), A = make(N, e);
+  A.seed(['house_sofa', 'bowl']);
+  A.note('item', at(29, 10), 'house_sofa');
+  assert.equal(A.peek(at(30)), null);
+  A.seed(['house_sofa', 'bowl', 'cozy_tree']);   // 두 번째부터는 아무것도 안 더함 — 그 뒤 받은 소품은 새 소품
+  A.note('item', at(29, 11), 'cozy_tree');
+  assert.equal(A.peek(at(30)).kind, 'item');
+  assert.deepEqual(Object.keys(e.box), ['walson_news_v1']);
+});
+
+test('5분 체험(지어낸 기록) 중에도 말하지도 적지도 않는다', () => {
+  const e = env([old, walk(29, 18, 50)], { walson_trial_backup: '{}' }), A = make(N, e);
+  A.open(at(30)); A.note('treat', at(30)); A.seed(['bowl']);
+  assert.equal(A.peek(at(30)), null);
+  assert.deepEqual(Object.keys(e.box), ['walson_trial_backup']);
+});
