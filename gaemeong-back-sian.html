@@ -70,6 +70,7 @@
        → 왼쪽 아래 숫자(킁킁 · 쉬 …)를 뺌 / 마무리는 한 줄이 얼굴: '오늘 나는 초코를 1분 23초 기다렸습니다' + 줄을 당김 N번 — M번은 안 옴 · 대문 앞에서 한 번 더 기다림 · 간식 · … / 끝난 뒤 찍는 사진엔 그 한 줄이 찍힘. 문구는 Claude 안.
      → 12/29 밤 가르시아 "느긋한건 몇분컷이냐" → Claude: 8~9분, 여덟 가지 6분쯤을 권함 → "그래라" → 느긋한 걸음을 기본으로 · 일 여덟 가지. 빠른 구경용은 ?quick=1(일곱 가지).
        같이 고침: 난수 씨앗이 고정이라 산책이 매번 똑같고 뒤쪽 일(수레 · 비둘기 · 친구 · 응가)이 안 나왔다 → 산책마다 일을 새로 섞는다(전봇대는 늘).
+     → 12/29 밤 가르시아 "밤이나 새벽 너무 어두워 일단 시안은 밝은걸로 해줘 그리고 낙엽 날리는거 없애" → 늘 낮으로 엶(다른 하늘은 단추로) · 하늘에서 날리는 낙엽 날씨를 뺌(개가 파헤치는 낙엽 더미는 그대로).
      → 첫 겹 '흔적'을 흉내만: 전봇대·소화전·나무를 맡을 때 오늘 다녀간 개들 얼굴이 떠오르고 몇 마리인지, 쉬를 하면 몇 번째인지. 숫자·견종은 지어낸 것(서버 없음, 아무것도 안 보냄). */
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #2c2018; word-break: keep-all; }
@@ -121,7 +122,7 @@
 <div id="stage">
   <canvas id="cv"></canvas>
   <a class="chip" id="back" href="sian.html">‹ 시안</a>
-  <button class="chip" id="sky" type="button">지금</button>
+  <button class="chip" id="sky" type="button">낮</button>
   <button class="chip" id="snd" type="button">소리 켬</button>
   <select class="chip" id="breed" aria-label="견종"></select>
   <div id="cap" aria-live="polite"><b></b></div>
@@ -858,16 +859,17 @@
   var whoT = 0, stepPh = 0, pantT = 0, wasTaut = false, lingerT = 0, pullY = 0, pullEase = 0, everTugged = false;
   function buzz(ms) { try { if (started && navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* 진동이 없는 기기 */ } }
   // ── 하늘 — 이 휴대폰 시계로 때를, 날짜로 날씨를 정한다(누구에게나 같은 날 같은 날씨). 위치·서버는 안 쓴다 ──
-  var SKYS = [['now', '지금'], ['dawn', '새벽'], ['day', '낮'], ['dusk', '해 질 녘'], ['night', '밤'], ['rain', '비'], ['leaf', '낙엽']], skyPick = Q.get('sky') || 'now', skyT = 0;
+  var SKYS = [['day', '낮'], ['dusk', '해 질 녘'], ['night', '밤'], ['dawn', '새벽'], ['rain', '비'], ['now', '지금']], skyPick = Q.get('sky') || 'day', skyT = 0;   // 시안은 늘 밝은 낮으로 연다(12/29 밤 "너무 어두워 일단 시안은 밝은걸로") — 이 휴대폰 시계를 따르는 건 [지금]
+  if (!SKYS.some(function (x) { return x[0] === skyPick; })) skyPick = 'day';
   function skyNow() {
-    if (skyPick !== 'now') return { ph: skyPick === 'rain' || skyPick === 'leaf' ? 'day' : skyPick, rain: skyPick === 'rain', leaf: skyPick === 'leaf' };
+    if (skyPick !== 'now') return { ph: skyPick === 'rain' ? 'day' : skyPick, rain: skyPick === 'rain' };
     var d = new Date(), h = d.getHours() + d.getMinutes() / 60, wx = hs(Math.floor((d.getTime() - d.getTimezoneOffset() * 6e4) / 864e5) + 0.5);
-    return { ph: h < 5.5 ? 'night' : h < 8 ? 'dawn' : h < 16.5 ? 'day' : h < 18.5 ? 'dusk' : 'night', rain: wx < 0.18, leaf: wx >= 0.18 && wx < 0.42 };
+    return { ph: h < 5.5 ? 'night' : h < 8 ? 'dawn' : h < 16.5 ? 'day' : h < 18.5 ? 'dusk' : 'night', rain: wx < 0.18 };
   }
   var sky = skyNow(), glows = [];
   var TINT = { dawn: '#e6dcec', dusk: '#fbdcc4', night: '#57659f' };
   var SKYG = { day: ['#a5d4f2', '#e6f3f1'], rain: ['#b4c1cb', '#dde5e6'], dawn: ['#b5c2ee', '#ffe3d2'], dusk: ['#8482c6', '#ffc592'], night: ['#3f4f9e', '#7384c8'] };   // 하늘빛(위, 아래) — 이 위에 TINT가 한 번 더 얹힌다
-  function light() {   // 다 그린 뒤 위에 얹는다 — 빛깔 · 가로등 불빛 · 안개 · 비 · 낙엽
+  function light() {   // 다 그린 뒤 위에 얹는다 — 빛깔 · 가로등 불빛 · 안개 · 비
     var c = TINT[sky.ph] || (sky.rain ? '#c2ccd4' : null);
     if (c) { g.globalCompositeOperation = 'multiply'; g.fillStyle = c; g.fillRect(-30, 0, VW + 60, VH); if (sky.rain && TINT[sky.ph]) { g.fillStyle = '#c2ccd4'; g.fillRect(-30, 0, VW + 60, VH); } g.globalCompositeOperation = 'source-over'; }
     if (sky.ph === 'dusk') { var gd = g.createLinearGradient(0, 0, 0, hz + 60); gd.addColorStop(0, 'rgba(120,90,170,.2)'); gd.addColorStop(1, 'rgba(255,170,90,.1)'); g.fillStyle = gd; g.fillRect(-30, 0, VW + 60, hz + 60); }
@@ -886,10 +888,6 @@
       g.strokeStyle = 'rgba(255,255,255,.38)'; g.lineWidth = 1.2; g.lineCap = 'round'; g.beginPath();
       for (var i = 0; i < 80; i++) { var sp = 760 + hs(i) * 380, x = ((hs(i + 50) * (VW + 120) - T * 70) % (VW + 120) + VW + 120) % (VW + 120) - 40, y = (hs(i + 9) * VH + T * sp) % (VH + 30) - 20, l = 13 + hs(i + 3) * 10; g.moveTo(x, y); g.lineTo(x - l * 0.09, y + l); }
       g.stroke();
-    }
-    if (sky.leaf) for (var j = 0; j < 13; j++) {
-      var lx = ((hs(j + 20) * (VW + 60) + Math.sin(T * 0.7 + j) * 34 + T * 9) % (VW + 60)) - 30, ly = (hs(j + 70) * VH + T * (26 + hs(j) * 30)) % (VH + 24) - 12, r2 = 4 + hs(j + 5) * 3.5;
-      g.save(); g.translate(lx, ly); g.rotate(T * (1 + hs(j) * 1.4) + j); g.fillStyle = ['#d98a3a', '#e7b24a', '#b86a2e', '#c9552f'][j % 4]; g.globalAlpha = 0.9; g.beginPath(); g.ellipse(0, 0, r2, r2 * 0.52, 0, 0, 7); g.fill(); g.restore();
     }
     g.globalAlpha = 1;
   }
@@ -931,7 +929,7 @@
       DOG.hold('rain', sky.rain ? 0.2 : 0);
       // 둘레 소리 — 걷든 멈추든 늘 깔린다(12/29 받은 녹음): 낮엔 새소리, 새벽·해 질 녘엔 가까운 새 한 마리, 바람은 늘(밤엔 그것만 — 부엉이는 ambient가 가끔)
       // 새는 이어 도는 소리가 아니라 몇 초에 한 번 한 마디씩 — birds()가 낸다. 여기서는 바람만 늘 깔린다(밤엔 그것만 — 부엉이는 ambient가 가끔)
-      DOG.hold('wind', sky.leaf ? 0.4 : sky.rain ? 0.22 : sky.ph === 'night' ? 0.32 : 0.2);
+      DOG.hold('wind', sky.rain ? 0.22 : sky.ph === 'night' ? 0.32 : 0.2);
     }
     cam.sit += (sitWant - cam.sit) * Math.min(1, dt * 1.5); eye = CAMH - 0.72 * cam.sit * cam.sit * (3 - 2 * cam.sit);
     skyT -= dt; if (skyT <= 0) { skyT = 20; sky = skyNow(); }
@@ -1295,7 +1293,7 @@
   function sndLabel() { sndBtn.textContent = SND && SND.mute() ? '소리 끔' : '소리 켬'; }
   sndBtn.addEventListener('click', function () { if (SND) SND.mute(!SND.mute()); if (DOG) DOG.mute(SND ? SND.mute() : !DOG.mute()); sndLabel(); }); sndLabel();
   var skyBtn = document.getElementById('sky');
-  function skyLabel() { skyBtn.textContent = SKYS.filter(function (x) { return x[0] === skyPick; }).map(function (x) { return x[1]; })[0] || '지금'; }
+  function skyLabel() { skyBtn.textContent = SKYS.filter(function (x) { return x[0] === skyPick; }).map(function (x) { return x[1]; })[0] || '낮'; }
   skyBtn.addEventListener('click', function () { var i = 0; SKYS.forEach(function (x, j) { if (x[0] === skyPick) i = j; }); skyPick = SKYS[(i + 1) % SKYS.length][0]; sky = skyNow(); skyLabel(); }); skyLabel();
   var sel = document.getElementById('breed');
   BREEDS.forEach(function (id) { var o = document.createElement('option'); o.value = id; o.textContent = D.breeds[id].name; sel.appendChild(o); });
@@ -1306,7 +1304,7 @@
   if (Q.get('auto')) begin(false);
   requestAnimationFrame(frame);
   window.__gm = { use: function () { objs.forEach(function (o) { if (o.ask) o.used = (o.used || 0) + 1; }); }, treat: giveTreat, call: callDog, greet: function () { greet(own && own.ask ? own : side); }, pet: function () { touch = dog.hit ? { x: dog.hit.x, y: dog.hit.y } : null; petTick(150); },
-    tug: tug, later: later, state: function () { return { t: T, cap: capNow, ended: ended, lazy: lazy, wait: me.wait, ignored: me.ignored, clock: waitShown, x: dog.z, cut: dog.cut, mood: dog.mood, tugs: dog.tugs, scene: scene, mv: dog.mv, hit: dog.hit, pts: pts.map(function (t) { return { k: t.k, x: t.x, y: t.y, h: t.h }; }), point: pointAt && pointAt.k, poop: marks.filter(function (m) { return m.k === 'poop'; }).map(function (m) { var q = pj(m.X, m.z); return q && { x: q.x, y: q.y - 0.1 * q.s }; })[0] || null, bag: poopBag, bin: !!binO, own: own && { x: own.hit && own.hit.x, y: own.hit && own.hit.y, ask: own.ask, fr: own.fr }, side: side && { ask: side.ask, 'in': +side['in'].toFixed(2), k: side.k }, hi: tally.hi, waits: tally.wait, shot: lastShot, name: dogName, ask: objs.some(function (o) { return o.ask; }), treats: treats, pets: tally.pet, sky: sky.ph + (sky.rain ? '+rain' : '') + (sky.leaf ? '+leaf' : ''), eye: +eye.toFixed(2), snd: DOG ? Object.keys(DOG.list).filter(DOG.has).length : -1 }; } };   // 시안 점검용
+    tug: tug, later: later, state: function () { return { t: T, cap: capNow, ended: ended, lazy: lazy, wait: me.wait, ignored: me.ignored, clock: waitShown, x: dog.z, cut: dog.cut, mood: dog.mood, tugs: dog.tugs, scene: scene, mv: dog.mv, hit: dog.hit, pts: pts.map(function (t) { return { k: t.k, x: t.x, y: t.y, h: t.h }; }), point: pointAt && pointAt.k, poop: marks.filter(function (m) { return m.k === 'poop'; }).map(function (m) { var q = pj(m.X, m.z); return q && { x: q.x, y: q.y - 0.1 * q.s }; })[0] || null, bag: poopBag, bin: !!binO, own: own && { x: own.hit && own.hit.x, y: own.hit && own.hit.y, ask: own.ask, fr: own.fr }, side: side && { ask: side.ask, 'in': +side['in'].toFixed(2), k: side.k }, hi: tally.hi, waits: tally.wait, shot: lastShot, name: dogName, ask: objs.some(function (o) { return o.ask; }), treats: treats, pets: tally.pet, sky: sky.ph + (sky.rain ? '+rain' : ''), eye: +eye.toFixed(2), snd: DOG ? Object.keys(DOG.list).filter(DOG.has).length : -1 }; } };   // 시안 점검용
 })();
 </script>
 </body>
