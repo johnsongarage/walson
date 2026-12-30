@@ -1,15 +1,15 @@
 // 개멍 3D — 본체: 장면을 짓고, 개가 가자는 대로 끌려 걷는다(목줄 · 카메라 · 개 행동 · 다른 견주 흉내 · 소리)
-import { THREE, rng, clamp, lerp, damp, smooth, noise2, U } from './core.js?v=6';
-import * as W from './world.js?v=6';
-import { createSky, TODS } from './sky.js?v=6';
-import { createPost } from './post.js?v=6';
-import { makeGrass, makeFlowers, makeTrees, leafFade } from './flora.js?v=6';
+import { THREE, rng, clamp, lerp, damp, smooth, noise2, U } from './core.js?v=7';
+import * as W from './world.js?v=7';
+import { createSky, TODS } from './sky.js?v=7';
+import { createPost } from './post.js?v=7';
+import { makeGrass, makeFlowers, makeTrees, leafFade } from './flora.js?v=7';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
 const fail = (e) => { const el = $('err'); el.style.display = 'block'; el.textContent = '그리다 멈췄습니다: ' + (e && (e.stack || e.message) || e); console.error(e); };
 addEventListener('error', (e) => fail(e.error || e.message)); addEventListener('unhandledrejection', (e) => fail(e.reason));
 
-const [DOGM, HUMM, PROPM] = await Promise.all(['./dog.js?v=6', './human.js?v=6', './props.js?v=6'].map((p) => import(p).catch((e) => { console.warn('[3d] 못 불러옴', p, e.message); return null; })));
+const [DOGM, HUMM, PROPM] = await Promise.all(['./dog.js?v=7', './human.js?v=7', './props.js?v=7'].map((p) => import(p).catch((e) => { console.warn('[3d] 못 불러옴', p, e.message); return null; })));
 
 // ── 화질: 기기에 맞춰 고르고, 느리면 스스로 낮춘다
 const coarse = matchMedia('(pointer: coarse)').matches, tierName = Q.get('q') || (coarse ? 'mid' : 'high');
@@ -152,13 +152,17 @@ const bike = (() => { const g = new THREE.Group(), dark = new THREE.MeshLambertM
   const rider = humKit ? humKit.spawn(77, { hair: 'beanie' }) : null; if (rider) { rider.group.position.set(0, 0.46, -0.2); g.add(rider.group); }
   g.visible = false; scene.add(g); return { g, rider, on: false, s: 0, pos: { x: 0, y: 0, z: 0 } }; })();
 const cartS = W.sNear(40, -58), dAhead = (s) => (((s - D.s) % W.PATH_LEN) + W.PATH_LEN) % W.PATH_LEN, lapNow = () => Math.floor(D.s / W.PATH_LEN); let cartLap = -1;
+// 한 바퀴 돌면 조용히 한 줄(2D 시안의 마무리 한 줄 그대로) — 기다린 시간만 적는다
+let waitAll = 0, lapFrom = S0 + 2.2, ended = false; const LAP = +(Q.get('lap') || 0) || W.PATH_LEN, lapDue = () => D.s - lapFrom >= LAP;
+function endLine() { const w = Math.round(waitAll), t = (w >= 60 ? Math.floor(w / 60) + '분 ' : '') + (w % 60 || w < 60 ? w % 60 + '초' : ''); return '오늘 나는 개를 ' + t.trim() + ' 기다렸습니다'; }
+function* ending() { D.vT = 0; D.act = 'stand'; yield* wait(0.6, false); D.act = 'sit'; D.look = [Math.PI * 0.85, -0.25]; D.wag = 0.9; ended = true; $('endline').textContent = endLine(); $('end').classList.remove('off'); while (ended) { D.tug = 0; yield; } D.act = 'stand'; D.look = null; lapFrom = D.s; waitAll = 0; }
 const placeDue = () => !!PROPM && cartLap !== lapNow() && dAhead(cartS) < 7 && dAhead(cartS) > 1.5;
 // 시작하자마자 한 쌍을 만난다(가르시아 "시작하자마자 10초 내에 주민과 마주치게 해줘") — 첫 견주를 바로 앞에 세워 둔다
 function meetSoon() { greetCool = 0; const n = npcs[0]; if (n) { n.s = D.s + 15; n.cool = 0; n.greet = 0; } }
 // 개가 하는 일들 — 하나씩 차례로(제너레이터). yield 하면 한 프레임 쉰다
 const rr = (a, b) => a + rnd() * (b - a), tugged = () => D.tug > 0;
 function* wait(sec, cut = true) { let t = 0; while (t < sec) { if (cut && tugged()) return true; t += DT; yield; } return false; }
-function* stroll(dist) { const s0 = D.s; D.act = 'stand'; D.vT = rr(0.95, 1.25); D.nose = 0; D.look = null; D.wag = 0.35; while (D.s - s0 < dist) { D.latT = (noise2(D.s * 0.06, 3.3) - 0.5) * 1.7; if (greetNear() || placeDue()) return; if (tugged()) { D.look = [Math.PI * 0.85, -0.2]; D.vT = 0.5; yield* wait(1.1, false); D.look = null; D.vT = rr(0.95, 1.25); D.tug = 0; } yield; } }
+function* stroll(dist) { const s0 = D.s; D.act = 'stand'; D.vT = rr(0.95, 1.25); D.nose = 0; D.look = null; D.wag = 0.35; while (D.s - s0 < dist) { D.latT = (noise2(D.s * 0.06, 3.3) - 0.5) * 1.7; if (greetNear() || placeDue() || lapDue()) return; if (tugged()) { D.look = [Math.PI * 0.85, -0.2]; D.vT = 0.5; yield* wait(1.1, false); D.look = null; D.vT = rr(0.95, 1.25); D.tug = 0; } yield; } }
 const ACT = {
   *sniff() { const sd = rnd() < 0.5 ? -1 : 1; D.latT = sd * rr(1.5, 3.1); D.vT = 0.55; D.act = 'sniff'; D.wag = 0.5; while (Math.abs(D.lat - D.latT) > 0.25) { if (tugged()) return; yield; } D.vT = 0; snd('sniff' + (1 + Math.floor(rnd() * 2)), 0.5); if (yield* wait(rr(5, 9))) return; if (rnd() < 0.5) { D.vT = 0.3; snd('sniff1', 0.4); if (yield* wait(rr(2, 4))) return; } },
   *post() { const nx = posts.find((p) => { const d = ((p.s - D.s) % W.PATH_LEN + W.PATH_LEN) % W.PATH_LEN; return d > 2 && d < 30; }); if (!nx) return; D.vT = 1.3; D.wag = 0.7;
@@ -196,7 +200,7 @@ let greetCool = 0;
 function greetNear() { if (greetCool > 0) return null; for (const n of npcs) { if (n.cool > 0 || n.greet) continue; const d = Math.hypot(n.dog.group.position.x - D.pos.x, n.dog.group.position.z - D.pos.z), ahead = (((n.s - 1.5 - D.s) % W.PATH_LEN) + W.PATH_LEN) % W.PATH_LEN; if (d < 2.8 && ahead > 0.6 && ahead < 4) return n; } return null; }   // 앞에서 마주 올 때만(이미 지나친 개는 보내 준다)
 const ORDER = ['sniff', 'post', 'bike', 'sit', 'pigeon', 'sniff', 'poop', 'look', 'post', 'shake', 'bike', 'sniff', 'zoom', 'post', 'pigeon', 'sit'];
 function* director() { let i = 0; if (Q.get('act') && ACT[Q.get('act')]) { yield* stroll(3); yield* ACT[Q.get('act')](npcs[0]); }
-  for (;;) { yield* stroll(rr(14, 30)); const n = greetNear(); if (n) yield* ACT.greet(n); else if (placeDue()) yield* ACT.cart(); else yield* ACT[ORDER[i++ % ORDER.length]]();
+  for (;;) { yield* stroll(rr(14, 30)); if (lapDue()) { yield* ending(); continue; } const n = greetNear(); if (n) yield* ACT.greet(n); else if (placeDue()) yield* ACT.cart(); else yield* ACT[ORDER[i++ % ORDER.length]]();
     if (D.tug > 0) { D.look = [Math.PI * 0.85, -0.2]; D.vT = 0; D.act = 'stand'; yield* wait(0.7, false); D.look = null; D.tug = 0; } } }
 const run = director(); let DT = 1 / 60;
 const hearts = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#ff7d9c'; g.beginPath(); g.moveTo(32, 54); g.bezierCurveTo(4, 34, 8, 10, 24, 10); g.bezierCurveTo(30, 10, 32, 16, 32, 18); g.bezierCurveTo(32, 16, 34, 10, 40, 10); g.bezierCurveTo(56, 10, 60, 34, 32, 54); g.fill();
@@ -248,7 +252,7 @@ function update(dt) {
   pigeons.update(dt); pigeons.swim(); M.cr = damp(M.cr || 0, M.crouch ? 1 : 0, 5, dt);
   if (bike.on) { bike.s -= 4.6 * dt; const bp = place(bike.s, -1.15, bike.pos); pose(bike.g, bp, Math.atan2(bp.tx, bp.tz) + Math.PI, dt, false); if (bike.rider) { bike.rider.set({ speed: 0, act: 'sit', leash: null }); bike.rider.update(dt); } if (bike.s < D.s - 60) { bike.on = false; bike.g.visible = false; } }
   // 기다리는 시계
-  const idle = started && D.v < 0.08; if (idle) { waitT += dt; goT = 0; } else { goT += dt; if (goT > 0.8) waitT = 0; }
+  const idle = started && !ended && D.v < 0.08; if (idle) { waitT += dt; waitAll += dt; goT = 0; } else { goT += dt; if (goT > 0.8) waitT = 0; }
   const txt = waitT >= 3 ? '기다리는 중 ' + Math.floor(waitT / 60) + ':' + ('0' + Math.floor(waitT % 60)).slice(-2) : ''; if (txt !== waitShown) { waitShown = txt; if (txt) $('waitc').textContent = txt; $('waitc').classList.toggle('on', !!txt); }
   // 소리
   if (heard) { hold('walk', Math.round(clamp(D.v * 0.35, 0, 0.5) * 10) / 10); birdT -= dt; if (birdT < 0 && sky.cur.night < 0.5) { birdT = rr(3.5, 9); snd('bird' + (1 + Math.floor(rnd() * 6)), rr(0.12, 0.3), { pan: rr(-0.8, 0.8), r: rr(0.94, 1.06) }); } }
@@ -259,7 +263,7 @@ let waitShown = '';
 const CAM = { mode: Q.get('cam') || 'pov', blend: Q.get('cam') === 'drone' || !started ? 1 : 0, yawU: 0, pitchU: 0, lastDrag: -9, orbit: +(Q.get('az') || 0.6), dist: +(Q.get('dist') || 6.5), elev: +(Q.get('el') || 0.36), look: new THREE.Vector3(), eye: new THREE.Vector3(), init: false };
 const hand = new THREE.Vector3(), collar = new THREE.Vector3();
 function updateCamera(dt) {
-  const wantDrone = CAM.mode === 'drone' || !started; CAM.blend = damp(CAM.blend, wantDrone ? 1 : 0, 2.2, dt); if (!CAM.init) { CAM.blend = wantDrone ? 1 : 0; }
+  const wantDrone = CAM.mode === 'drone' || !started || ended; CAM.blend = damp(CAM.blend, wantDrone ? 1 : 0, 2.2, dt); if (!CAM.init) { CAM.blend = wantDrone ? 1 : 0; }
   const portrait = camera.aspect < 0.8; camera.fov = lerp(portrait ? 70 : 54, portrait ? 58 : 44, CAM.blend);
   // 눈높이 시점
   const bob = Math.sin(T * 6.2) * 0.012 * clamp(M.v, 0, 1.5), ey = M.pos.y + 1.52 - 0.5 * (M.cr || 0) + bob, ahead = place(D.s + 9, D.lat * 0.4, tp);
@@ -312,7 +316,7 @@ function frame(now) {
 let drag = null;
 canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now() }; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', (e) => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; CAM.lastDrag = T;
-  if (CAM.mode === 'drone' || !started) { CAM.orbit -= dx * 0.006; CAM.elev = clamp(CAM.elev + dy * 0.004, 0.08, 1.2); } else { CAM.yawU = clamp(CAM.yawU - dx * 0.005, -2.6, 2.6); CAM.pitchU = clamp(CAM.pitchU - dy * 0.004, -0.5, 0.75); } });
+  if (CAM.mode === 'drone' || !started || ended) { CAM.orbit -= dx * 0.006; CAM.elev = clamp(CAM.elev + dy * 0.004, 0.08, 1.2); } else { CAM.yawU = clamp(CAM.yawU - dx * 0.005, -2.6, 2.6); CAM.pitchU = clamp(CAM.pitchU - dy * 0.004, -0.5, 0.75); } });
 const up = (e) => { if (!drag) return; const dy = e.clientY - drag.y0, dx = e.clientX - drag.x0, ms = performance.now() - drag.t; if (CAM.mode === 'pov' && dy > 70 && Math.abs(dx) < 80 && ms < 450) { tug(); CAM.pitchU = 0; }
   else if (Math.hypot(dx, dy) < 10 && ms < 400) { v3.set(D.pos.x, D.pos.y + 0.3, D.pos.z).project(camera); const sx = (v3.x * 0.5 + 0.5) * innerWidth, sy = (-v3.y * 0.5 + 0.5) * innerHeight, r = clamp(900 / Math.max(1, camera.position.distanceTo(dog.group.position)) / 4, 44, 150); if (v3.z < 1 && Math.hypot(e.clientX - sx, e.clientY - sy) < r) pet(); }
   drag = null; };
@@ -327,7 +331,7 @@ const camLabel = () => { $('cam').textContent = CAM.mode === 'pov' ? '목줄' : 
 const sndLabel = () => { $('snd').textContent = DS && DS.mute && DS.mute() ? '소리 끔' : '소리 켬'; }; sndLabel(); $('snd').onclick = () => { if (DS && DS.mute) { DS.mute(!DS.mute()); sndLabel(); } };
 function begin() { if (started && heard) return; if (!started) meetSoon(); started = true; $('start').classList.add('off'); $('hint').classList.add('on'); setTimeout(() => $('hint').classList.remove('on'), 7000);
   if (DS && DS.unlock) { DS.unlock(); heard = true; setTimeout(() => hold('wind', 0.2), 600); } }
-$('begin').onclick = begin; if (started) $('start').classList.add('off');
+$('begin').onclick = begin; $('again').onclick = () => { ended = false; $('end').classList.add('off'); }; if (started) $('start').classList.add('off');
 
 // 미리 돌리기(시험용) · 첫 그림
 place(D.s, 0, D.pos); place(M.s, 0, M.pos); meetSoon(); D.yaw = M.yaw = Math.atan2(D.pos.tx, D.pos.tz);

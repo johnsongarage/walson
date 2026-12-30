@@ -1,8 +1,8 @@
 // 개멍 3D — 사람(다른 견주 · 드론 시점의 나). 그림 파일 없이 거리장으로 빚은 3~4등신 — 큰 둥근 머리 · 벙어리장갑 손 · 둥근 신발.
 // 몸 도형은 한 벌만 굽고 부위(살 · 겉옷 · 바지 · 신발)를 꼭짓점 색으로 표시해 두었다가 재질 uniform 색으로 칠한다 — 여러 명이 도형을 같이 쓴다.
 // 쉬는 자세는 팔을 벌린 A자(팔과 몸통이 녹아 붙지 않게). 앞은 +Z, 오른쪽은 -X, 발바닥 y=0.
-import { THREE, clamp, lerp, damp, smooth, rng } from './core.js?v=6';
-import { buildCreature } from './creature.js?v=6';
+import { THREE, clamp, lerp, damp, smooth, rng } from './core.js?v=7';
+import { buildCreature } from './creature.js?v=7';
 
 const SKIN = '#ff0000', COAT = '#00ff00', PANTS = '#0000ff', SHOE = '#000000';   // 부위 표시(색이 아니라 구분값)
 const BASE_H = 1.415, HIP_Y = 0.49, HIP_X = 0.087, ANK = 0.07, L1 = 0.2, L2 = 0.2, UP = 0.03, HS = 1.175, TAU = Math.PI * 2;   // HS = 머리 배율(머리 모양 · 눈은 반지름 0.2짜리 머리에 맞춰 적고 이만큼 키운다)

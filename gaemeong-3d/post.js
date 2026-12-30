@@ -1,5 +1,5 @@
 // 개멍 3D — 후처리: 밝은 곳이 번지고(블룸), 해에서 빛줄기가 퍼지고, 필름 같은 색으로 눌러 담는다
-import { THREE } from './core.js?v=6';
+import { THREE } from './core.js?v=7';
 
 export function createPost(renderer, opts = {}) {
   const gl = renderer.getContext(), hdr = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float'), TYPE = hdr ? THREE.HalfFloatType : THREE.UnsignedByteType;

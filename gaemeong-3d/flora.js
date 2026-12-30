@@ -1,6 +1,6 @@
 // 개멍 3D — 풀 · 꽃 · 나무. 풀은 카메라를 따라다니는 잎 수만 장(바람에 눕고, 개가 지나가면 헤쳐진다), 나무는 솜사탕 같은 잎 뭉치
-import { THREE, rng, clamp, lerp, tint, at, mergeGeos, paintMat, U } from './core.js?v=6';
-import { MAP_GLSL, GU, WATER, PATH_W } from './world.js?v=6';
+import { THREE, rng, clamp, lerp, tint, at, mergeGeos, paintMat, U } from './core.js?v=7';
+import { MAP_GLSL, GU, WATER, PATH_W } from './world.js?v=7';
 
 // 재질이 두 면을 다 그려도 법선을 뒤집지 않게(풀잎 · 나뭇잎은 앞뒤가 같은 빛을 받는다)
 const NOFLIP = 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;';
