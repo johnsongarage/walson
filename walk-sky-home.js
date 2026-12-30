@@ -83,6 +83,29 @@
   var NAME = (S.dogName && S.dogName()) || '', STAR_NAME = NAME ? NAME + '자리' : '우리 개 별자리';
   // 12/16 가르시아 "배경 그림은 좀 더 연하게": 별자리 뒤 그림을 FIG_DIM만큼 옅게(열두 달 그림자는 같은 날 "산책탭이 아니라 별자리 탭에" — sky.html로)
   var FIG_DIM = .5;
+  // 12/30 시안(refine-sian.html '다듬음') 안에서만 — 밝은 하늘 별자리를 성글게. 가르시아 "낮에는 하늘에 이렇게만 표시하자(우리 개 얼굴 옅은 선) 별 무리가 박히니까 징그러워보여" ·
+  //   "아예 빼기보다 별들이 징그럽게 박혀있는 느낌이 안들게". 앱에 넣을 땐 SPARSE = SCENE
+  var SPARSE = false; try { SPARSE = SCENE && !!(window.frameElement && window.frameElement.getAttribute('data-try') === 'refine'); } catch (e) { SPARSE = false; }
+  function star4(g, x, y, r, col) {   // 빛무리 없는 작은 네 갈래 별
+    g.fillStyle = col; g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r, y); g.quadraticCurveTo(x, y, x, y - r); g.fill();
+  }
+  // 옅은 선(완성한 달은 우리 개 그림, 그 전엔 켜진 별을 이은 줄) + 서로 멀찍이 떨어진 별 몇 개만. 빈 고리·이음 점·같은 날 둘째 별·둘레 별은 안 그림
+  function sparseSky(g, Q, QL, lit) {
+    if (!full) { g.save(); g.strokeStyle = 'rgba(28,46,106,.55)'; g.lineWidth = 1.1; g.lineCap = g.lineJoin = 'round';
+      EDGES.forEach(function (e, i) { if (!(lit[e[0]] && lit[e[1]])) return; if (S.strokePoly) S.strokePoly(g, QL[i], 1); else { g.beginPath(); QL[i].forEach(function (q, k) { k ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); }); g.stroke(); } }); g.restore(); }
+    var X = Q.map(function (q) { return q.x; }), Y = Q.map(function (q) { return q.y; }), x0 = Math.min.apply(0, X), x1 = Math.max.apply(0, X), y0 = Math.min.apply(0, Y), y1 = Math.max.apply(0, Y);
+    var gold = function (a) { return 'rgba(214,150,24,' + a + ')'; };
+    if (full) {   // 완성한 달 — 얼굴은 비워 두고 둘레에 셋만, 멀찍이
+      var hw = (x1 - x0) / 2, hh = (y1 - y0) / 2, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+      [[1.55, -.75, 5.5, 1], [-1.75, -.2, 4, .8], [1.8, .7, 3.4, .7]].forEach(function (o) { star4(g, mx + hw * o[0], my + hh * o[1], o[2], gold(o[3])); });
+      return;
+    }
+    // 채우는 중 — 켜진 큰 별 가운데 가장 최근 것부터, 서로 22픽셀 넘게 떨어진 것 넷까지. 하나도 없으면 첫 자리에 작은 별 하나만 옅게
+    var put = [], list = ITEMS.filter(function (it) { return it.kind === 'major' && lit[it.j]; }).sort(function (p, q) { var c = (p.s || {}).date || '', d = (q.s || {}).date || ''; return c < d ? 1 : c > d ? -1 : 0; });
+    list.forEach(function (it) { if (put.length < 4 && put.every(function (o) { return Math.hypot(o.x - it.q.x, o.y - it.q.y) >= 22; })) put.push(it.q); });
+    put.forEach(function (q, i) { star4(g, q.x, q.y, i ? 4 : 5.5, gold(i ? .8 : 1)); });
+    if (!put.length && Q[0]) star4(g, Q[0].x, Q[0].y, 4.5, 'rgba(28,46,106,.4)');
+  }
   var FIG = new Image(), FIG_S = 6; FIG.onload = function () { FIG_INK = null; kick(); };
   // 12/25 렉 — 그림은 완성한 달에만 보이니(12/23) 완성 전엔 만들지 않음: 열 때마다 별자리 모양을 다시 재느라 느린 폰이 1초쯤 멈췄음
   //   완성한 달은 한 번 만든 그림을 이 탭 세션 동안 다시 씀(그림·달이 바뀌면 새로)
@@ -1080,6 +1103,7 @@
     if (borum && !CALM) figA += .05 + .04 * Math.sin(t / 1800);
     if (full && hp > 2300 && hp < 3500) figA += .22 * Math.max(0, 1 - Math.abs(hp - 2800) / 700);   // ⑦ 아우에 별자리가 답함
     if (CYC) figA = .6 * cFig;
+    var thin = SPARSE && bright; if (thin) figA = .75;   // 낮엔 그림이 옅어졌다 별로 바뀌지 않고 선 그대로
     if (!full) figA = 0;   // 12/23 가르시아 "형상 선을 미리 그려두지 말자" — 그림은 완성한 달에만
     figA *= FIG_DIM;   // 12/16 가르시아 "배경 그림은 좀 더 연하게"
     if (FIG.naturalWidth && figA > .01) {
@@ -1117,13 +1141,14 @@
       });
     }
     // 별·선은 따로 판에 그려 한꺼번에 옅게(그림과 겹쳐 바뀌게 — 별 그리기가 투명도를 직접 정해서)
+    if (thin) sparseSky(g, Q, QL, lit);
     var gMain = g;
-    if (CYC) {
+    if (CYC && !thin) {
       if (cDot <= .005) g = null;
       else { if (!DOT_OFF || DOT_OFF.width !== cv.width || DOT_OFF.height !== cv.height) { DOT_OFF = document.createElement('canvas'); DOT_OFF.width = cv.width; DOT_OFF.height = cv.height; }
         g = DOT_OFF.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, DOT_OFF.width, DOT_OFF.height); g.setTransform(dpr, 0, 0, dpr, 0, 0); }
     }
-    if (g) {
+    if (g && !thin) {
     // ① 아직 안 이어진 줄 — 점선으로 늘 보이게(풍경에선 안 그림 — 선은 차례로 이어지는 것만)
     g.lineCap = 'round';
     g.strokeStyle = bright ? 'rgba(28,46,106,.3)' : 'rgba(205,212,255,.2)'; g.lineWidth = .9; g.setLineDash([1.5, 5]);
@@ -1212,7 +1237,7 @@
       }
     }
     }
-    if (CYC && g) { gMain.save(); gMain.setTransform(1, 0, 0, 1, 0, 0); gMain.globalAlpha = cDot; gMain.drawImage(DOT_OFF, 0, 0); gMain.restore(); }
+    if (CYC && g && !thin) { gMain.save(); gMain.setTransform(1, 0, 0, 1, 0, 0); gMain.globalAlpha = cDot; gMain.drawImage(DOT_OFF, 0, 0); gMain.restore(); }
     g = gMain;
     var tp = full ? Q[12] : LATEST >= 0 && ITEMS[LATEST].q ? ITEMS[LATEST].q : Q[0];
     if (SCENE) return;

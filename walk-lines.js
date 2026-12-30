@@ -398,7 +398,7 @@
       if (now > passNext && !spawn.n && now - t0 < 12000 && !(ownReady('jeans') && PASS_DOGS.some(function (d) { return dogReady(d[0]); }))) passNext = now + 500;   // 느린 인터넷 — 첫 팀은 그림이 다 온 뒤에
       if (now > passNext && !passers.length && !PE && !hushT && !poleWait && !(flopT && now - flopT > 4000)) {   // 전봇대가 있는 동안엔 새 이웃 안 옴
         spawn(passForce || PASS_KINDS[passI++ % PASS_KINDS.length], now);   // 시안은 차례대로 — 다 보게
-        passNext = now + (passForce ? 9000 : 15000 + Math.random() * 6000);   // 15~21초(12/19 가르시아 "조금 더 자주" — 예전 26~34초)
+        passNext = now + (passForce ? 9000 : OPT.only ? 10000 + Math.random() * 4000 : 15000 + Math.random() * 6000);   // 15~21초(12/19 가르시아 "조금 더 자주" — 예전 26~34초)
       }
       var gy = H * .64, fit = 1; if (BOUNDS) { var b0 = bbC || BOUNDS(W, H); gy = b0.top + (b0.bot - b0.top) * .7; fit = Math.max(.5, Math.min(1, (gy - b0.top) / 170)); }   // fit — 작은 폰은 이웃이 시계 글자에 안 닿게 자리만큼 작게(12/23)
       var LN = LANES.map(function (l) { return { dy: l.dy * fit, sc: l.sc * fit, al: l.al }; });   // 뒷배경 땅(발자국 줄 뒤) — 12/19 "너무 뒤로"로 .56에서 앞으로, 예전 H - 172(화면 앞)
@@ -582,7 +582,7 @@
       passBy(now);   // 지나가는 이웃은 뒷배경 — 발자국 아래에 먼저 그림
       // 12/19 가르시아 "드러눕게 해" — [끝내기] 처음 누르면 강아지가 발자국 줄에 철퍼덕(그동안 발자국 멈춤)
       var fl2 = flopT && TRAIL.flop;
-      poleDue(el, fl2);
+      if (!OPT.only) poleDue(el, fl2);   // 12/30 only — 지나가는 이웃만(발자국·코·저절로 오는 전봇대 없음). 핀 [소변]과 [끝내기]에 답하는 그림은 그대로
       var ramping = OPT.ramp && (el - (OPT.rampAt || 0)) / OPT.ramp < Math.floor((bot - top) / STEP) + 1;   // 시안 — 발자국이 다 찍힐 때까지 줄은 제자리
       var hold = ramping || fl2 || (PE && (PE.ph === 'hold' || (OPT.hush && PE.ph === 'pop')));   // 드러눕기·전봇대 킁킁 동안 발자국 멈춤
       if (hold && !flopEl) flopEl = el; if (!hold && flopEl) { flopShift += el - flopEl; flopEl = 0; }
@@ -590,7 +590,7 @@
       var pb = poleStep(el, wel, top, bot);   // 전봇대 밑동 자리(없으면 null)
       var off = reduce ? 0 : (wel / 1100) % 2 * STEP;   // 한 걸음 1.1초 — 천천히 뚜벅뚜벅
       var ph = Math.floor((reduce ? 0 : wel / 1100) / 2);
-      for (var j = -1; j < 9; j++) {
+      if (!OPT.only) for (var j = -1; j < 9; j++) {
         var yy = bot - j * STEP + off; if (yy > bot + 10 || yy < top) continue;
         if (fl2 && yy > bot - 80) continue;   // 드러누운 자리는 비움
         if (pb && pb.hold && Math.abs(yy - pb.y) < 34) continue;   // 킁킁하는 코 자리는 비움
@@ -854,7 +854,7 @@
     }
     // 12/28 산책 비평 10번 — 움직일 게 없을 땐 그리기도 쉼(배터리): 일시정지로 드러누운 지 6초 뒤(이웃·전봇대가 없을 때)와 동작 줄이기에선 1초에 한 번만
     var restT = 0;
-    function restMs(now) { return mode === 'walk' && !PE && !passers.length && (reduce || (flopT && now - flopT > 6200)) ? 1000 : 0; }
+    function restMs(now) { return mode === 'walk' && !PE && !passers.length && (reduce || (flopT && now - flopT > 6200) || (OPT.only && !flopT)) ? 1000 : 0; }
     function wake() { if (!restT) return; clearTimeout(restT); restT = 0; raf = requestAnimationFrame(loop); }
     walkEl.addEventListener('click', function () { if (mode === 'sniff' && !opt.fired) { opt.fired = 1; opt.done && opt.done(); } });   // 누르면 건너뜀
     addEventListener('resize', function () { if (mode) { size(); wake(); } });
