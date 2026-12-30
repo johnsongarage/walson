@@ -1579,6 +1579,7 @@
       if (pos) { pos = 0; show(list[at]); }
       var rain = hero.classList.contains('wx-rain'), t = rain && coaxN % 2 === 0 ? '우산 쓰고 가자!' : COAX[coaxN % COAX.length];
       coaxN++;
+      t = window.WalsonEar && WalsonEar.coax && WalsonEar.coax({ rain: rain, snow: hero.classList.contains('wx-snow'), night: ph === 'night', walked: !!(window.__walsonToday && window.__walsonToday.n) }) || t;   // 12/30 시안 — 조르는 말은 ear-greet.js 한 곳
       var old = sceneDog.querySelector('.wsh-coax'); if (old) old.remove();
       var bb = document.createElement('div'); bb.className = 'wsh-coax'; bb.textContent = t; sceneDog.appendChild(bb);
       requestAnimationFrame(function () { requestAnimationFrame(function () { bb.classList.add('on'); }); });

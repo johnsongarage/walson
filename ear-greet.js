@@ -27,26 +27,31 @@
   function take() { try { localStorage.setItem('walson_ear_at', String(Date.now())); sessionStorage.setItem('walson_ear_s', '1'); } catch (e) { /* 다음에 또 반길 뿐 */ } }
   // 12/23 가르시아 "너야 너다 이거는 흐름상 이상해 — 밖에 진짜 누가 왔는지 알려 주는 것 같은데 '왔어?' 정도면 돼, 느낌표 연출은 빼자"
   //   발소리·"너야? 너다!" 같은 말과 소리 물결·느낌표를 빼고, 온 사람(견주)에게 바로 건네는 한마디만
-  // 12/30 가르시아 "왔어라고 물어볼게아니라 친근함을 느낄수있는 말이어야해. 깨알같은멘트도 추천해봐" — 묻지 않고 반기는 말 + 깨알 + 시간대.
-  //   말 규칙: 한 줄(13자쯤까지) · 밖에서 누가 온 것처럼 말하지 않음(12/23 "너야? 너다!" 뺌) · 기다렸다고 탓하거나 산책을 재촉하지 않음 · 최근 여덟은 건너뜀
-  var LINES = {
-    warm: ['보고 싶었어!', '헤헤, 나 여기!', '쓰담쓰담 해 줘!', '오늘도 반가워!', '네가 제일 좋아!', '내 옆에 앉아!', '얼굴 보니까 좋다!'],
-    fun: ['나 안 잤어. 진짜야.', '소파는 내가 안 그랬어.', '방금 간식 소리 났지?', '꼬리가 먼저 알아봤어!', '네 양말, 내가 지켰어.', '아무 일도 없었어. 아마.', '방금 나 좀 귀여웠지?', '네 자리 데워 놨어!', '폰 말고 나, 나!', '나 부른 거 맞지?'],
-    dawn: ['잘 잤어? 난 네 번 깼어.', '부은 얼굴도 좋아!', '아침이다, 뽀뽀!'],       // 5~11시
-    noon: ['햇볕 자리 맡아 놨어!', '낮잠 같이 잘래?'],                             // 11~17시
-    eve: ['오늘 고생했어!', '이제 나랑 놀 시간!'],                                  // 17~21시
-    late: ['오늘 고생했어!', '이불 데워 놨어!', '같이 눕자, 여기!']                  // 21~5시
+  // 12/30 가르시아 "왔어라고 물어볼게아니라 친근함을 느낄수있는 말" → 스물여섯 가운데 "정도가 쓸만하네"로 고른 넷만. 직전 둘은 건너뜀
+  var HELLO = ['보고 싶었어!', '헤헤, 나 여기!', '쓰담쓰담 해 줘!', '오늘도 반가워!'];
+  // 산책을 조르는 말(같은 날 "산책을 조르는 말들도 추천해봐" — 문구는 제안) — [산책] 탭에서 우리 개를 톡 눌렀을 때만. 앱을 열 때 인사로는 조르지 않음
+  //   고른 인사말과 같은 결로: 짧고 곧은 말, 재치 부린 문장·탓하는 말 없음
+  var COAX = {
+    first: ['산책 가자!', '우리 나가자!', '같이 걷자!', '한 바퀴만, 응?', '나 준비 다 했어!', '바깥 냄새 맡고 싶어!', '문 열어 줘!', '오늘은 어디로 갈까?', '5분만 나갔다 오자!', '나 지금 나가고 싶어!'],   // 오늘 아직
+    again: ['한 바퀴 더!', '또 나가자!', '아까 거기 또 가자!', '한 번만 더, 응?'],   // 오늘 다녀온 뒤
+    rain: ['우산 쓰고 가자!', '비 냄새 맡으러 가자!'],
+    snow: ['눈 밟으러 가자!', '발자국 찍으러 가자!'],
+    night: ['밤 산책 가자!', '별 보러 나가자!']   // 밤 하늘일 때
   };
-  function line() {
-    if (!TRY) return '왔어?';
-    var h = new Date().getHours(), r = Math.random(), said = [];
-    var pool = r < .45 ? LINES.warm : r < .8 ? LINES.fun : h >= 5 && h < 11 ? LINES.dawn : h >= 11 && h < 17 ? LINES.noon : h >= 17 && h < 21 ? LINES.eve : LINES.late;
-    try { said = JSON.parse(localStorage.getItem('walson_ear_said') || '[]'); if (!Array.isArray(said)) said = []; } catch (e) { said = []; }
-    function un(l) { return l.filter(function (s) { return said.indexOf(s) < 0; }); }
-    var l = un(pool); if (!l.length) l = un(LINES.warm.concat(LINES.fun));
+  function fresh(list, key, keep) {   // 최근에 한 말은 빼고 하나
+    var said = []; try { said = JSON.parse(localStorage.getItem(key) || '[]'); if (!Array.isArray(said)) said = []; } catch (e) { said = []; }
+    said = said.slice(0, keep);
+    var l = list.filter(function (s) { return said.indexOf(s) < 0; }); if (!l.length) l = list;
     var s = l[Math.floor(Math.random() * l.length)];
-    try { localStorage.setItem('walson_ear_said', JSON.stringify([s].concat(said).slice(0, 8))); } catch (e) { /* 다음에 또 나올 수 있을 뿐 */ }
+    try { localStorage.setItem(key, JSON.stringify([s].concat(said).slice(0, keep))); } catch (e) { /* 다음에 또 나올 수 있을 뿐 */ }
     return s;
   }
-  window.WalsonEar = { due: due, take: take, line: line, lines: LINES };
+  function line() { return TRY ? fresh(HELLO, 'walson_ear_said', 2) : '왔어?'; }
+  // o = { rain, snow, night, walked } — 시안 밖에선 빈 글(부르는 쪽이 예전 말을 씀). 비·눈·밤이면 셋에 한 번쯤 그 말
+  function coax(o) {
+    if (!TRY) return '';
+    var s = o.rain ? COAX.rain : o.snow ? COAX.snow : o.night ? COAX.night : null;
+    return fresh(s && Math.random() < .35 ? s : o.walked ? COAX.again : COAX.first, 'walson_coax_said', o.walked ? 2 : 5);
+  }
+  window.WalsonEar = { due: due, take: take, line: line, coax: coax, lines: { hello: HELLO, coax: COAX } };
 })();
