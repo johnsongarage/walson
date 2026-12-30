@@ -10190,7 +10190,13 @@
   // 키 낮은 폰(화면 높이 720 아래 — 아이폰 SE 등)은 덜 당김(12/12 디자인 점검 — 1.5배면 바닥만 꽉 차고 벽·소품이 안 보임)
   var ihC = viewH(); addEventListener('resize', function () { ihC = viewH(); });
   function dogZ() { return ihC < 720 ? 1.2 : DOG_Z; }   // 12/20 렉 — 화면 높이는 바뀔 때만 읽음
-  function rvTarget() { return RV === 'dog' ? dogZ() : RV === 'whole' ? Math.min(1, fitWhole * 0.98) : null; }
+  // 12/30 가르시아 "뷰제어는 다른 버튼을 하나더 만들어서 · 저 뷰관련 버튼을 안만지고도 잘 구경할수 있게 만드는게 중요해보여" — 아직 시안(refine-sian.html '다듬음') 안에서만.
+  //   ① 처음부터 방이 벽 끝까지 화면 폭에 꽉 차게(예전엔 1.5배로 당겨 오른쪽이 잘린 채 시작 — 우리 개 가까이는 행동할 때 저절로 2초, 12/29) ② 손으로 끌거나 키우면 그 크기 그대로 두고, RV_IDLE초 안 만지면 다시 우리 개를 따라감
+  //   ③ 보기 버튼 하나(방 전체 · 우리 개 가까이 · 전체 화면), [⋯]는 기능만. 앱에 넣을 땐 RV_TRY = true
+  var RV_TRY = false; try { RV_TRY = !!(window.frameElement && window.frameElement.getAttribute('data-try') === 'refine'); } catch (e) { RV_TRY = false; }
+  var RV_IDLE = 8, rvZ = 0, rvHandAt = 0;   // rvZ: 0 = 처음 모습, 아니면 고른(손으로 맞춘) 배율
+  function rvMid() { return Math.min(dogZ(), fitWhole * 1.08); }
+  function rvTarget() { return RV === 'dog' && RV_TRY ? rvZ || rvMid() : RV === 'dog' ? dogZ() : RV === 'whole' ? Math.min(1, fitWhole * 0.98) : null; }
   function rvPt() { var d = ctlDog(), p = P(d.i, d.j); return { x: p.x, y: p.y - 18 }; }
   function rvCenter() { return { x: XC, y: (TALL_Y0 + RY1) / 2 }; }
   function rvSync(anim) {
@@ -10204,7 +10210,7 @@
   }
   function rvBtn() {
     var b = $('wholebtn'); if (!b) return;
-    var on = rvOn(); b.hidden = !on; if (!on) { $('dogring').hidden = true; return; }
+    var on = rvOn(); b.hidden = !on; if (RV_TRY && $('viewbtn')) $('viewbtn').hidden = !on; if (!on) { $('dogring').hidden = true; return; }
     var w = RV === 'whole';
     if (b.__w === w) return; b.__w = w;
     b.classList.toggle('back', w);
@@ -10232,6 +10238,10 @@
     rvBtn(); lightBtn();
     var r = $('dogring');
     if (r && !r.hidden) { var p = rvPt(); r.style.left = ((p.x - OX) * K) + 'px'; r.style.top = ((p.y + 6 - OY) * K) + 'px'; }
+    if (RV_TRY && RV === 'hand') {
+      if (pan || pz || drag || !rvHandAt) rvHandAt = nowSec();
+      else if (rvOn() && nowSec() - rvHandAt > RV_IDLE) { rvHandAt = 0; rvZ = zoom; RV = 'dog'; rvGlide = false; }   // 배율은 그대로, 우리 개가 가운데에서 벗어나 있으면 스르륵
+    }
     if (!rvOn() || RV === 'hand' || pan || pz) return;
     var t = rvTarget();
     if (t != null && Math.abs(zoom - t) > 0.01) { rvSync(true); return; }   // 꾸미기·전체 화면·다른 방에서 돌아옴 — 보던 대로
@@ -10251,6 +10261,33 @@
     rvSync(true);
     if (RV === 'whole') rvRing(); else $('dogring').hidden = true;
   });
+  if (RV_TRY) (function rvMenu() {
+    var st = $('stage'), b = el('button', 'viewbtn'), m = el('div', 'viewrow'), wb = null;
+    b.type = 'button'; b.id = 'viewbtn'; b.title = '보기'; b.setAttribute('aria-label', '보기 — 방 전체·가까이·전체 화면'); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'viewrow');
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20.5 20.5M7.5 10.5h6M10.5 7.5v6"/></svg>';
+    m.id = 'viewrow'; m.hidden = true;
+    function now() { return RV === 'whole' || (RV === 'dog' && !rvZ) ? 'whole' : RV === 'dog' && Math.abs(rvZ - dogZ()) < 0.01 ? 'near' : ''; }
+    function open(on) {
+      if (on && !wb) wb = WalsonBack(function () { wb = null; open(false); }); else if (!on && wb) { wb.done(); wb = null; }
+      m.hidden = !on; b.setAttribute('aria-expanded', String(on));
+      if (on) { vtOpen(false); var n = now(); Array.prototype.forEach.call(m.children, function (x) { if (x.__k !== 'full') x.setAttribute('aria-pressed', String(x.__k === n)); }); }
+    }
+    [['whole', '방 전체'], ['near', '우리 개 가까이'], ['full', '전체 화면']].forEach(function (o) {
+      var x = el('button', '', o[1]); x.type = 'button'; x.__k = o[0]; m.appendChild(x);
+      x.addEventListener('click', function (e) {
+        e.stopPropagation(); open(false);
+        if (o[0] === 'full') { $('fullbtn').click(); return; }
+        rvAuto = false; rvGlide = false; rvHandAt = 0; wholeAt = performance.now();
+        if (BLOOM && !veilUp()) { BL.on = true; blFinish(); }
+        RV = 'dog'; rvZ = o[0] === 'near' ? dogZ() : 0;
+        rvSync(true); $('dogring').hidden = true;
+      });
+    });
+    st.appendChild(b); st.appendChild(m);
+    b.addEventListener('click', function (e) { e.stopPropagation(); open(m.hidden); });
+    document.addEventListener('pointerdown', function (e) { if (!m.hidden && !(e.target.closest && e.target.closest('#viewrow, #viewbtn'))) open(false); }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !e.defaultPrevented && !m.hidden) { e.preventDefault(); open(false); b.focus({ preventScroll: true }); } });
+  })();
   canvas.addEventListener('click', function (e) {   // 방 전체로 줄인 채 우리 개를 누르면 다시 당김(우리 개는 평소처럼 반응)
     if (!rvOn() || RV !== 'whole') return;
     var q = at(e), d = ctlDog(), p = P(d.i, d.j);
