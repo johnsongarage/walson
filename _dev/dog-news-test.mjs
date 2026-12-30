@@ -165,3 +165,19 @@ test('모든 추천 문장 — 값을 넣어도 자리가 안 남고 받침 조�
     });
   });
 });
+
+test('시안 후보 문장(dog-news-more.js) — 종류마다 일곱, 추천과 안 겹치고 같은 규칙', () => {
+  const M = createRequire(import.meta.url)('../dog-news-more.js');
+  assert.deepEqual(Object.keys(M), N.KINDS);
+  const seen = new Set();
+  N.KINDS.forEach((k) => {
+    assert.equal(M[k].length, 7, k + ' 일곱 문장');
+    M[k].concat(N.LINES[k]).forEach((line) => { assert.ok(!seen.has(line), '겹침: ' + line); seen.add(line); });
+    M[k].forEach((line) => {
+      assert.doesNotMatch(line.replace(/\{w\}가/g, ''), /\}(?![ .,?!분개]|$)/, line);
+      const t = N.fill(line, { d: '일주일', w: '그저께', h: '비 오는데', n: k === 'nth' ? '365번째' : '3', m: 50 });
+      assert.doesNotMatch(t, /[{}]/, line);
+      assert.ok(t.length <= 34, '두 줄 안(' + t.length + '): ' + t);
+    });
+  });
+});
