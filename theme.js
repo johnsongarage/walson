@@ -201,7 +201,7 @@
   var H = 'html[data-palette]';
   var MONO_FONT = "'IBM Plex Sans KR', WalsonSans, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
   var MONO_FONT_URL = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap';
-  var RF_FONT_URL = 'https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Nanum+Pen+Script&family=Archivo:wdth,wght@118,800&display=swap';
+  var RF_FONT_URL = 'https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Dongle&family=Archivo:wdth,wght@118,800&display=swap';
   var BIG = "'Black Han Sans', WalsonSans, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
   var css = '';
   Object.keys(PALETTES).forEach(function (k) {
@@ -413,7 +413,7 @@
     });
   }
   if (PALETTES[key].mono) monoFiles();
-  if (RF) cssFiles([[RF_FONT_URL, 'walson-rf-font'], ['refine.css?v=2', 'walson-rf-css']]);   // 맨 뒤 — 위 것들보다 앞서게
+  if (RF) cssFiles([[RF_FONT_URL, 'walson-rf-font'], ['refine.css?v=3', 'walson-rf-css']]);   // 맨 뒤 — 위 것들보다 앞서게
 
   // 왈슨 카툰 제목 글꼴(주아) — 카툰일 때만
   function toonFont() {
