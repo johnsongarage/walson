@@ -201,7 +201,7 @@
   var H = 'html[data-palette]';
   var MONO_FONT = "'IBM Plex Sans KR', WalsonSans, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
   var MONO_FONT_URL = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap';
-  var RF_FONT_URL = 'https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Dongle&family=Archivo:wdth,wght@118,800&display=swap';
+  var RF_FONT_URL = 'https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Poor+Story&family=Archivo:wdth,wght@118,800&display=swap';
   var BIG = "'Black Han Sans', WalsonSans, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
   var css = '';
   Object.keys(PALETTES).forEach(function (k) {
