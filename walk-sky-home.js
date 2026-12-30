@@ -799,6 +799,9 @@
   var go = document.createElement('a'); go.href = go0 ? go0.getAttribute('href') : 'go.html'; go.textContent = go0 ? go0.textContent : '산책 나가기';
   var af = document.createElement('button'); af.type = 'button'; af.textContent = '다녀온 산책 적기';   // 12/15 가르시아 '이미 다녀왔어요로 해서 좌우 반반'
   // 12/23 이름은 '이미 다녀왔어요'에서 '다녀온 산책 적기'로 — 버튼 밑 설명 한 줄은 넣었다가 뺌(가르시아 "텍스트가 너무 많아보인다. 설명빼줘")
+  // 12/30 가르시아 "너무 길어" → "나가기 · 다녀왔어요로 시안에 넣어줘" — 산책 전이든 뒤든 늘 같은 말(산책 중 [산책 화면으로 돌아가기]는 그대로).
+  //   아직 시안(refine-sian.html '다듬음') 안에서만 — 앱에 넣을 땐 SPARSE 조건을 뺌
+  if (SPARSE) { if (/나가기$/.test(go.textContent)) go.textContent = '나가기'; af.textContent = '다녀왔어요'; }
   af.addEventListener('click', function () { if (af0) af0.click(); });
   // 12/15 첫인상 — 누르는 순간 눌림(아이폰은 touchstart가 있어야 :active), 나갈 땐 풍경이 길 안쪽으로 다가가듯 0.2초 뒤 넘어감
   go.className = 'wsh-go';
