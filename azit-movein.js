@@ -9,7 +9,7 @@
   'use strict';
   var KEY = 'walson_movein';
   var BOX = [
-    { q: '어디에 앉힐까요?', o: ['cushion_yellow', 'cushion_blue', 'cushion_pink', 'cushion_mint', 'house_bed_flat', 'house_bed_fluffy'] },
+    { q: '어디에 앉힐까요?', o: ['cushion_blue', 'donut_cushion', 'house_bed_fluffy', 'cushion_mint', 'house_bed_flat'] },   // 앞에서 셋이 보임(12/30 노란 방석·꽃 방석 뺌)
     { q: '뭘 놓을까요?', o: ['table_small', 'shelf_cubby', 'shelf_ladder', 'basket', 'basket_wicker', 'house_robot'] },
     { q: '바닥엔 뭘 깔까요?', o: ['rug', 'cozy_rug', 'mat', 'house_blanket', 'cozy_blanket'] }
   ];
@@ -18,7 +18,7 @@
     { id: 'wall', t: '벽 색 바꾸기', go: '고르기', gift: ['mirror_wall', 'house_clock', 'house_calendar'] },
     { id: 'dog', t: '사진으로 우리 개 그리기', go: '그리기', gift: ['photo', 'throne', 'house_vase'] },
     { id: 'visit', t: '모델하우스 구경하기', go: '구경하기', gift: ['donut_cushion', 'cozy_basket', 'house_shoes'] },
-    { id: 'walk', t: '첫 산책 다녀오기', sub: '강아지 소파와 선물 상자가 와요' }
+    { id: 'walk', t: '첫 산책 다녀오기', sub: '버섯 램프와 선물 상자가 와요' }
   ];
   // 방 그림 = 앱 모델하우스를 우리 개 자리만 비우고 찍은 것(icons/azit-room/tour_*.webp). at = 우리 개 발 자리(그림 %)
   var TOUR = [
@@ -71,6 +71,7 @@
       });
       save();
     }
+    st.box.forEach(function (b) { if (b.k === 0 && !b.p && b.o.indexOf('cushion_yellow') >= 0) { var o = BOX[0].o.filter(free).slice(0, 3); if (o.length > 1) { b.o = o; save(); } } });   // 12/30 아직 안 연 상자는 새 방석으로
     function def(id) { return TODO.filter(function (t) { return t.id === id; })[0]; }
     function boxes() { return st.end ? [] : st.box.filter(function (b) { return !b.p; }); }
     function check() {   // 한 것 표시 — 새로 끝난 게 있으면 true
@@ -176,7 +177,7 @@
       var rd = ready().length;   // 첫 산책을 맨 위, 혼자 진한 노랑으로(12/26) — 받을 것이 있으면 [받기]가 먼저
       st.todo.slice().sort(function (a, b) { return (b.id === 'walk') - (a.id === 'walk'); }).forEach(function (t) {
         var d = def(t.id), li = el('li'), walk = t.id === 'walk', got = walk ? !!st.done.walk : !!st.got[t.id], dn = !!st.done[t.id], tx = el('span', '', d.t);
-        li.appendChild(pic(walk ? 'house' : t.g)); li.appendChild(tx);
+        li.appendChild(pic(walk ? 'hotel_lamp' : t.g)); li.appendChild(tx);
         tx.appendChild(el('small', '', got ? '받았어요' : walk ? d.sub : dn ? it(t.g).name + ' 도착' : t.id === 'move' && st.mv.length ? st.mv.length + ' / 3개 옮겼어요' : t.id === 'move' ? '눌러서 고른 뒤 끌어요' : it(t.g).name));
         if (got) li.className = 'got';
         else {
