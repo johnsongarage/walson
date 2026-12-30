@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>개멍</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Poor+Story&display=swap">
+<style>
+  /* 12/30 가르시아 "2D 시험판 만들기" — 개를 안 키우는 사람이 '내 개'로 느끼는지, 다음 날 또 여는지 보려는 시안.
+     만남(이름) → 산책(gaemeong-back-sian.html?try=1) → 돌아온 방 → 다음 날. 문구·순서는 Claude 안.
+     적는 곳은 이 기기의 sian_gmtry_v1 하나, 어디에도 보내지 않는다. 산책 다이어리(별·기록)와 섞지 않는다. ?day=1 다음 날 미리 보기 · ?reset=1 처음부터 */
+  :root { --ink: #1b1b1b; --soft: #5a5a5a; --hair: #d9d9d2; --sun: #ffe347; --wine: #6e2f38; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; justify-content: center; background: #f2f2ee; color: var(--ink); font: 400 17px/1.45 'Gowun Dodum', -apple-system, 'Noto Sans KR', sans-serif; word-break: keep-all; }
+  .app { display: flex; flex-direction: column; width: 100%; max-width: 480px; height: 100dvh; background: #fff; overflow: hidden; }
+  #room { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #d5c1b1 url(icons/azit-hd/room_smooth.webp) 50% 80% / auto 128% no-repeat; }
+  #dog { position: absolute; left: 50%; bottom: 13%; width: 300px; height: 260px; margin-left: -150px; padding: 0; border: 0; background: none; cursor: pointer; }
+  #dog canvas { display: block; width: 100%; height: 100%; }
+  #dog.hop canvas { animation: hop .42s ease-out; }
+  @keyframes hop { 40% { transform: translateY(-20px); } }
+  #say { position: absolute; left: 50%; bottom: calc(13% + 226px); width: max-content; max-width: 90%; padding: 8px 16px 7px; border: 1.5px solid var(--ink); border-radius: 12px; background: #fff; transform: translateX(-50%); text-align: center; font: 400 22px/1.2 'Poor Story', 'Gowun Dodum', sans-serif; }
+  #say::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 9px; height: 9px; margin-left: -5px; background: #fff; border: solid var(--ink); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+  #say.off { visibility: hidden; }
+  #pane { flex: none; min-height: 197px; padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); }
+  #pane h1 { margin: 0 0 14px; font-size: 21px; font-weight: 400; line-height: 1.4; }
+  #pane p { margin: -6px 0 14px; color: var(--soft); font-size: 16px; }
+  input { width: 100%; height: 52px; margin-bottom: 10px; padding: 0 14px; border: 1px solid var(--ink); border-radius: 10px; background: #fff; color: inherit; font: inherit; font-size: 18px; }
+  .go, .pick button { min-height: 52px; border: 1px solid var(--ink); border-radius: 10px; background: #fff; color: inherit; font: inherit; cursor: pointer; }
+  .go { display: block; width: 100%; font-size: 18px; }
+  .go.sun { border-color: var(--sun); background: var(--sun); }
+  .pick { display: flex; gap: 8px; } .pick button { flex: 1; }
+  .txt { display: block; min-height: 44px; margin: 6px auto 0; padding: 0 12px; border: 0; background: none; color: var(--soft); font: inherit; font-size: 16px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--wine); outline-offset: 2px; }
+  @media (max-height: 640px) { #dog { transform: scale(.8); transform-origin: 50% 100%; bottom: 8%; } #say { bottom: calc(8% + 184px); } }
+  @media (prefers-reduced-motion: reduce) { #dog.hop canvas { animation: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="room"><div id="say" class="off" role="status"></div><button id="dog" type="button" aria-label="강아지 부르기"><canvas></canvas></button></div>
+  <div id="pane"></div>
+</div>
+<script src="plaza-data.js?v=2"></script>
+<script src="gaemeong-data.js?v=8"></script>
+<script src="dog-sound.js?v=7"></script>
+<script>
+(function () {
+  'use strict';
+  var K = 'sian_gmtry_v1', Q = new URLSearchParams(location.search), S = {};
+  try { S = JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) { S = {}; }
+  if (Q.get('reset') === '1') { S = {}; try { localStorage.removeItem(K); } catch (e) { /* 없음 */ } history.replaceState(null, '', location.pathname); }
+  function save() { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) { /* 못 적으면 이번만 */ } }
+  function key(d) { return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  var today = key(new Date()), yest = key(new Date(new Date().setDate(new Date().getDate() - 1)));
+  var $ = function (i) { return document.getElementById(i); }, pane = $('pane'), sayEl = $('say'), dogEl = $('dog');
+  function last(n) { var c = n.charCodeAt(n.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 > 0; }
+  var nm = function () { return S.name || '강아지'; }, call = function () { return nm() + (last(nm()) ? '아' : '야'); }, obj = function () { return nm() + (last(nm()) ? '을' : '를'); }, sub = function () { return nm() + (last(nm()) ? '이가' : '가'); };
+
+  // ── 비글 — 산책 시안과 같은 그림 ──
+  var P = PLAZA_DATA.breeds.beagle.cuts, A = GAEMEONG_DATA.act.beagle.cuts, cv = dogEl.querySelector('canvas'), g = cv.getContext('2d'), IM = {}, cut = 'sit', wag = 0;
+  ['icons/plaza/beagle.webp?v=2', 'icons/gaemeong/beagle_act.webp?v=4'].forEach(function (u, i) { var m = new Image(); m.onload = function () { IM[i] = m; draw(); }; m.src = u; });
+  var RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), dpr = Math.min(3, window.devicePixelRatio || 1);
+  cv.width = 300 * dpr; cv.height = 260 * dpr;
+  function draw() {
+    var c = P[cut], m = IM[0]; if (!c) { c = A[cut]; m = IM[1]; } g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, 300, 260); if (!m || !c) return;
+    var k = 1.05, w = c[2] * k, h = c[3] * k, t = performance.now() / 1000, br = RM ? 1 : 1 + Math.sin(t * 2.4) * .008, y = 250;
+    g.fillStyle = 'rgba(60,45,20,.16)'; g.beginPath(); g.ellipse(150, y - 3, w * .42, 10, 0, 0, 7); g.fill();
+    g.save(); g.translate(150, y); if (wag && !RM) g.rotate(Math.sin(t * 14) * .025); g.drawImage(m, c[0], c[1], c[2], c[3], -w / 2, -h * br, w, h * br); g.restore();
+  }
+  (function loop() { draw(); requestAnimationFrame(loop); })();
+  var T = [];
+  function later(ms, f) { T.push(setTimeout(f, ms)); }
+  function stop() { T.forEach(clearTimeout); T = []; }
+  function hop() { dogEl.classList.remove('hop'); void dogEl.offsetWidth; dogEl.classList.add('hop'); }
+  function say(w) { sayEl.textContent = w || ''; sayEl.classList.toggle('off', !w); }
+  function snd(n, v) { if (window.DogSound) { DogSound.unlock(); DogSound.play(n, { v: v || .4 }); } }
+
+  // ── 아래 칸 ──
+  function make(tag, cls, text, fn) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (fn) e.addEventListener('click', fn); return e; }
+  function fill() { pane.textContent = ''; [].forEach.call(arguments, function (e) { if (e) pane.appendChild(e); }); }
+  function walk() { location.href = 'gaemeong-back-sian.html?try=1&dog=beagle&name=' + encodeURIComponent(nm()); }
+  function restart() { if (!confirm(obj() + ' 지우고 처음부터 할까요?')) return; S = {}; save(); try { localStorage.removeItem(K); } catch (e) { /* 없음 */ } meet(); }
+  function waited() { var w = S.wait || 0; return (w >= 60 ? Math.floor(w / 60) + '분 ' : '') + (w % 60 || w < 60 ? w % 60 + '초' : ''); }
+
+  // ── 만남 ──
+  function meet() {
+    stop(); say(''); cut = 'sit'; wag = 0; tapF = function () { cut = 'tilt'; later(1200, function () { cut = 'sit'; }); };
+    var f = make('form'), i = make('input'), b = make('button', 'go sun', '이름 부르기');
+    i.maxLength = 6; i.placeholder = '이름'; i.autocomplete = 'off'; i.setAttribute('aria-label', '강아지 이름'); i.enterKeyHint = 'done'; b.type = 'submit'; f.appendChild(i); f.appendChild(b);
+    f.addEventListener('submit', function (e) { e.preventDefault(); var v = i.value.trim(); if (!v) { i.focus(); return; } i.blur(); S = { name: v, met: today, opens: [today] }; save(); named(); });
+    fill(make('h1', '', '아직 이름이 없는 비글이에요.'), f);
+  }
+  function named() {
+    stop(); cut = 'tilt'; say('…' + nm() + '?'); snd('whine2', .3); tapF = pat;
+    fill(make('h1', '', call() + '.'));
+    later(1700, function () { say('응. 그거 나 할래.'); cut = 'pant0'; wag = 1; hop(); snd('yap1', .4); });
+    later(3300, function () { fill(make('h1', '', '문 쪽을 자꾸 봐요.'), make('button', 'go sun', '같이 나가기', walk)); });
+    later(4300, function () { cut = 'alert'; wag = 0; say('밖에서 무슨 냄새 났어.'); });
+  }
+  // ── 돌아온 방 ──
+  var HOME = ['발에서 아직 밖 냄새 나.', '물 맛있다. 걸어서 그래.', '자는 거 아니야. 생각 중이야.'];
+  function home() {
+    stop(); cut = 'liep0'; wag = 0; say(HOME[(S.walks || 1) % HOME.length === 0 ? 2 : (S.walks || 1) % HOME.length - 1]); tapF = pat;
+    var pick = make('div', 'pick');
+    ['응', '글쎄', '아니'].forEach(function (a) { pick.appendChild(make('button', '', a, function () { S.ans = a; S.home = 0; save(); bye(); })); });
+    fill(make('h1', '', '오늘 나는 ' + obj() + ' ' + waited().trim() + ' 기다렸어요.'), make('p', '', '내일도 ' + obj() + ' 보러 올 것 같아요?'), pick);
+  }
+  function bye() {
+    stop(); say(''); cut = 'sleep'; tapF = function () { say('…응?'); later(1300, function () { say(''); }); };
+    fill(make('h1', '', sub() + ' 잠들었어요. 내일 또 봐요.'), make('button', 'go', '한마디 보내기', send), make('button', 'txt', '내일 모습 미리 보기', function () { next(true); }), make('button', 'txt', '한 번 더 나가기', walk));
+  }
+  // ── 다음 날 — 어제 진짜로 있었던 일만 꺼낸다 ──
+  var MEM = {
+    friend: '만난 애, 또 보고 싶어.', refuse: '내가 앉았던 데, 볕이 좋았어.', pigeon: '그 비둘기, 오늘은 진짜야.', along: '옆에서 걷던 애, 오늘도 나올까?', bike: '내가 쫓아낸 거, 안 돌아왔지?',
+    leaves: '그 낙엽, 아직 있을까?', cart: '그 붕어빵 냄새, 꿈에 나왔어.', water: '그 물맛, 생각났어.', fork: '안 간 길 있잖아. 거기 궁금해.', spot: '맡다 만 데 있어. 가야 돼.', rest: '쉬었던 데, 좋더라.', pole: '그 전봇대, 답장 왔을걸.' };
+  function memory(when) {
+    var L = (S.log || []), out = [];
+    Object.keys(MEM).forEach(function (k) { if (L.indexOf(k) < 0 || (k === 'water' && !S.water)) return; out.push(when + ' ' + MEM[k]); });
+    if (S.tugs) out.push(when + ' 줄 ' + S.tugs + '번 당겼지. 괜찮아.'); else if (L.length) out.push(when + ' 줄 한 번도 안 당겼지. 알고 있었어.');
+    out.splice(1, 0, when + ' 나 ' + waited().trim() + ' 기다려 줬지. 세고 있었어.'); return out;
+  }
+  function next(preview) {
+    stop(); var when = preview || S.day === yest ? '어제' : '저번에', L = memory(when), i = 0;
+    cut = 'sit'; wag = 1; say('왔어?'); hop();
+    later(1500, function () { cut = 'tilt'; wag = 0; say(L[0]); });
+    tapF = function () { stop(); i = (i + 1) % L.length; cut = i % 2 ? 'beg' : 'tilt'; hop(); snd(i % 2 ? 'whine2' : 'yap1', .35); say(L[i]); };
+    fill(make('h1', '', preview ? '내일 열면 이렇게 기다려요.' : (S.opens || []).length + '번째 만나는 날이에요.'), make('button', 'go sun', preview ? '알겠어요' : '오늘도 나가기', preview ? bye : walk), preview ? null : make('button', 'txt', '처음부터 다시', restart));
+  }
+  function send() {   // 만든 사람에게 한마디 — 누른 사람이 직접 고른 곳으로만 간다
+    var t = '개멍 — ' + nm() + '\n' + waited().trim() + ' 기다렸어요 · 산책 ' + (S.walks || 0) + '번 · 연 날 ' + (S.opens || []).length + '일\n내일도 보러 올 것 같아요? ' + (S.ans || '-'), b = this;
+    if (navigator.share) { navigator.share({ text: t }).catch(function () { /* 닫음 */ }); return; }
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { b.textContent = '복사했어요'; }, function () { b.textContent = '복사하지 못했어요'; });
+  }
+  // 톡
+  var tapF = null;
+  function pat() { hop(); wag = 1; snd('yap2', .35); later(900, function () { wag = 0; }); }
+  dogEl.addEventListener('click', function () { if (tapF) tapF(); });
+
+  function open() {
+    if (S.name && S.opens && S.opens.indexOf(today) < 0) { S.opens.push(today); save(); }
+    if (!S.name) meet();
+    else if (!S.day) named();
+    else if (Q.get('day') === '1') next(true);
+    else if (S.day !== today) next(false);
+    else if (S.home) home();
+    else bye();
+  }
+  window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
+  open();
+  window.__try = { mem: function (l, t) { S.log = l; S.tugs = t; return memory('어제'); } };   // 점검용
+})();
+</script>
+</body>
+</html>

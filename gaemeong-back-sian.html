@@ -116,6 +116,16 @@
   #begin { height: 58px; padding: 0 34px; border-radius: 20px; border: 0; background: #ffd34d; box-shadow: 0 4px 0 #c9992a; font: 900 19px Pretendard, sans-serif; color: #3a2a1c; }
   #start small { margin-top: 18px; font-size: 12px; font-weight: 600; opacity: .7; }
   #start.off { display: none; }
+  /* 12/30 가르시아 "2D 시험판 만들기" — ?try=1: 시험판(gaemeong-try-sian.html)이 부르는 짧은 산책. 고르는 단추·지어낸 숫자를 숨기고, 일이 끝난 뒤 개가 세 번 말한다 */
+  .try #back, .try #sky, .try #breed, .try #name, .try #start small, .try #start b { display: none; }
+  .try #snd { right: 12px; }
+  .try, .try .chip, .try #cap b, .try #waitc, .try #start p, .try #start button { font-family: 'Gowun Dodum', Pretendard, sans-serif; }
+  .try #begin { background: #ffe347; box-shadow: none; color: #1b1b1b; border-radius: 10px; font-weight: 400; }
+  .try #later { box-shadow: none; border-radius: 10px; font-weight: 400; color: #1b1b1b; }
+  #talk { position: absolute; left: 0; top: 0; width: max-content; max-width: 86%; padding: 7px 14px 6px; border: 1.5px solid #1b1b1b; border-radius: 12px; background: #fff; color: #1b1b1b; font: 400 20px/1.2 'Poor Story', 'Gowun Dodum', sans-serif; text-align: center; opacity: 0; transition: opacity .18s; pointer-events: none; }
+  #talk.on { opacity: 1; }
+  #fade { position: absolute; inset: 0; background: #fff; opacity: 0; transition: opacity .7s; pointer-events: none; }
+  #fade.on { opacity: 1; }
 </style>
 </head>
 <body>
@@ -127,10 +137,12 @@
   <select class="chip" id="breed" aria-label="견종"></select>
   <div id="cap" aria-live="polite"><b></b></div>
   <div id="waitc"></div>
+  <div id="talk" role="status"></div>
   <div id="tally"></div>
   <button id="shot" type="button" aria-label="사진 찍기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></button>
   <button id="treat" type="button" aria-label="간식 주기"><img src="icons/ui/jerky.webp" alt=""><b>3</b></button>
   <div id="start"><div><b>개멍</b><p id="lazy">아직 앉아 있습니다</p></div><div><input id="name" maxlength="8" placeholder="개 이름 (안 적어도 돼요)" autocomplete="off" enterkeyhint="done"><div class="row"><button id="later" type="button">5분만…</button><button id="begin" type="button">산책 가자</button></div><small>줄을 아래로 당기면 "가자" · 개도, 길가 것들도 눌러 보세요<br>다녀간 개 숫자는 시안용으로 지어낸 것</small></div></div>
+  <div id="fade"></div>
   <div id="end"><small>다녀왔습니다</small><b id="endline"></b><i id="endsum"></i><p id="endme"></p><button id="again" type="button">한 번 더</button></div>
 </div>
 <script src="plaza-data.js?v=2"></script>
@@ -144,7 +156,9 @@
   // 화면 가로(가상 점) · 렌즈(클수록 망원) · 내 눈높이(m) · 길 반폭(m) · 줄이 다 풀린 거리 · 편하게 걷는 거리 · 견종 컷 1점이 몇 m(비글 선 키 0.66m)
   var VW = 390, F = 340, CAMH = 1.5, PW = 0.95, LMAX = 2.7, LREST = 1.9, PXM = 0.0034;
   var FAST = Math.max(0.25, Math.min(8, Number(Q.get('fast')) || 1));
-  var CALM = Q.get('quick') !== '1';   // 느긋한 걸음이 기본(12/29 밤 "느긋한건 몇분컷이냐" → 여덟 가지 6분쯤 → "그래라"). ?quick=1 이면 일이 금방금방 이어지는 구경용(전의 "이벤트 주기를 줄여줘 다른 유저들이 빠르게 볼수있게")
+  var TRY = Q.get('try') === '1';   // 시험판에서 온 짧은 산책(12/30)
+  if (TRY) { document.body.classList.add('try'); var fl = document.createElement('link'); fl.rel = 'stylesheet'; fl.href = 'https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Poor+Story&display=swap'; document.head.appendChild(fl); }
+  var CALM = !TRY && Q.get('quick') !== '1';   // 느긋한 걸음이 기본(12/29 밤 "느긋한건 몇분컷이냐" → 여덟 가지 6분쯤 → "그래라"). ?quick=1 이면 일이 금방금방 이어지는 구경용(전의 "이벤트 주기를 줄여줘 다른 유저들이 빠르게 볼수있게")
   var stage = document.getElementById('stage'), cv = document.getElementById('cv'), g = cv.getContext('2d');
   var W = 0, H = 0, S = 1, VH = 844, HZ = 260, hz = 260;
   var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
@@ -521,10 +535,11 @@
       yield* walkTo(dog, rr(-0.3, 0.3), o.z - 4.4, 1.05);
       focus = o; say(dog, '!', 0.7); hop(dog); snd('hup', { v: 0.4 }); cap('전봇대'); yield* spotted(dog, 0.9);
       yield* walkTo(dog, o.X - 0.52, o.z - 0.12, 2.3);
-      var tr = { X: o.X - 0.22, z: o.z, n: 24 + Math.floor(R() * 40) };
+      var tr = { X: o.X - 0.22, z: o.z, n: 24 + Math.floor(R() * 40) }; if (TRY) tr = null;   // 지어낸 숫자는 시험판에서 안 보임
+     
       dog.face = 1; cap('전봇대 냄새'); yield* sniff(dog, CALM ? rr(16, 24) : rr(10, 14), '아직 맡는 중', tr, true);   // 전봇대는 오래 — 기다림이 내용이다
       dog.face = -1; cap('쉬'); yield* pee(dog, o.X - 0.1, o.z);
-      cap('오늘 ' + (tr.n + 1) + '번째'); yield* kick(dog); yield* wait(dog, 1); cap('');
+      cap(tr ? '오늘 ' + (tr.n + 1) + '번째' : ''); yield* kick(dog); yield* wait(dog, 1); cap('');
     },
 
     // 갈림길 — 개가 가고 싶은 쪽으로 끈다. 그냥 두면 그쪽으로, 줄을 당기면 돌아보고 다른 쪽으로 간다
@@ -554,10 +569,10 @@
       var sp = SPOTS[spotN % SPOTS.length], s = spotN++ % 2 ? 1 : -1, o = put(sp.k, s * (PW + sp.off), dog.z + 9);
       yield* walkTo(dog, rr(-0.3, 0.3), o.z - 3.8, 1.05);
       focus = o; yield* walkTo(dog, o.X - s * (sp.hw + 0.42), o.z - 0.12, 1.3);
-      var tr = sp.pee ? { X: o.X - s * (sp.hw + 0.1), z: o.z, n: 5 + Math.floor(R() * 18) } : null;
+      var tr = sp.pee && !TRY ? { X: o.X - s * (sp.hw + 0.1), z: o.z, n: 5 + Math.floor(R() * 18) } : null;
       dog.face = s; cap(sp.cap); yield* sniff(dog, rr(4.5, 6.5), sp.tug, tr);
       if (sp.k === 'pots') { dog.face = s; yield* GEST.sneeze(dog); }
-      if (sp.pee) { dog.face = -s; cap(sp.pee); yield* pee(dog, o.X - s * sp.hw * 0.7, o.z); cap('오늘 ' + (tr.n + 1) + '번째'); yield* kick(dog); yield* wait(dog, 0.8); }
+      if (sp.pee) { dog.face = -s; cap(sp.pee); yield* pee(dog, o.X - s * sp.hw * 0.7, o.z); cap(tr ? '오늘 ' + (tr.n + 1) + '번째' : ''); yield* kick(dog); yield* wait(dog, 0.8); }
     },
 
     // 그냥 안 간다 — 돌아앉아 나를 본다
@@ -776,12 +791,35 @@
     }
   };
 
+  // 시험판 — 일이 끝난 뒤 나를 보며 한마디(첫째·셋째·다섯째). 방금 진짜로 있었던 일만 말한다
+  var log = [], talkEl = document.getElementById('talk'), talkOn = false, SAY = {
+    pole: '답장 남겼어. 길게.', fork: '이 길도 냄새 좋다.', leaves: '바스락 소리가 제일 좋아.', rest: '이제 됐어. 가자.', refuse: '내가 앉으면 이유가 있는 거야.', bike: '내가 쫓아냈어. 봤지?',
+    along: '쟤 걸음이 나랑 맞아.', water: '물은 밖에 있는 게 맛있어.', spot: '누가 다녀갔는지 알아냈어.', cart: '저 냄새, 기억해 둘게.', pigeon: '놓친 거 아니야. 보내 준 거야.', friend: '이름은 몰라도 냄새는 외웠어.', poop: '방금 그건 못 본 걸로 해 줘.' };
+  function* talkAct(k) {
+    var d = dog, w = SAY[k]; if (!w) return;
+    if (k === 'water' && !tally.water) w = '물은 다음에 마실게.';
+    cap(''); d.jit = 0; d.bob = 0; d.tilt = 0; d.face = 1; yield* walkTo(d, clamp(d.X, -0.5, 0.5), d.z + 0.3, 1.05);
+    d.cut = 'sit'; yield* wait(d, 0.35); d.cut = pick(d, 'tilt', 'sit'); d.wag = 1; talkEl.textContent = w; talkOn = true; talkEl.classList.add('on'); snd('jingle', { v: 0.2 });
+    var t = 0; while (t < 2.8) { t += d.dt; yield; }
+    talkOn = false; talkEl.classList.remove('on'); d.wag = 0; d.cut = 'stand'; yield* wait(d, 0.3);
+  }
+  function placeTalk() {
+    if (!talkOn || !dog.hit) return; var k = stage.clientWidth / VW, w = talkEl.offsetWidth, x = clamp(dog.hit.x * k - w / 2, 10, stage.clientWidth - w - 10), y = Math.max(60, (dog.hit.y - dog.hit.r) * k - talkEl.offsetHeight - 6);
+    talkEl.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
+  }
+  function goHome() {   // 돌아온 방으로 — 오늘 있었던 일을 이 기기에만 적어 넘긴다
+    ended = true; cap(''); waitClock(0); var K = 'sian_gmtry_v1', o = {};
+    try { o = JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) { o = {}; }
+    var n = new Date(); o.day = n.getFullYear() + '-' + (n.getMonth() + 1) + '-' + n.getDate(); o.log = log; o.wait = Math.round(me.wait); o.tugs = dog.tugs; o.water = tally.water; o.home = 1; o.walks = (o.walks || 0) + 1;
+    try { localStorage.setItem(K, JSON.stringify(o)); } catch (e) { /* 못 적으면 방이 처음 모습 */ }
+    document.getElementById('fade').classList.add('on'); setTimeout(function () { location.replace('gaemeong-try-sian.html'); }, 750);
+  }
   function* director() {
     dog.mood = 'happy'; yield* ACT.intro();
     var order = ['pole', 'fork', 'leaves', 'rest', 'refuse', 'bike', 'along', 'water', 'fork', 'spot', 'cart', 'pigeon', 'rest', 'friend', 'spot', 'poop'], only = Q.get('only');
     var AFTER = { friend: 'happy', along: 'happy', pigeon: 'happy', leaves: 'happy', water: 'happy', cart: 'tired', refuse: 'tired' }, carry = 'happy';   // 장면이 끝난 뒤의 기분
     if (only) order = only.split(',').filter(function (k) { return ACT[k]; });
-    var LEN = +(Q.get('len') || 0) || (only ? 0 : CALM ? 8 : 7), done = 0;   // 일 몇 가지를 하고 집에 가나. ?only 점검 땐 안 간다(?only=home · ?len=2 로 볼 수 있다)
+    var LEN = +(Q.get('len') || 0) || (only ? 0 : TRY ? 5 : CALM ? 8 : 7), done = 0;   // 일 몇 가지를 하고 집에 가나. ?only 점검 땐 안 간다(?only=home · ?len=2 로 볼 수 있다)
     if (!only) {   // 오늘 할 일 — 전봇대는 늘, 나머지는 산책마다 다르게 섞는다(같은 일은 한 번씩). 나가자마자 쉬지는 않는다
       var kinds = order.filter(function (k, i) { return k !== 'pole' && order.indexOf(k) === i; }), day;
       for (var a = kinds.length - 1; a > 0; a--) { var b = Math.floor(R() * (a + 1)), tmp = kinds[a]; kinds[a] = kinds[b]; kinds[b] = tmp; }
@@ -790,7 +828,7 @@
       order = day.concat(kinds.slice(n0 - 1));
     }
     out: for (;;) {
-      for (var i = 0; i < order.length; i++) { if (order[i] === 'home' || (LEN && done >= LEN)) break out; done++; dog.mood = order[i] === 'rest' ? 'tired' : carry; scene = 'stroll'; yield* ACT.stroll(); scene = order[i]; yield* ACT[order[i]](); scene = ''; focus = null; sitWant = 0; carry = AFTER[order[i]] || ''; }
+      for (var i = 0; i < order.length; i++) { if (order[i] === 'home' || (LEN && done >= LEN)) break out; done++; dog.mood = order[i] === 'rest' ? 'tired' : carry; scene = 'stroll'; yield* ACT.stroll(); scene = order[i]; yield* ACT[order[i]](); if (TRY) { log.push(order[i]); if (done % 2) yield* talkAct(order[i]); } scene = ''; focus = null; sitWant = 0; carry = AFTER[order[i]] || ''; }
       if (!only) { var last = order[order.length - 1]; do { order.sort(function () { return R() - 0.5; }); } while (order[0] === last); }
     }
     dog.mood = 'tired'; scene = 'stroll'; yield* ACT.stroll(); scene = 'home'; yield* ACT.home();
@@ -799,6 +837,7 @@
   function endLine() { var w = Math.round(me.wait), t = (w >= 60 ? Math.floor(w / 60) + '분 ' : '') + (w % 60 || w < 60 ? w % 60 + '초' : ''); return '오늘 나는 ' + (dogName ? withObj(dogName) : '개를') + ' ' + t.trim() + ' 기다렸습니다'; }
   function withObj(n) { var cd = n.charCodeAt(n.length - 1); return n + (cd >= 0xAC00 && cd <= 0xD7A3 && (cd - 0xAC00) % 28 ? '을' : '를'); }
   function endCard() {
+    if (TRY) { goHome(); return; }
     ended = true; cap(''); waitClock(0);
     var min = Math.max(1, Math.round((Date.now() - t00) / 6e4)), m = Math.max(10, Math.round((cam.z - me.z0) / 10) * 10), a = [];
     if (dog.tugs) a.push('줄을 당김 ' + dog.tugs + '번' + (me.ignored ? ' — ' + me.ignored + '번은 안 옴' : '')); if (me.gate) a.push('대문 앞에서 한 번 더 기다림');
@@ -1193,7 +1232,7 @@
   var last = 0;
   function frame(now) {
     var dt = Math.min(0.05, (now - last) / 1000 || 0) * FAST; last = now;
-    update(dt); draw(); requestAnimationFrame(frame);
+    update(dt); draw(); placeTalk(); requestAnimationFrame(frame);
   }
 
   // ── 누르기 ──
@@ -1303,7 +1342,7 @@
   fit(); camC = cz(cam.z); camD = cd(cam.z); showTally();
   if (Q.get('auto')) begin(false);
   requestAnimationFrame(frame);
-  window.__gm = { use: function () { objs.forEach(function (o) { if (o.ask) o.used = (o.used || 0) + 1; }); }, treat: giveTreat, call: callDog, greet: function () { greet(own && own.ask ? own : side); }, pet: function () { touch = dog.hit ? { x: dog.hit.x, y: dog.hit.y } : null; petTick(150); },
+  window.__gm = { log: log, use: function () { objs.forEach(function (o) { if (o.ask) o.used = (o.used || 0) + 1; }); }, treat: giveTreat, call: callDog, greet: function () { greet(own && own.ask ? own : side); }, pet: function () { touch = dog.hit ? { x: dog.hit.x, y: dog.hit.y } : null; petTick(150); },
     tug: tug, later: later, state: function () { return { t: T, cap: capNow, ended: ended, lazy: lazy, wait: me.wait, ignored: me.ignored, clock: waitShown, x: dog.z, cut: dog.cut, mood: dog.mood, tugs: dog.tugs, scene: scene, mv: dog.mv, hit: dog.hit, pts: pts.map(function (t) { return { k: t.k, x: t.x, y: t.y, h: t.h }; }), point: pointAt && pointAt.k, poop: marks.filter(function (m) { return m.k === 'poop'; }).map(function (m) { var q = pj(m.X, m.z); return q && { x: q.x, y: q.y - 0.1 * q.s }; })[0] || null, bag: poopBag, bin: !!binO, own: own && { x: own.hit && own.hit.x, y: own.hit && own.hit.y, ask: own.ask, fr: own.fr }, side: side && { ask: side.ask, 'in': +side['in'].toFixed(2), k: side.k }, hi: tally.hi, waits: tally.wait, shot: lastShot, name: dogName, ask: objs.some(function (o) { return o.ask; }), treats: treats, pets: tally.pet, sky: sky.ph + (sky.rain ? '+rain' : ''), eye: +eye.toFixed(2), snd: DOG ? Object.keys(DOG.list).filter(DOG.has).length : -1 }; } };   // 시안 점검용
 })();
 </script>
