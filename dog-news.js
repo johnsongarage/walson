@@ -7,7 +7,7 @@
   'use strict';
   var KINDS = ['away', 'nth', 'long', 'short', 'hard', 'poop', 'walk', 'item', 'treat'];   // 센 차례
   var OLD = 3;            // 날 차이가 이만큼이면 낡은 일(아까·어제·그저께까지)
-  var FRESH = 3 * 36e5;   // 오늘 한 일은 이만큼 지난 뒤부터 — 산책 끝 한마디(walk-voice.js)가 방금 말했으므로
+  var FRESH = 3 * 36e5;   // 방금 한 일은 이만큼 지난 뒤부터 — 산책 끝 한마디(walk-voice.js)가 방금 말했으므로
   var REST = 14;          // 같은 문장을 다시 안 하는 날 수(habit-talk-sian.html과 같게)
   var KEEP = 60;          // 꺼낸 일 열쇠를 기억하는 개수
   var LONG = 40, SHORT = 15;   // 분 — 긴 산책은 아지트 발도장 기준과 같게
@@ -19,7 +19,7 @@
   //   {w} 아까·어제·그저께 · {m} 분 · {d} 이틀…일주일·한참 · {n} 첫·N번째(nth) 또는 개수(treat) · {h} 비 오는데·눈 오는데·밤늦게
   //   값 자리 바로 뒤에 조사를 붙이지 않는다(받침이 값마다 달라서) — 띄어 쓰거나 '{w}가'·'{m}분'·'{n}개'만
   var LINES = {
-    away: ['{d} 만이네. 문 앞에 있었던 건 우연이야.', '{d} 동안 네 냄새가 옅어졌어. 다시 묻혀 줘.', '{d} 만이야. 세고 있었던 건 아니야.', '왔네. {d} 치 꼬리 흔들기 지금 한다.', '{d} 만이네. 안 삐졌어. 조금만 삐졌어.'],
+    away: ['{d} 만이네. 문 앞에 있었던 건 우연이야.', '{d} 동안 네 냄새가 옅어졌어. 다시 묻혀 줘.', '{d} 만이야. 세고 있었던 건 아니야.', '왔네. {d} 밀린 꼬리 흔들기 지금 한다.', '{d} 만이네. 안 삐졌어. 조금만 삐졌어.'],
     nth: ['{w}가 우리 {n} 산책이었어. 나 세고 있었어.', '{w} {n} 산책 했지. 전봇대한테도 말해 놨어.', '{n} 산책 한 발이야. 만져 봐도 돼.', '{w} {n} 산책, 냄새까지 다 기억해.', '{w}가 {n} 산책이었어. 다음 것도 같이 가.'],
     long: ['{w} {m}분 걸었지. 발바닥이 아직 기억해.', '{w} 많이 걸어서 다리 하나는 아직 자.', '{w} {m}분이면 전봇대 소식을 다 읽은 거야.', '{w} 걷고 마신 물이 제일 맛있었어.', '{w} 오래 걸었지. 나는 다리가 네 개라 괜찮아.'],
     short: ['{w} 산책 {m}분. 신발 신는 게 더 오래 걸렸어.', '{w} {m}분이면 전봇대 두 개야. 소식을 반만 읽었어.', '{w} {m}분이었지. 짧아도 나간 건 나간 거야.', '{w} 산책은 예고편이었지. 본편 기다릴게.', "{w} {m}분. 발바닥이 '벌써?' 그랬어."],
@@ -61,18 +61,21 @@
     return s;
   }
 
+  function ms(v) { var t = typeof v === 'string' ? Date.parse(v) : num(v); return t > 0 ? t : 0; }   // 앱 기록은 밀리초 숫자, 옛 기록·시안은 글자
+  // 산책이 끝난 때 — 다녀와서 적은 산책(date·loggedAt만)은 그날 적었으면 적은 때, 다른 날 적었으면 걸은 날 낮
   function endOf(w) {
     if (!w || typeof w !== 'object') return 0;
-    var t = num(w.endedAt) || Date.parse(w.endedAt || '');
-    if (!t) { var a = Date.parse(w.startedAt || ''); t = a ? a + minOf(w) * 6e4 : 0; }
-    return t > 0 ? t : 0;
+    var t = ms(w.endedAt); if (t) return t;
+    var a = ms(w.startedAt); if (a) return a + minOf(w) * 6e4;
+    var noon = typeof w.date === 'string' ? ms(w.date + 'T12:00:00') : 0, lg = ms(w.loggedAt);
+    return noon && lg && dayOf(lg) !== dayOf(noon) ? noon : lg || noon;
   }
   function minOf(w) { return Math.max(0, Math.round(Number(w.durationMin) || 0)); }
   function has(w, k) { return Array.isArray(w.did) && w.did.indexOf(k) >= 0; }
   // 산책 하나 = 일 하나(가장 센 종류로)
   function walkFact(w, t, nth) {
     var m = minOf(w), h = null, v = { m: m || null };
-    if (w.logged !== 'after') { var a = Date.parse(w.startedAt || '') || t - m * 6e4; h = new Date(a).getHours(); }   // 다녀와서 적은 산책은 시각을 모름
+    if (w.logged !== 'after') h = new Date(ms(w.startedAt) || t - m * 6e4).getHours();   // 다녀와서 적은 산책은 시각을 모름
     var hard = w.weather === 'rain' || w.weather === 'snow' ? w.weather : h != null && (h >= 22 || h < 5) ? 'late' : '';
     var poop = (Array.isArray(w.poopMarks) && w.poopMarks.length > 0) || Number(w.poop) > 0;
     var kind = NTH.indexOf(nth) >= 0 ? 'nth' : m >= LONG ? 'long' : m > 0 && m < SHORT ? 'short' : hard ? 'hard' : poop ? 'poop' : 'walk';
@@ -89,9 +92,9 @@
     o = o || {};
     var now = num(o.now) || Date.now(), st = clean(o.state), today = dayOf(now), rnd = o.rnd || Math.random, L = o.lines || {}, list = [];
     if (st.day === today) return null;   // 하루 한마디
-    function when(t) { var dd = today - dayOf(t); return dd < 0 || dd >= OLD || (dd === 0 && now - t < FRESH) ? null : WHEN[dd]; }
+    function when(t) { var dd = today - dayOf(t); return dd < 0 || dd >= OLD || now - t < FRESH ? null : WHEN[dd]; }   // 세 시간은 자정을 넘어도 센다
     if (st.away && st.away.d === today) list.push({ kind: 'away', key: 'away:' + today, t: now, v: { d: DAYS[st.away.n] || '한참' } });
-    (Array.isArray(o.walks) ? o.walks : []).map(function (w) { return { w: w, t: endOf(w) }; })
+    (Array.isArray(o.walks) ? o.walks : []).filter(function (w) { return w && !w.demo; }).map(function (w) { return { w: w, t: endOf(w) }; })   // 샘플 산책은 세지도 꺼내지도 않음(walk-go-say.js와 같게)
       .filter(function (x) { return x.t > 0 && x.t <= now; }).sort(function (a, b) { return a.t - b.t; })
       .forEach(function (x, i) {
         var w = x.w, wh = when(x.t); if (!wh || has(w, 'carry') || has(w, 'stroller')) return;   // 안고·개모차 외출은 걷는 말이 안 맞음

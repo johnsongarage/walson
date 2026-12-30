@@ -184,11 +184,11 @@
   }
   async function rest(ok) { await ok(walk(HOME[0], HOME[1])); d.cut = 'lie'; d.flip = 0; }
   // 쉬다가 → 나를 발견 → 다가와 한마디 → 다시 쉬러. 읽는 시간은 글자 수 따라 3~5.4초
-  async function scene(ok, text, greet) {
+  async function scene(ok, text, greet, onSay) {
     d.x = HOME[0]; d.y = HOME[1]; d.cut = 'lie'; d.flip = 0; await ok(ms(greet ? 700 : 1300));
     d.cut = 'sit'; hop(); snd('yap1', .3); await ok(ms(650));
     await ok(walk(FRONT[0], FRONT[1], greet ? 170 : 125)); d.cut = greet ? 'beg' : 'sit'; d.flip = 0; d.wag = 1; if (greet) hop(); await ok(ms(250));
-    say(text); await ok(ms(greet ? 2400 : Math.max(3000, Math.min(5400, text.length * 170)))); d.wag = 0; say(''); d.cut = 'sit'; await ok(ms(500)); await rest(ok);
+    say(text); if (onSay) onSay(); await ok(ms(greet ? 2400 : Math.max(3000, Math.min(5400, text.length * 170)))); d.wag = 0; say(''); d.cut = 'sit'; await ok(ms(500)); await rest(ok);
   }
 
   // ── 열기 — 지금 앱 마중 자리: 꺼낼 일이 있으면 그 한마디, 없으면 지금 앱 인사 ──
@@ -198,16 +198,17 @@
   function enter(label) {
     $('all').hidden = true; fit();
     var t = now(); S.news = N.visit(S.news, t);
-    var p = N.next({ now: t, walks: S.walks, state: S.news, lines: picked() }); if (p) S.news = N.done(S.news, p, t);   // 시안에선 말을 시작할 때 닫음
+    var p = N.next({ now: t, walks: S.walks, state: S.news, lines: picked() });
     lastPick = p; save(); furnish(); if (!raf) tick();
     $('when').textContent = label || ''; lead(p); doneT = {};
-    play(function (ok) { return p ? scene(ok, p.text) : scene(ok, HELLO[helloN++ % HELLO.length], true); });
+    // 말풍선이 정말 떴을 때 그 일을 닫는다 — 그 전에 끊기면(우리 개·단추를 누름) 다음에 열 때 다시 꺼냄
+    play(function (ok) { return p ? scene(ok, p.text, false, function () { S.news = N.done(S.news, p, now()); save(); }) : scene(ok, HELLO[helloN++ % HELLO.length], true); });
   }
 
   // ── 내가 하는 일 — 그때는 몸짓만. 말은 다음에 열었을 때 ──
   var doneT = {};
   async function out(ok, m, more) {
-    var t = now(), w = { startedAt: new Date(t - m * 6e4).toISOString(), endedAt: t, durationMin: m }; for (var k in more) w[k] = more[k];
+    var t = now(), w = { endedAt: t, durationMin: m, logged: 'after' }; for (var k in more) w[k] = more[k];   // 출발 시각을 안 적음 — 밤에 시안을 봐도 '밤늦게 나간 산책'이 되지 않게
     S.walks.push(w); S.walks = S.walks.slice(-40); save();
     hop(); snd('yap1', .4); await ok(ms(350)); await ok(walk(DOOR[0], DOOR[1], 190)); dogEl.style.opacity = 0; await ok(ms(m < 15 ? 700 : 1500)); dogEl.style.opacity = 1; await ok(walk(230, 366, 100)); d.cut = m >= 40 ? 'belly' : 'sit'; d.flip = 0; await ok(ms(1500));
   }

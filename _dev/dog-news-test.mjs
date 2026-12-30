@@ -181,3 +181,49 @@ test('시안 후보 문장(dog-news-more.js) — 종류마다 일곱, 추천과 
     });
   });
 });
+
+// ── 12/30 검토에서 나온 것 ──
+test('다녀와서 적은 산책(시각 없이 date·loggedAt만)도 꺼낸다', () => {
+  const after = (date, min, loggedAt) => ({ date, durationMin: min, logged: 'after', loggedAt, route: [] });
+  const p = ask(at(30), [after('2026-12-29', 50, at(29, 20))]);
+  assert.equal(p.kind, 'long'); assert.match(p.text, /어제 50분/);
+  assert.match(ask(at(30), [after('2026-12-28', 50, at(29, 9))]).text, /그저께/);   // 다음 날 적어도 걸은 날로
+  assert.match(ask(at(30, 15), [{ date: '2026-12-29', durationMin: 25, logged: 'after' }]).text, /어제/);   // 적은 때가 없어도
+  assert.equal(ask(at(30, 12), [after('2026-12-30', 50, at(30, 11))]), null);   // 방금 적은 건 세 시간 뒤
+  assert.match(ask(at(30, 14), [after('2026-12-30', 50, at(30, 11))]).text, /아까/);
+});
+
+test('다녀와서 적은 산책도 번째에 센다 · 샘플(demo) 산책은 세지도 꺼내지도 않는다', () => {
+  const nine = Array.from({ length: 9 }, (_, i) => ({ date: '2026-12-0' + (i + 1), durationMin: 20, logged: 'after', loggedAt: at(i + 1, 20) }));
+  const ten = N.next({ now: at(30), walks: nine.concat([walk(29, 18, 25)]), state: N.blank(), rnd: first });
+  assert.equal(ten.kind, 'nth'); assert.match(ten.text, /10번째 산책/);
+  assert.equal(ask(at(30), [walk(29, 18, 50, { demo: true })]), null);
+  const demos = Array.from({ length: 8 }, (_, i) => walk(2 + i, 9, 20, { demo: true }));
+  assert.equal(N.next({ now: at(30), walks: demos.concat([old, walk(29, 18, 25)]), state: N.blank(), rnd: first }).kind, 'walk');   // 진짜로는 두 번째
+});
+
+test('세 시간 규칙은 자정을 넘어도 — 밤 11시 50분에 끝낸 산책을 0시 5분에 꺼내지 않는다', () => {
+  const w = [walk(29, 18, 50), { startedAt: at(29, 23, 0), endedAt: at(29, 23, 50), durationMin: 50, weather: 'rain' }];
+  const p = ask(at(30, 0, 5), w);
+  assert.equal(p.key, 'w:' + at(29, 18));   // 저녁 산책만
+  assert.match(ask(at(30, 3), [w[1]]).text, /어제/);
+  const s = N.note(N.blank(), 'treat', at(29, 23, 55));
+  assert.equal(ask(at(30, 0, 5), [], s), null);
+  assert.equal(ask(at(30, 3), [], s).kind, 'treat');
+});
+
+test('앱 기록은 시각이 숫자(밀리초) — 출발 시각으로 밤을 가린다', () => {
+  // 21시 30분 출발 · 22시 40분 끝 · 걸은 시간을 30분으로 고친 산책 = 밤늦게가 아님
+  assert.equal(ask(at(30), [{ startedAt: at(29, 21, 30), endedAt: at(29, 22, 40), durationMin: 30 }]).kind, 'walk');
+  const late = ask(at(30), [{ startedAt: at(29, 23, 0), durationMin: 30 }]);   // 끝난 때가 없으면 출발 + 분
+  assert.equal(late.kind, 'hard'); assert.match(late.text, /밤늦게/);
+});
+
+test('이상한 기록이 섞여도 멀쩡한 산책은 꺼낸다', () => {
+  const p = N.next({ now: at(30), walks: [null, {}, { durationMin: 'x' }, old, { endedAt: 'x' }, walk(29, 18, 50), 7], state: N.blank(), rnd: first });
+  assert.equal(p.kind, 'long');
+});
+
+test("'한참' 만에 와도 말이 어색하지 않다 — '한참 치' 같은 꼴 없음", () => {
+  N.LINES.away.forEach((line) => assert.doesNotMatch(N.fill(line, { d: '한참' }), /한참 치/));
+});
