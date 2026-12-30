@@ -49,5 +49,16 @@
     var s = o.rain ? COAX.rain : o.snow ? COAX.snow : o.night ? COAX.night : null;
     return fresh(s && Math.random() < .35 ? s : o.walked ? COAX.again : COAX.first, 'walson_coax_said', o.walked ? 2 : 5);
   }
-  window.WalsonEar = { due: due, take: take, line: line, coax: coax, lines: { hello: HELLO, coax: COAX } };
+  // 우리 개를 톡 — 몸짓 뒤 한마디(12/30 가르시아 "몸짓+말 좋아" → "아지트에 넣기", 시안 dog-talk-sian.html — 문구는 제안). [아지트] azit.html talkTap이 씀
+  //   개가 알아챈 것 하나를 개답게 진지하게. 조르기만 하지 않고, 며칠 못 나간 날(rest)은 탓으로 들릴 말 없음. 상황은 앱이 정말 아는 것(시각·비·오늘 걸었는지)만
+  var TALK = {
+    day: ['문 앞에 앉아 봤어. 그냥.', '줄은 저기 있어. 혹시 해서.', '집 냄새는 다 맡았어.', '밖에서 누가 나 불렀어. 아마도.', '양말 어디 있는지 나 알아.'],
+    eve: ['전봇대에 답장해야 돼.', '밥 먹고 나면 그거잖아. 그거.', '해 지기 전에 볼일이 좀 있어.', '발바닥이 심심하대.', '아래층 개 발소리 났어. 들었어?'],
+    rain: ['비 오면 냄새가 커져. 진짜야.', '젖는 건 발만이야. 네 개뿐이야.', '창문에서 흙냄새 난다.', '우비 입을게. 가만있을게.', '금방 그칠걸. 내 코가 그랬어.'],
+    night: ['안 졸려. 눈만 감은 거야.', '밤 냄새는 낮이랑 달라.', '한 바퀴면 푹 잘 것 같은데.', '조용하니까 다 들린다.', '불 끄기 전에 나 한 번 봐 줘.'],
+    rest: ['전봇대는 어디 안 가. 괜찮아.', '옆자리도 좋아. 여기 있을래.', '양말 하나 물어 왔어. 선물이야.', '나가도 좋고, 이렇게 있어도 좋아.', '쓰담쓰담은 신발 없어도 되잖아.'],
+    after: ['발에서 아직 밖 냄새 나.', '아까 그 냄새, 누군지 생각났어.', '한 번 더 가도 모르는 척해 줄게.', '걷고 마시는 물이 맛있어.', '자는 거 아니야. 생각 중이야.']
+  };
+  function talk(sc) { return fresh(TALK[sc] || TALK.day, 'walson_talk_said_' + sc, 3); }
+  window.WalsonEar = { due: due, take: take, line: line, coax: coax, talk: talk, lines: { hello: HELLO, coax: COAX, talk: TALK } };
 })();
