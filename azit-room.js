@@ -186,7 +186,7 @@
     // 생기는 조건은 Claude 제안(11/24) — 모두 "한 것". 산책 횟수 사이사이(2·6·7·9·11 …)를 채워 걸을수록 방이 꾸준히 찬다.
     { id: 'daisy', spr: 'plant_daisy', shelf: true, sh: 1, i: 18, j: 64, name: '데이지 화분', need: { stamps: 3 }, stash: true },
     { id: 'cactus', spr: 'plant_cactus', shelf: true, sh: 4, i: 32, j: 4, name: '선인장 화분', need: { walks: 7 }, stash: true },
-    { id: 'bonsai', spr: 'plant_cherry_blossom', shelf: true, sh: 0, i: 3, j: 58, name: '벚꽃 분재', need: { steady: 7 }, stash: true },
+    { id: 'bonsai', spr: 'plant_cherry_blossom', shelf: true, sh: 0, i: 3, j: 58, name: '벚나무 화분', need: { steady: 7 }, stash: true },
     // 걸이 화분은 모서리 왼쪽 천장에서(오른쪽은 오늘의 한 장 게시판 자리라) — 넝쿨이 위 선반 끝에 걸쳐 내려온다
     { id: 'hanging_plant', spr: 'plant_hanging', wall: 'L', u: 4, h: 124, name: '걸이 화분', need: { walks: 16 }, stash: true },
     { id: 'frame_dog', spr: 'frame_dog', face: 'R', wall: 'L', u: 10, h: 124, name: '강아지 초상화', need: { photos: 9 }, stash: true },
@@ -289,7 +289,7 @@
     { id: 'house_plates', spr: 'house_plates', shelf: true, i: 126, j: 60, name: '접시', need: { house: 1 }, stash: true },
     { id: 'house_board', spr: 'house_board', shelf: true, i: 140, j: 14, name: '도마', need: { house: 1 }, stash: true },
     { id: 'house_vase', spr: 'house_vase', shelf: true, i: 56, j: 52, name: '꽃병', need: { house: 1 }, stash: true },
-    { id: 'house_fruit', spr: 'house_fruit', shelf: true, i: 132, j: 60, name: '과일 바구니', need: { house: 1 }, stash: true },
+    { id: 'house_fruit', spr: 'house_fruit', shelf: true, i: 132, j: 60, name: '딸기 바구니', need: { house: 1 }, stash: true },
     { id: 'house_doormat', spr: 'house_doormat', decal: true, move: true, tapWalk: true, i: 10, j: 30, name: '현관 매트', need: { house: 1 }, stash: true },
     { id: 'house_shoes', spr: 'house_shoes', i: 18, j: 40, name: '신발', need: { house: 1 }, stash: true },
     { id: 'house_bag', spr: 'house_bag', i: 22, j: 70, name: '산책 가방', need: { house: 1 }, stash: true },
@@ -305,8 +305,8 @@
     // 12/10 더 받은 넷 — 가르시아 "소파 양옆에 우퍼 스피커 · 러그 위 작은 테이블에 소품 · 오른쪽 모서리에 싱크대"
     { id: 'house_lcounter', spr: 'house_lcounter', i: 140, j: 24, mirror: true, name: 'ㄱ자 주방', need: { house: 1 }, slot0: 60, slots: [[32, 36, 20], [74, 22, 20], [100, 24, 20], [152, 50, 20]], stash: true },
     { id: 'house_hood', spr: 'house_hood', wall: 'R', face: 'R', u: 150, h: 120, name: '레인지 후드', need: { house: 1 }, stash: true },
-    { id: 'house_speaker', spr: 'house_speaker', i: 14, j: 10, mirror: true, name: '우퍼 스피커', need: { house: 1 }, stash: true },
-    { id: 'house_speaker2', spr: 'house_speaker', i: 84, j: 10, mirror: true, name: '우퍼 스피커', need: { house: 1 }, stash: true },
+    { id: 'house_speaker', spr: 'house_speaker', i: 14, j: 10, mirror: true, name: '크림 스피커', need: { house: 1 }, stash: true },
+    { id: 'house_speaker2', spr: 'house_speaker', i: 84, j: 10, mirror: true, name: '크림 스피커', need: { house: 1 }, stash: true },
     { id: 'house_chair2', spr: 'house_chair2', i: 120, j: 66, mirror: true, name: '방석 의자', need: { house: 1 }, stash: true },
     { id: 'house_chair3', spr: 'house_chair2', i: 96, j: 76, mirror: true, name: '방석 의자', need: { house: 1 }, stash: true },
     // 12/10 개 침대 넷·스탠드 에어컨(가르시아 "추가한 에셋들가지고 분위기에 맞게 한번더 구성" — _dev/house-items.py) — 침대엔 앉음(azit.html SEATS)
@@ -373,7 +373,9 @@
     { id: 'plain_rack', spr: 'plain_rack', i: 50, j: 14, mirror: true, name: '드레스룸 행거', need: { house: 1 }, stash: true },
     { id: 'plain_bed', spr: 'plain_bed', i: 40, j: 40, mirror: true, name: '낮은 침대', need: { house: 1 }, stash: true },
     { id: 'plain_armchair', spr: 'plain_armchair', i: 40, j: 20, mirror: true, name: '둥근 의자', need: { house: 1 }, stash: true },
-    { id: 'plain_drawers', spr: 'plain_drawers', i: 80, j: 14, mirror: true, name: '버터 캐비닛', need: { house: 1 }, slot0: 100, slots: [[23, 13, 28]], stash: true }
+    { id: 'plain_drawers', spr: 'plain_drawers', i: 80, j: 14, mirror: true, name: '버터 캐비닛', need: { house: 1 }, slot0: 100, slots: [[23, 13, 28]], stash: true },
+    // 12/30 가르시아 "꽃 전등 말고 일반 무드의 전등도 살려서 선택할수 있게" — 튤립 조명으로 바꾸기 전 천 갓 스탠드. 튤립과 같은 날 같이 생기고(넣어 둠) [바꾸기]로 갈아 끼움
+    { id: 'lamp_basic', spr: 'lamp_basic', i: 12, j: 26, mirror: true, name: '스탠드 조명', need: { steady: 1 }, stash: true }
   ];
   // 12/14 별빛 에디션(가르시아 "별무늬로해서 넣어줘" — 시안 starlight-sian.html): 그 달 별자리(walk-stars.js THEMES)를 완성하면(걸은 날 8일)
   //   그 달 짝 소품의 별빛판 — 그림은 새로 받지 않고 원래 소품 그림에 앱이 남색 밤빛·금빛 테·별 무늬를 입힘(azit.html starArt).
@@ -436,6 +438,7 @@
     ['bone', 'carrot', 'toy_chicken', 'rope'],                                                     // 장난감
     ['bubble_visited', 'bubble_interior', 'bubble_poop', 'bubble_chihuahua'],                      // 벽 말풍선
     ['frame_gold', 'frame_dog', 'frame'],                                                          // 액자(사진·단짝 액자는 속 그림이 있어 빼고)
+    ['lamp', 'lamp_basic', 'chic_lamp'],                                                           // 스탠드 조명(12/30)
     ['sign_snack', 'board_refuse'],                                                                // 팻말
     ['bone_toy', 'star_bone'], ['treat_jar', 'star_beg'], ['park_tree', 'star_tree'], ['house_roof', 'star_house'], ['pole', 'star_pole'],   // 12/14 별빛 에디션 ↔ 원래 소품
     ['house_bag', 'star_walk'], ['house_umbrella', 'star_umbrella'], ['house_bed_round', 'star_lie'], ['house_shoes', 'star_shoes']
@@ -805,13 +808,13 @@
   // 12/11 도트만 있던 강아지(니트·옷 입은 견종 일곱 — 서랍)는 카툰 그림이 있는 원래 견종으로 읽는다. 목록(DOGS) 자리는 그대로 —
   //   친구에게 가는 방 모습 글자가 목록 번호라서 빼지 않는다
   var DOT_ALIAS = { knit: 'bichon', pom_boss: 'pom', maltipoo_boss: 'maltipoo', bordercollie_chef: 'bordercollie', dachs_chef: 'dachs',
-    beagle_house: 'beagle', bichon_house: 'bichon', frenchie_rider: 'frenchie' }, DEX_V = 48;   // DEX_V = azit.html SOFT_V와 같이
+    beagle_house: 'beagle', bichon_house: 'bichon', frenchie_rider: 'frenchie' }, DEX_V = 49;   // DEX_V = azit.html SOFT_V와 같이
   function liveDog(id) { return DOT_ALIAS[id] || id; }
   // 소품 카툰 원본이 있는 판(icons/soft/<판>/<이름>.webp) — azit.html SOFT_SRC와 선물 창(walk-gift.js)이 같이 읽음. 판을 바꾸면 DEX_V도 올림
   // 12/23 파란 줄무늬·분홍 꽃 방석은 2a에 서로 바뀌어 들어가 있어 바로 넣은 fix 판을 씀
-  var SOFT_SRC = {'plain_vanity':'plain','plain_stool':'plain','plain_mirror':'plain','plain_beanbag':'plain','plain_rack':'plain','plain_rack_top':'plain','plain_bed':'plain','plain_bed_top':'plain','plain_armchair':'plain','plain_drawers':'plain','chic_sofa':'chic','chic_cabinet':'chic','chic_lamp':'chic','chic_lamp_on':'chic','chic_table':'chic','hotel_bed':'new','hotel_headboard':'new','hotel_pendant':'new','hotel_table':'new','hotel_lamp':'new','hotel_art':'new','hotel_art_black':'new','hotel_bolster':'new','hotel_bolster_brown':'new','wanted':'fun5','wanted_L':'fun5','award':'cute','award_L':'cute','magazine':'fun5','magazine_L':'fun5','throne':'cute','throne_L':'cute','neon_walk':'fun5','neon_walk_L':'fun5','neon_walk_off':'fun5','neon_walk_off_L':'fun5','projector':'new','bag_dispenser':'2e','ball_yellow':'2s2','basket_blue_carrot':'c2','board_postcard':'2e','cafe_cup':'2s','carrot_plush':'2s2','cushion_cafe_beige':'c2','donut_cushion':'2l','feeder_wood_2bowl':'c2','flag_stand':'2c','food_box':'2b','garland_R':'2e','grooming_basket':'2c','keyhook_rail':'2e','lamp_stand':'cute','lamp_stand_on':'cute','leash_hook':'2e','pee_pad':'2m','pet_stairs':'2c','picnic_mat':'2a','plant_pot':'2m','postcard_paw':'2e','raincoat_rack':'2c','rug_pattern':'2l','sofa_bed':'cute','toy_bone':'2s2','treat_jar':'2s','trophy':'2s2','nameplate':'app','cushion_yellow':'cute','cushion_blue':'fix','cushion_pink':'cute','cushion_cafe_mint':'2a','feeder_blue_2bowl':'2b','water_bowl_blue':'2s2','basket_wicker_carrot':'2c','banner_flag_blue':'2c','plant_hanging':'2d','toy_rope_blue':'1a','ball_tennis':'2s','ball_watermelon':'2s','ball_pastel':'2s','ball_spiky_pink_1':'2s','toy_chicken':'1a','plant_cherry_blossom':'2d','plant_cactus':'1a','plant_daisy':'2s2','balloons':'2c','nosework_mat':'2a','trophy_poop':'2s2','parasol_set':'cute','cone_barricade':'2c','cart_bungeoppang':'new','shelf_wall':'new','shelf_cubby':'1b','shelf_ladder':'new','shelf_cloud':'app','record_player':'2s2','record_player_on':'2s2','telescope':'2c','mirror_wall':'new','table_small':'1b','acc_ribbon':'2s','acc_cap':'2s','acc_crown':'2s','kitchen_chef':'new','kitchen_chef_on':'new','hood_chef':'3l','coffee_machine':'3l','coffee_machine_on':'3l','coffee_machine_cup':'3l','kimchi_jar':'3m','kimchi_jar_open':'3m','kimchi_plate':'3m','vacuum':'3m','vacuum_on':'3m','neon_chihuahua':'fun5','neon_chihuahua_off':'fun5','coffee_cup':'3s','stroller':'new','sign_snack':'cute','sign_snack_L':'cute','board_refuse':'cute','board_refuse_L':'cute','frame_jelly_pink':'fix2','frame_gold':'cute','frame_dog':'fix2','frame_photo':'fix2','frame_pal':'fix2','bubble_visited':'fix2','bubble_visited_L':'fix2','bubble_interior':'fix2','bubble_interior_L':'fix2','panel_guestbook':'fix2','panel_guestbook_L':'fix2','bubble_poop':'fix2','bubble_poop_L':'fix2','bubble_chihuahua':'fix2','bubble_chihuahua_L':'fix2','sign_meetup':'fix2','sign_meetup_L':'fix2','scroll_dogslife':'cute','scroll_dogslife_L':'cute','stamp_regular':'fix2','stamp_regular_L':'fix2','plaque_early':'fix2','plaque_early_L':'fix2','desk_boss':'fix2','house_roof':'fix2','laundry_basket':'fix2','park_bench':'new','park_lamp':'new','pole':'cute','jar_shelf':'fix2','art_gogh':'cute','art_munch':'cute','volleyball':'new','park_lamp_on':'new','park_tree':'new'};
+  var SOFT_SRC = {'lamp_basic':'plain','lamp_basic_on':'plain','house_speaker':'cute','house_fruit':'cute','plain_vanity':'plain','plain_stool':'plain','plain_mirror':'plain','plain_beanbag':'plain','plain_rack':'plain','plain_rack_top':'plain','plain_bed':'plain','plain_bed_top':'plain','plain_armchair':'plain','plain_drawers':'plain','chic_sofa':'chic','chic_cabinet':'chic','chic_lamp':'chic','chic_lamp_on':'chic','chic_table':'chic','hotel_bed':'new','hotel_headboard':'new','hotel_pendant':'new','hotel_table':'new','hotel_lamp':'new','hotel_art':'new','hotel_art_black':'new','hotel_bolster':'new','hotel_bolster_brown':'new','wanted':'fun5','wanted_L':'fun5','award':'cute','award_L':'cute','magazine':'fun5','magazine_L':'fun5','throne':'cute','throne_L':'cute','neon_walk':'fun5','neon_walk_L':'fun5','neon_walk_off':'fun5','neon_walk_off_L':'fun5','projector':'new','bag_dispenser':'2e','ball_yellow':'2s2','basket_blue_carrot':'c2','board_postcard':'2e','cafe_cup':'2s','carrot_plush':'2s2','cushion_cafe_beige':'c2','donut_cushion':'2l','feeder_wood_2bowl':'c2','flag_stand':'2c','food_box':'2b','garland_R':'2e','grooming_basket':'2c','keyhook_rail':'2e','lamp_stand':'cute','lamp_stand_on':'cute','leash_hook':'2e','pee_pad':'2m','pet_stairs':'2c','picnic_mat':'2a','plant_pot':'2m','postcard_paw':'2e','raincoat_rack':'2c','rug_pattern':'2l','sofa_bed':'cute','toy_bone':'2s2','treat_jar':'2s','trophy':'cute','nameplate':'app','cushion_yellow':'cute','cushion_blue':'fix','cushion_pink':'cute','cushion_cafe_mint':'2a','feeder_blue_2bowl':'2b','water_bowl_blue':'2s2','basket_wicker_carrot':'2c','banner_flag_blue':'2c','plant_hanging':'2d','toy_rope_blue':'1a','ball_tennis':'2s','ball_watermelon':'2s','ball_pastel':'2s','ball_spiky_pink_1':'2s','toy_chicken':'1a','plant_cherry_blossom':'cute','plant_cactus':'1a','plant_daisy':'2s2','balloons':'2c','nosework_mat':'2a','trophy_poop':'2s2','parasol_set':'cute','cone_barricade':'2c','cart_bungeoppang':'new','shelf_wall':'new','shelf_cubby':'1b','shelf_ladder':'new','shelf_cloud':'app','record_player':'2s2','record_player_on':'2s2','telescope':'2c','mirror_wall':'new','table_small':'1b','acc_ribbon':'2s','acc_cap':'2s','acc_crown':'2s','kitchen_chef':'new','kitchen_chef_on':'new','hood_chef':'3l','coffee_machine':'3l','coffee_machine_on':'3l','coffee_machine_cup':'3l','kimchi_jar':'3m','kimchi_jar_open':'3m','kimchi_plate':'3m','vacuum':'3m','vacuum_on':'3m','neon_chihuahua':'fun5','neon_chihuahua_off':'fun5','coffee_cup':'3s','stroller':'new','sign_snack':'cute','sign_snack_L':'cute','board_refuse':'cute','board_refuse_L':'cute','frame_jelly_pink':'fix2','frame_gold':'cute','frame_dog':'fix2','frame_photo':'fix2','frame_pal':'fix2','bubble_visited':'fix2','bubble_visited_L':'fix2','bubble_interior':'fix2','bubble_interior_L':'fix2','panel_guestbook':'fix2','panel_guestbook_L':'fix2','bubble_poop':'fix2','bubble_poop_L':'fix2','bubble_chihuahua':'fix2','bubble_chihuahua_L':'fix2','sign_meetup':'fix2','sign_meetup_L':'fix2','scroll_dogslife':'cute','scroll_dogslife_L':'cute','stamp_regular':'fix2','stamp_regular_L':'fix2','plaque_early':'fix2','plaque_early_L':'fix2','desk_boss':'fix2','house_roof':'fix2','laundry_basket':'fix2','park_bench':'new','park_lamp':'new','pole':'cute','jar_shelf':'fix2','art_gogh':'cute','art_munch':'cute','volleyball':'new','park_lamp_on':'new','park_tree':'new'};
   function artSrc(n) {   // 소품 그림 이름 → 카툰 원본 주소(모델하우스 소품은 new, 각도 맞춘 넷은 fix)
-    var d = n === 'house_roof' ? 'fix2' : /^(house|cozy)_/.test(n) ? 'new' : ['hood_chef', 'keyhook_rail', 'shelf_cubby', 'table_small'].indexOf(n) >= 0 ? 'fix' : SOFT_SRC[n];
+    var d = n === 'house_roof' ? 'fix2' : /^(house|cozy)_/.test(n) && !SOFT_SRC[n] ? 'new' : ['hood_chef', 'keyhook_rail', 'shelf_cubby', 'table_small'].indexOf(n) >= 0 ? 'fix' : SOFT_SRC[n];
     return d ? 'icons/soft/' + d + '/' + n + '.webp?v=' + DEX_V : null;
   }
   // 12/15 가르시아 "믹스예요 누르면 크기랑 털색으로 비슷한 견종 고르게" — 첫 별 화면 [믹스]에서 크기·털 색을 고르면 이 표로 닮은 견종(손으로 고른 표 —
@@ -1138,7 +1141,7 @@
       sky: SKIES.indexOf(s.sky) > 0 ? s.sky : '',   // 창밖 풍경(11/29 가르시아 "방 꾸미기에서 고르기") — '' = 시간 따라(낮·노을·밤)
       lampOn: s.lampOn === true,   // 스탠드 조명 켬(11/24 — 톡 누르면 켜고 끔)
       neonOff: s.neonOff === true, neonWalkOff: s.neonWalkOff === true,
-      cozyOff: (function (m) { var o = {}; if (m && typeof m === 'object') Object.keys(m).forEach(function (k) { if (/^cozy_[a-z]+$/.test(k) && m[k] === true) o[k] = true; }); return o; })(s.cozyOff),   // 12/21 끈 포근한 밤 소품(처음은 켬)
+      cozyOff: (function (m) { var o = {}; if (m && typeof m === 'object') Object.keys(m).forEach(function (k) { if (/^[a-z]+_[a-z]+$/.test(k) && m[k] === true) o[k] = true; }); return o; })(s.cozyOff),   // 12/21 끈 포근한 밤 소품(처음은 켬)
       parkLampOn: s.parkLampOn === true,   // 공원 가로등 켬(12/09 — 톡 누르면 켜고 끔)   // 칵테일 네온 끔(12/07 — 톡 누르면 켜고 끔, 기본은 켬)
       // [이 방처럼 놓기] 전 모습(되돌리기용, 11/23) — 벽지·머리 장식·자리·빼 둔 소품
       undo: u ? { theme: THEMES.indexOf(u.theme) >= 0 ? u.theme : 'jelly', wall: cleanWall(u.wall), floor: cleanFloor(u.floor), acc: cleanAcc(u.acc), pos: cleanPos(u.pos), hidden: cleanHidden(u.hidden),
