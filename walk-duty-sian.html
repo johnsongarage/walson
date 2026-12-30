@@ -237,6 +237,7 @@
   @media (max-height: 700px) {
     .say { margin-bottom: 10px; padding: 8px 14px 6px; } #walk .time { font-size: 68px; } #walk .who { padding-top: 48px; }
     .week { padding: 10px 10px 9px; } .week .top { padding-bottom: 6px; } .day .o { width: 36px; height: 36px; } .main { min-height: 58px; } .sub { min-height: 50px; } .foot { gap: 8px; padding-top: 8px; }
+    #first .in { padding-bottom: 4px; } #first .hero { margin-bottom: 6px; } #first .hero img { width: 62px; } .fld { margin-top: 9px; } #got .dog { height: clamp(76px, 14dvh, 150px); }
     #got h1 { font-size: 21px; } #done .stage { padding-top: 8px; } .facts { margin-top: 6px; } .sheet { padding-top: 16px; } .sheet h2 { margin-bottom: 10px; } .sheet .lab { margin-top: 12px; } .sheet .main { margin-top: 14px; } .check { margin-top: 12px; }
   }
   @media (max-width: 350px) {
@@ -247,7 +248,7 @@
   @media (max-height: 600px) { /* 작은 휴대폰 — 개 자리를 먼저 지킨다 */
     .bar { height: 48px; } #tool { top: calc(env(safe-area-inset-top) + 8px); } #first .hero { margin-bottom: 8px; } #first .hero img { width: 60px; } .fld { margin-top: 10px; } .week .top { padding-bottom: 4px; } .day .o { width: 32px; height: 32px; }
     .stage { padding-top: 6px; } .chip { min-height: 30px; } .say { font-size: 23px; } #walk .say { font-size: 24px; }
-    .pick button { min-height: 48px; } .sheet .lab { margin-top: 8px; }
+    .pick button { min-height: 48px; } .sheet .lab { margin-top: 8px; } .fld input, .fld select { height: 48px; } .fld > span, .lab { margin-bottom: 6px; }
   }
   @media (min-height: 760px) { #done .dog { height: clamp(84px, 24dvh, 210px); } }
   @media (max-height: 480px) { /* 가로로 눕혔을 때 — 겹치지 않게 개를 접는다 */
@@ -593,7 +594,7 @@
       d.setAttribute('role', 'img'); d.setAttribute('aria-label', DOW[i] + '요일 ' + (cnt ? '산책 ' + cnt + '번' + (mark === 2 ? ', 다른 가족' : '') : '빈칸') + (k === today && !opts.marks ? ', 오늘' : ''));
       row.appendChild(d);
     });
-    var all = allN(), side = opts.side != null ? opts.side : (stamps() ? '내 도장 ' + stamps() + '개' : all ? '우리 집 ' + all + '번' : '아직 빈 도장판');
+    var all = allN(), side = opts.side != null ? opts.side : (stamps() ? '지금까지 내 도장 ' + stamps() + '개' : all ? '우리 집 ' + all + '번' : '아직 빈 도장판');
     top.appendChild(el('b', '', opts.title || '이번 주')); top.appendChild(el('span', 'num', side));
     box.appendChild(top); box.appendChild(row);
     return { n: n };
@@ -779,6 +780,7 @@
       var du = duty(k), dn = duty(key(t + DAY));
       if (du && !onDay(k).length) items.push(btn('chip', '오늘 당번 · ' + du.who + ' ›', dutySheet));
       else if (dn) items.push(el('span', 'chip', '내일 당번 · ' + dn.who));
+      else { var later = st.nexts.filter(function (x) { return x.day > k; })[0]; if (later) items.push(el('span', 'chip', dowName(atKey(later.day, 12)) + '요일 당번 · ' + later.who)); }
       var d = new Date(t), wk = weekOf(t), wn = st.walks.filter(function (w) { return wk.indexOf(key(w.t)) >= 0; }).length;
       var lw = weekOf(t - 7 * DAY), ln = st.walks.filter(function (w) { return lw.indexOf(key(w.t)) >= 0; }).length;
       if (d.getDay() === 0 && d.getHours() >= 18 && wn && st.weekSent !== wk[0]) items.push(btn('chip', '이번 주 결산 한 장 나왔어요 ›', function () { cardSheet({ kind: 'week', t: now() }, '이번 주 결산'); }));
