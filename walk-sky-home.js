@@ -225,6 +225,7 @@
     '.wsh-dog .wsh-excl{position:absolute;left:58%;top:-8%;font:900 30px/1 WalsonSans,system-ui,sans-serif;color:#a3466a;text-shadow:0 0 6px var(--glass),0 0 2px #fff;animation:wshExcl .9s ease-out both;pointer-events:none;z-index:2;}@keyframes wshExcl{0%{opacity:0;transform:scale(.4)}25%{opacity:1;transform:scale(1.2)}40%{transform:none}80%{opacity:1}100%{opacity:0}}' +
     '.wsh-rise > div{position:relative;}.wsh-dog .wsh-umb{position:absolute;display:none;width:150%;max-width:none;left:-30%;bottom:40%;transform:rotate(-17deg);transform-origin:50% 60%;pointer-events:none;}.wsh.wx-rain .wsh-dog .wsh-umb{display:block;}.wsh.night .wsh-dog .wsh-umb{filter:brightness(.72) saturate(.85);}' +
     '.wsh-dog.duck .wsh-rise > div{transform:translateY(100%);transition-duration:.5s;}' +
+    '.wsh-dog.bye .wsh-rise > div{transform:translateY(104%)!important;transition:transform .42s cubic-bezier(.5,-.25,.75,.6)!important;}.wsh-dog.bye .wsh-coax,.wsh-dog.bye .zz,.wsh-dog.bye .huff,.wsh-dog.bye .kk{opacity:0!important;transition:opacity .12s!important;}' +   // 12/30 [나가기] — 우리 개가 버튼 뒤로 쏙
     // 12/14 가르시아 "킁킁거릴 때 코가 짤리는 문제" — 올라오는 연출은 아래 끝만 자르면 됨(overflow:hidden은 기울인 코 끝까지 잘랐다)
     '@media (prefers-reduced-motion:reduce){.wsh-rise > div{transition:none;transform:none;}}' +   // 풍경엔 이번 주 요일 줄 없음(서랍 '12월 기록'엔 그대로)
     '.wsh-dog .wd{display:block;width:100%;height:auto;transform-origin:15% 100%;animation:wshSniff 5s ease-in-out infinite;}' +
@@ -805,17 +806,26 @@
   go.className = 'wsh-go';
   go.addEventListener('touchstart', function () {}, { passive: true });
   go.addEventListener('click', function (e) {
-    // 12/20 가르시아 "산책 시작 연출 앱에 넣고 배포해줘"(시안 walk-start-sian.html) — 지금 풍경·우리 개를 산책 화면(go.html)에 넘겨 거기서 한마디 → 폴짝 → 선 세계
+    // 12/20 가르시아 "산책 시작 연출 앱에 넣고 배포해줘"(시안 walk-start-sian.html) — 지금 풍경·우리 개를 산책 화면(go.html)에 넘겨 거기서 풍경이 옅어지며 선 세계
+    // 12/30 가르시아 "점프하는 거 그냥 없애자" → "강아지가 밑으로 사라지고 화면이 전환되게" — 우리 개가 버튼 뒤로 쏙 내려간 뒤 넘어감
     var intro = false;
     try { if (SCENE && sceneName) { sessionStorage.setItem('walson_go_intro', JSON.stringify({ bg: sceneName, v: SV, dog: window.__wshDog || '', rain: hero.classList.contains('wx-rain') ? 1 : 0, at: Date.now() })); intro = true; } } catch (x) { /* 연출 없이 */ }
     // 12/20 가르시아 "시안대로 — 중간에 창 전환 효과가 끼어 어색" — 시작 연출로 이어질 땐 풍경이 다가가는 나가기 효과 없이 바로 넘어감(같은 풍경에서 연출이 시작)
-    if (intro) return;
+    if (intro) {
+      var sd = hero.querySelector('.wsh-dog.up'), to = go.getAttribute('href');
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button || REDUCE || !sd || !to) return;
+      e.preventDefault();
+      if (sd.classList.contains('bye')) return;   // 두 번 눌러도 한 번만
+      sd.classList.add('bye');
+      setTimeout(function () { location.href = to; }, 440);
+      return;
+    }
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button || !LAY_ON || REDUCE) return;
     var href = go.getAttribute('href'); if (!href) return;
     e.preventDefault(); hero.classList.add('leaving');
     setTimeout(function () { location.href = href; }, 200);
   });
-  window.addEventListener('pageshow', function () { hero.classList.remove('leaving'); });
+  window.addEventListener('pageshow', function () { hero.classList.remove('leaving'); var sd = hero.querySelector('.wsh-dog.bye'); if (sd) sd.classList.remove('bye'); });
   q.appendChild(go); q.appendChild(af);
   if (!af0 || af0.hidden || getComputedStyle(af0).display === 'none') q.classList.add('solo');
   hero.appendChild(q);
