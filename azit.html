@@ -1206,7 +1206,7 @@
 
 </style>
 <script src="store.js?v=7"></script>
-<link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=52"></script>
+<link rel="stylesheet" href="theme-black.css?v=8"><script src="theme.js?v=53"></script>
 <script src="site-config.js?v=25"></script>
 <script src="inapp.js?v=10"></script>
 <script src="install.js?v=18"></script>
@@ -1512,8 +1512,9 @@
       head.insertBefore(span('rf-date', (n.getMonth() + 1) + '월 ' + n.getDate() + '일 ' + '일월화수목금토'.charAt(n.getDay()) + '요일'), head.firstChild);
       head.insertBefore(span('rf-wm', 'WALSON'), head.firstChild);
       // 종이가 방 위로 올라온 만큼(--rf-over) 방 아래 단추도 올림
-      function over() { document.documentElement.style.setProperty('--rf-over', Math.max(0, Math.round(sheet.getBoundingClientRect().height) - 92) + 'px'); }
-      over(); if (window.ResizeObserver) new ResizeObserver(over).observe(sheet);
+      var stage = document.getElementById('stage');
+      function over() { document.documentElement.style.setProperty('--rf-over', Math.max(0, Math.round(stage.getBoundingClientRect().bottom - sheet.getBoundingClientRect().top)) + 'px'); }
+      over(); if (window.ResizeObserver) { var ro = new ResizeObserver(over); ro.observe(sheet); ro.observe(stage); }
     })();</script>
     </div>
     <!-- 11/27 가르시아 "화면엔 안 보이게, 설정으로 옮겨" — "아지트는 이 휴대폰에만 있어요 …" 안내는 톱니 판(AZIT_NOTE)과 개인정보 안내(privacy.html #azit)로 -->
@@ -5079,6 +5080,7 @@
   // K = 방 한 점의 CSS 크기, Z = 방 한 점의 화면 픽셀 수(정수가 아닐 수 있음 — 원본 그림은 곱게, 점 그림은 점째)
   // 12/01 가르시아 "휴대폰에서 왼쪽 끝이 잘리는데 안 잘리게" → "1번으로": 문 왼쪽 끝(37점)부터 커튼 오른쪽 끝(400점)까지 363점은 늘 보이게 —
   // 가운데를 그 둘의 가운데(219)로, 칸이 좁으면 방을 그만큼 줄여 보인다(390폭 휴대폰은 5% 남짓 작아지고 가장자리가 아주 살짝 부드러워짐). 예전: XC 236 · VW_MIN 340(문 절반이 잘림)
+  var RF_ROOM = document.documentElement.classList.contains('rf-room');
   var TALL_Y0 = 0, SHEET_MIN = 106;   // 12/09 방 칸을 늘릴 때 보이는 방 꼭대기(방 점)·아래 판 한 줄 높이(px)
   var K = 1, Z = 3, VW = 366, VH = RVH, OX = 36, OY = RY0, XC = KIT ? CX + (KIT.FI - KIT.FJ) : 219, VW_MIN = 366;
   // 톱니 — 세 탭이 같은 설정 판(12/24 가르시아 "같은 톱니로 만들어줘", quick-set.js). 예전 아래에서 올라오던 [아지트 설정] 판은 뺌.
@@ -5162,7 +5164,7 @@
     var h = svhEl.offsetHeight; return h > 200 ? Math.min(h, window.innerHeight) : window.innerHeight;
   }
   function sheetNeed() {
-    var wl = $('walkline') && !$('walkline').hidden, fc = $('firstcard'), base = wl ? 70 : SHEET_MIN;
+    var wl = $('walkline') && !$('walkline').hidden, fc = $('firstcard'), base = wl ? RF_ROOM ? 34 : 70 : SHEET_MIN;   // 34 = 아래 종이 76 − 방 위로 겹치는 20 − 22(12/30 가르시아 "이 칸에 여백이 위아래로 너무 많아" — 예전 70이면 종이 112)
     if (fc && !fc.hidden && fc.offsetHeight) return Math.max(base, Math.min(fc.offsetHeight + 20, Math.round(viewH() * 0.72)));
     return base;
   }
@@ -13826,7 +13828,7 @@
     if (nm && !got && nm.left === 1) nm = null;   // 12/21 처음 온 사람 점검 — 아직 안 걸었으면 '1일 더 걸으면 첫 산책 선물'이 위 '다음 산책에 선물 상자가 와요'와 겹쳐 뺌
     var cnt = '<small>모은 소품 ' + itemGot() + ' / ' + itemAll() + (MI && MI.wish() ? ' · ' + MI.wish() : nm ? ' · ' + nm.left + '일 더 걸으면 ' + nm.name : '') + '</small>';
     if (!all.length) { tx.innerHTML = '산책할수록 방이 채워져요'; return; }
-    if (got >= all.length) { tx.innerHTML = '선물 소품을 다 모았어요' + cnt; return; }
+    if (got >= all.length) { tx.innerHTML = '선물 소품을 다 모았어요' + cnt; oneLine(); return; }
     if (!AZ.giftMode()) { tx.innerHTML = '산책할수록 방이 채워져요' + cnt; return; }
     var cfg = null; try { cfg = window.RewardRules && RewardRules.walkRewards ? RewardRules.walkRewards().gift : null; } catch (e) { cfg = null; }
     var per = cfg && cfg.bonus === false && cfg.rule2 ? 1 : (cfg && cfg.perDay) || 2;   // 12/21 덤 상자 뺌 — 하루 한 상자
@@ -13834,7 +13836,8 @@
     tx.innerHTML = '<a class="wl-walk" href="go.html">' + (done >= per ? '내일' : '다음') + ' 산책에 <b>선물 상자</b>가 와요 ›</a>' + cnt;
     tx.firstChild.addEventListener('click', function (e) { e.preventDefault(); goWalk(); });
     if (!(prog.days > 0)) { tx.lastChild.innerHTML = '이미 걸었다면 <a class="wl-after" href="index.html#after">다녀와서 적기</a>'; return; }   // 12/28 아직 한 번도 안 걸은 사람 — '모은 소품'·'첫 산책 선물' 대신, 켜지 않고 걸은 산책도 적으면 된다고
-    var sm = tx.lastChild, sp = sm.textContent.indexOf(' · '); if (sp > 0 && sm.offsetHeight > 26) sm.textContent = sm.textContent.slice(sp + 3);   // 두 줄로 꺾이면 뒤 문장만(12/26 — 방 아래 글이 세 줄이 됐다)
+    oneLine();
+    function oneLine() { var sm = tx.lastChild, sp = sm.textContent.indexOf(' · '); if (sp > 0 && sm.offsetHeight > 26) sm.textContent = sm.textContent.slice(sp + 3); }   // 두 줄로 꺾이면 뒤 문장만(12/26 — 방 아래 글이 세 줄이 됐다)
   }
   function lineNow(n) { return n || MI && (MI.boxes() || MI.has()) ? null : lineAsk(); }   // 이사 상자·선물 상자·받을 소품이 있으면 그것부터
   $('wl-x').addEventListener('click', function () { var o = lineNow(0); if (o) lineNo(o); });
