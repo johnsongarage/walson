@@ -82,16 +82,18 @@
   try { var g0 = String((JSON.parse(localStorage.getItem('petwalk_azit') || '{}') || {}).dog || '').replace('sketch_', ''); if (Object.prototype.hasOwnProperty.call(B, g0)) breed = g0; } catch (e) { /* 비글로 */ }
 
   // ── 우리 개 말 — 치우고(찾고) 난 뒤 왜 그랬는지. 다시 열 때마다 다음 말. 길게 설명하지 않고 변명 한 줄 ──
-  var SAY = {   // 12/31 가르시아 "좀더 간결하게 — 미안 휴지가 저절로 풀리는 게 너무 재밌었어 · 화분 안에 뭔가 수상한 게 들어있었어 · 간만 보려고 했는데 다 먹어버렸지 뭐야": 장면마다 첫 말이 가르시아 말, 나머지는 그 투로 쓴 Claude 초안
-    plant: ['화분 안에 뭔가 수상한 게 들어 있었어.', '흙 냄새가 자꾸 나를 불렀어.', '조금만 파려고 했는데 다 파 버렸지 뭐야.'],   // 첫 말일 때만 흙에서 개껌이 나온다
-    roll: ['미안, 휴지가 저절로 풀리는 게 너무 재밌었어.', '한 칸만 쓰려고 했어. 진짜야.', '잡아당겼더니 끝이 없더라.'],
-    hide: ['꼬리가 자꾸 나가.', '까꿍! …벌써 알았어?', '기다리는 게 제일 어려워.'],
+  // 몸짓(12/31 제안 "매번 귀엽게 웃거나 미안해하지 않기" → "추천대로"): 말썽 장면에선 폴짝·꼬리·낑낑을 빼고 — 화분 당당히 앉음 · 휴지 아쉬워 엎드림 · 숨바꼭질 얼어붙고 ! · 냄비 딴 데 봄. 표정 그림은 없어 몸짓·박자로만
+  var SAY = {   // 12/31 가르시아 "좀더 간결하게 — 미안 휴지가 저절로 풀리는 게 너무 재밌었어 · 화분 안에 뭔가 수상한 게 들어있었어 · 간만 보려고 했는데 다 먹어버렸지 뭐야"(장면의 첫 말)
+    //   + 같은 날 가르시아가 받아 온 제안에서 "추천대로": 나 여기 없는데? · 잠깐만! 그거 내 작품인데!(감는 순간) · 거기엔 없어. 내가 확인했어.(화분을 찾을 때, 반말로) · 환기(화분 둘째 말). 나머지는 Claude 초안
+    plant: ['화분 안에 뭔가 수상한 게 들어 있었어.', '식물이 답답해 보여서 환기시켜 줬어.', '흙 냄새가 자꾸 나를 불렀어.', '조금만 파려고 했는데 다 파 버렸지 뭐야.'],   // 첫 말일 때만 흙에서 개껌이 나온다
+    roll: ['미안, 휴지가 저절로 풀리는 게 너무 재밌었어.', '한 칸만 쓰려고 했어. 진짜야.', '잡아당겼더니 끝이 없더라.'], rollStop: '잠깐만! 그거 내 작품인데!',
+    hide: ['나 여기 없는데?', '꼬리가 자꾸 나가.', '기다리는 게 제일 어려워.'], hideNope: '거기엔 없어. 내가 확인했어.',
     cook: { ask: '저녁은 내가 할게. 일곱 시에 와!', early: ['아직이야! 보면 안 돼.', '뚜껑 열면 안 돼. 나도 참는 중이야.'], ontime: ['짠! 식기 전에 먹어.', '나 한 입도 안 먹었어. 냄새만 맡았어.'], late: ['간만 보려고 했는데 다 먹어 버렸지 뭐야.', '한 입만 더 하다 보니 냄비가 비었어.'] }
   };
   var LEAD = {
     plant: ['다시 열었더니 화분 옆이 흙투성이예요. 흙을 톡 해서 치워 주세요.', '다 치우니 우리 개가 왜 그랬는지 말해요.'],
-    roll: ['다시 열었더니 휴지가 방 끝까지 풀려 있어요. 휴지를 톡 하면 다시 감겨요.', '다 감으니 우리 개가 왜 그랬는지 말해요.'],
-    hide: ['다시 열었더니 우리 개가 안 보여요. 찾아서 톡 해 보세요.', '찾으니 우리 개가 왜 숨었는지 말해요.', '거기엔 없어요. 꼬리가 어디서 살랑거리나 보세요.'],
+    roll: ['다시 열었더니 휴지가 방 끝까지 풀려 있어요. 휴지를 톡 하면 다시 감겨요.', '감으니 우리 개가 아쉬워해요. 그리고 왜 그랬는지 말해요.'],
+    hide: ['다시 열었더니 우리 개가 안 보여요. 찾아서 톡 해 보세요.', '들켰는데도 우리 개는 할 말이 있어요.'],
     cook: { ask: '우리 개가 저녁을 해 주겠대요. 몇 시에 다시 열어 볼지 골라 보세요.', early: '약속보다 일찍 열었어요. 아직 끓이는 중이에요.', ontime: '약속한 시간에 열었어요. 차려 놓고 기다렸어요.', late: '약속보다 늦게 열었어요. 냄비를 톡 하면 세워 놓아요.', late2: '냄비를 세우니 우리 개가 왜 그랬는지 말해요.' }
   };
 
@@ -191,16 +193,16 @@
         if (left) return;
         play(async function (ok) {
           lead(LEAD.plant[1]); pl.img.style.transform = ''; prints.style.transition = 'opacity .6s'; prints.style.opacity = 0;
-          if (bone) { var bn = add('bone', p); await ok(anim(360, function (q) { bn.h = Math.sin(q * Math.PI) * 22; })); bn.h = 0; snd('yap1', .4); await line(ok, p[0] + 44, p[1] + 2, 230); d.flip = 1; d.cut = 'bow'; d.wag = 1; await ok(ms(700)); }
-          else { d.cut = 'sit'; await ok(ms(500)); }
-          d.cut = bone ? 'beg' : 'sit'; d.wag = 1; await hop(ok); await talk(ok, pick(SAY.plant, 'plant')); d.wag = 0; d.cut = bone ? 'lie' : 'sit';
+          if (bone) { var bn = add('bone', p); await ok(anim(360, function (q) { bn.h = Math.sin(q * Math.PI) * 22; })); bn.h = 0; snd('yap1', .4); await line(ok, p[0] + 44, p[1] + 2, 150); }
+          d.flip = 0; d.cut = 'sit'; await ok(ms(900));   // 당당히 앉아서 쳐다본다
+          await talk(ok, pick(SAY.plant, 'plant'));
         });
       };
       $('room').appendChild(b);
     });
     var at = [318, 352]; d.x = at[0]; d.y = at[1]; d.flip = 1; d.cut = 'sniff'; d.dig = 1;
     lead(LEAD.plant[0]);
-    play(async function (ok) { await ok(ms(1500)); snd('sniff1', .35); await ok(ms(900)); d.dig = 0; d.cut = 'sit'; snd('whine2', .3); });   // 흙을 뒤지다가 — 들켰다
+    play(async function (ok) { await ok(ms(1500)); snd('sniff1', .35); await ok(ms(900)); d.dig = 0; d.cut = 'sit'; d.flip = 0; });   // 흙을 뒤지다가 — 들켰다(그래도 당당)
   }
 
   // ── 휴지 — 방 끝까지 풀린 휴지. 톡 하면 다시 감긴다 ──
@@ -218,15 +220,16 @@
     function wind() {
       if (done) return; done = true; unlock(); hit.style.pointerEvents = 'none'; hit.removeAttribute('tabindex');
       play(async function (ok) {
-        lead(LEAD.roll[1]); d.cut = 'stand'; d.wag = 0;
+        lead(LEAD.roll[1]); d.cut = 'stand'; d.wag = 0; d.flip = 0; say(SAY.rollStop);   // 감는 순간 — 휴지 쪽을 보며
         await ok(anim(1100, function (p) { var e = p * p * (3 - 2 * p), s = (L * (1 - e)).toFixed(1) + ' ' + (L + 20); a.setAttribute('stroke-dasharray', s); b.setAttribute('stroke-dasharray', s); if (p > .3) { wrap.style.opacity = wrapO.style.opacity = 0; } if (p >= 1) { a.style.opacity = b.style.opacity = 0; } }));
-        d.wag = 2; await ok(ms(700)); d.wag = 0; d.cut = 'sit'; d.flip = 0; await ok(ms(350)); d.wag = 1; await hop(ok); await talk(ok, pick(SAY.roll, 'roll')); d.wag = 0;
+        await ok(ms(900)); say(''); d.cut = 'lie'; snd('whine1', .25); await ok(ms(1300));   // 진심으로 아쉽다 — 엎드림
+        await talk(ok, pick(SAY.roll, 'roll'));
       });
     }
     hit.onclick = wind; hit.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); wind(); } };
     d.x = D0[0]; d.y = D0[1]; d.flip = 0; d.cut = 'belly'; d.wag = 1;
     lead(LEAD.roll[0]);
-    play(async function (ok) { await ok(ms(1900)); d.wag = 0; d.cut = 'lie'; snd('whine2', .3); });   // 뒹굴다가 — 들켰다
+    play(async function (ok) { await ok(ms(1900)); d.wag = 0; d.cut = 'lie'; });   // 뒹굴다가 — 들켰다
   }
 
   // ── 숨바꼭질 — 침대 뒤에 숨었는데 꼬리가 보인다 ──
@@ -234,12 +237,18 @@
     var Bp = pt(.5, .5), found = false;
     function find() {
       if (found) return; found = true; unlock();
-      play(async function (ok) { lead(LEAD.hide[1]); d.z = null; d.wag = 0; snd('yap1', .4); await jump(ok, Bp[0] + 84, Bp[1] + 30); d.flip = 1; d.cut = 'beg'; d.wag = 1; await hop(ok); await talk(ok, pick(SAY.hide, 'hide')); d.wag = 0; d.cut = 'sit'; });
+      play(async function (ok) {
+        lead(LEAD.hide[1]); d.wag = 0; var ex = svg('text', { x: d.x + 6, y: Bp[1] - 74, 'text-anchor': 'middle', 'font-size': 30, 'font-weight': 700, fill: '#1b1b1b', stroke: '#fff', 'stroke-width': 5, 'paint-order': 'stroke' }); ex.textContent = '!'; $('over').appendChild(ex);
+        await ok(ms(1000)); ex.remove();   // 얼어붙는다
+        await talk(ok, pick(SAY.hide, 'hide'));   // 숨은 채로
+        d.z = null; await jump(ok, Bp[0] + 84, Bp[1] + 30); d.flip = 1; d.cut = 'sit';
+      });
     }
-    add('bed', Bp, find); add('plant', pt(.12, .34), function (el) { if (found) return; el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); lead(LEAD.hide[2]); });
+    function idle() { play(async function (ok) { for (;;) { await ok(ms(2600)); if (found) return; if (!RM) { await ok(anim(260, function (p) { d.h = Math.sin(p * Math.PI) * 5; })); d.h = 0; } } }); }   // 못 참고 들썩
+    add('bed', Bp, find); add('plant', pt(.12, .34), function (el) { if (found) return; el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); play(async function (ok) { d.wag = 0; await talk(ok, SAY.hideNope); d.wag = 2; idle(); }); });   // 침대 뒤에서 말풍선이 — 스스로 들킨다
     d.x = Bp[0] - 4; d.y = Bp[1] + 17; d.flip = 0; d.cut = 'bow'; d.z = Math.round(Bp[1]) - 2; d.wag = 2; onPet = find;
     lead(LEAD.hide[0]);
-    play(async function (ok) { for (;;) { await ok(ms(2600)); if (found) return; if (!RM) { await ok(anim(260, function (p) { d.h = Math.sin(p * Math.PI) * 5; })); d.h = 0; } } });   // 못 참고 들썩
+    idle();
   }
 
   // ── 요리 약속 — 일곱 시에 오라더니. 일찍 · 맞춰 · 늦게 ──
@@ -263,7 +272,7 @@
     }
     var fl = [262, 350], up = false, p2 = add('pot', fl, function () {   // 늦게 — 빈 냄비가 넘어져 있다
       if (up) return; up = true; p2.img.style.transform = ''; crumbs.style.transition = 'opacity .5s'; crumbs.style.opacity = 0; lead(LEAD.cook.late2);
-      play(async function (ok) { d.cut = 'lie'; await ok(ms(500)); d.cut = 'sit'; d.flip = 1; snd('whine1', .3); await ok(ms(400)); await talk(ok, pick(SAY.cook.late, 'late')); d.cut = 'lie'; });
+      play(async function (ok) { d.cut = 'sit'; d.flip = 0; await ok(ms(1400)); await talk(ok, pick(SAY.cook.late, 'late')); });   // 아무 일 없었다는 듯 — 냄비 반대쪽을 보고 앉아서
     });
     p2.img.style.transform = 'rotate(-78deg) translateY(-6px)';
     var crumbs = svg('g', { fill: '#b9834f' }); [[-26, 4], [-14, 12], [8, 14], [22, 6], [-36, 14], [34, 16]].forEach(function (c) { crumbs.appendChild(svg('circle', { cx: fl[0] + c[0], cy: fl[1] + c[1], r: 1.8 })); }); $('floor').appendChild(crumbs);
