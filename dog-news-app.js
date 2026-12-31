@@ -61,6 +61,6 @@
   root.WalsonDogNewsApp = make(root.WalsonDogNews, {
     get: function (k) { return localStorage.getItem(k); },
     set: function (k, v) { localStorage.setItem(k, v); },
-    walks: function () { return root.WalsonStore && root.WalsonStore.walks ? root.WalsonStore.walks() : []; }
+    walks: function () { var S = root.WalsonStore; return !S ? [] : S.walksSeen ? S.walksSeen() : S.walks(); }   // 읽기만(12/31) — 톡 할 때마다 기록을 다시 풀지 않게
   });
 })(typeof window !== 'undefined' ? window : this);

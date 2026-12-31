@@ -80,6 +80,15 @@
   }
   function setJSON(key, value) { return set(key, JSON.stringify(value)); }
   function list(key) { var v = json(key, null); return Array.isArray(v) ? v : []; }
+  // 12/31 가르시아 "살짝 버벅이는 현상 … 원인 분석" → "두 가지 고치기": 아지트를 여는 12초 동안 산책 기록(길 좌표까지 수백 kB)을 70번 넘게 통째로 다시 풀었다.
+  //   walksSeen() = 읽기만 할 때 — 저장된 글자가 그대로면 지난번에 푼 목록을 그대로 준다(바뀌면 그때 다시 품).
+  //   돌려받은 목록·산책은 고치지 말 것(다른 곳이 같은 것을 본다) — 고쳐서 저장할 거면 예전처럼 walks()
+  var seenRaw = null, seenList = [];
+  function walksSeen() {
+    var raw = get(K.walks);
+    if (raw !== seenRaw) { var v = null; try { v = raw == null ? null : JSON.parse(raw); } catch (e) { v = null; } seenRaw = raw; seenList = Array.isArray(v) ? v : []; }
+    return seenList;
+  }
   function object(key) { var v = json(key, null); return v && typeof v === 'object' && !Array.isArray(v) ? v : null; }
   function flag(key) { return get(key) === '1'; }
   function setFlag(key, on) { if (on) return set(key, '1'); remove(key); return true; }
@@ -108,6 +117,7 @@
     get: get, set: set, remove: remove, json: json, setJSON: setJSON, list: list, object: object, flag: flag, setFlag: setFlag,
     // 산책 기록
     walks: function () { return list(K.walks); },
+    walksSeen: walksSeen,   // 읽기만(12/31) — 고치지 말 것
     saveWalks: function (arr) { return setJSON(K.walks, arr); },
     walkId: walkId,
     kmShown: kmShown, ROUTE_GAP_MAX: ROUTE_GAP_MAX,

@@ -508,8 +508,10 @@
     try { if (RR && RR.walkRewards) return RR.walkRewards(); } catch (e) { /* 아래 기본값 */ }
     return { live: { dayCap: 2, special: true }, after: { dayCap: 1, special: false }, needScale: 1 };
   }
+  // 12/31 읽기만 하는 산책 기록(store.js walksSeen — 같은 내용이면 다시 풀지 않음). 휴대폰에 예전 store.js가 남아 있는 잠깐은 예전처럼
+  function walksRead() { return WalsonStore.walksSeen ? WalsonStore.walksSeen() : WalsonStore.walks(); }
   function progress() {
-    var RR = window.RewardRules, walks = WalsonStore.walks(), p = null, st = null;
+    var RR = window.RewardRules, walks = walksRead(), p = null, st = null;   // 12/31 읽기만 — 다시 풀지 않음
     try { p = RR ? RR.computeProgress(walks) : null; } catch (e) { p = null; }
     try { st = RR ? RR.steady(walks) : null; } catch (e) { st = null; }
     var n = (p && p.walks) || 0, level = 0;
@@ -524,14 +526,15 @@
     // 숫자는 reward-rules.js WALK_REWARDS(산책 보상표) 한 곳에서 — 베타면 덮은 값
     var cfg = rewardCfg();
     var perDay = {}, perDayAfter = {}, itemWalks = 0, DAY_CAP = cfg.live.dayCap, AFTER_CAP = cfg.after.dayCap;
+    var cntOf = new Map();   // 산책 → 하루 자리 안에 들었나(1·0). 12/31 산책에 직접 적지 않는다 — 읽기만 하는 목록(walksRead)을 여럿이 같이 봄
     // 같은 날이면 잰 산책을 먼저 센다 — 다녀왔어요는 시작 시각이 없어 맨 앞에 서서 잰 밤 산책 자리를 뺏었다
     // 12/22 5분 안 된 산책은 맨 뒤 — 짧은 산책이 하루 자리를 먼저 차지해 밤·긴 산책 소품이 빠지지 않게(예전에 센 것도 그대로)
     walks.slice().sort(function (a, b) { return (minsOf(b) >= 5 ? 1 : 0) - (minsOf(a) >= 5 ? 1 : 0) || (isLive(b) ? 1 : 0) - (isLive(a) ? 1 : 0) || String((a && a.startedAt) || '').localeCompare(String((b && b.startedAt) || '')); }).forEach(function (w) {
       if (minsOf(w) < WALK_MIN) return;
       var d = w.date || String(w.startedAt || '').slice(0, 10);
-      if (!isLive(w)) { if ((perDayAfter[d] || 0) >= AFTER_CAP) { w.__cnt = 0; return; } }
+      if (!isLive(w)) { if ((perDayAfter[d] || 0) >= AFTER_CAP) { cntOf.set(w, 0); return; } }
       perDay[d] = (perDay[d] || 0) + 1;
-      if (perDay[d] <= DAY_CAP) { itemWalks++; w.__cnt = 1; if (!isLive(w)) perDayAfter[d] = (perDayAfter[d] || 0) + 1; } else w.__cnt = 0;
+      if (perDay[d] <= DAY_CAP) { itemWalks++; cntOf.set(w, 1); if (!isLive(w)) perDayAfter[d] = (perDayAfter[d] || 0) + 1; } else cntOf.set(w, 0);
     });
     walks.forEach(function (w) {
       if (!w) return;
@@ -539,7 +542,7 @@
       if (w.photoKey && sp) photos++;                             // 오늘의 한 장을 남긴 산책
       var pp = Number(w.poop); if (sp && !w.poopLeft && (pp === 1 || pp === 2)) poop += pp;   // 못 치운 날(poopLeft)은 안 셈   // "응가 치웠나요" — 1번·2번 이상(2로 셈)
       var mins = Number(w.durationMin) || 0;
-      var cnt = w.__cnt; delete w.__cnt;
+      var cnt = cntOf.get(w);
       if (mins < WALK_MIN || !cnt) return;                               // 하루 3번째부터는 밤·겨울·긴·킁킁 산책에도 안 셈
       var mo = /^\d{4}-(\d{2})/.exec(w.date || ''), m = mo ? Number(mo[1]) : 0;
       if (m === 12 || m === 1 || m === 2) winter++;               // 겨울(12~2월) 산책 — 다녀왔어요도
@@ -590,7 +593,7 @@
     if (!S || !S.month || !S.themeOf) return out;
     try {
       if (WalsonStore.sampleOn && WalsonStore.sampleOn()) return out;   // 샘플 산책으로는 안 셈
-      var walks = WalsonStore.walks(), yms = {}, sum = 0;
+      var walks = walksRead(), yms = {}, sum = 0;
       walks.forEach(function (w) { if (w && typeof w.date === 'string') yms[w.date.slice(0, 7)] = 1; });
       Object.keys(yms).sort().forEach(function (ym) {
         var before = Math.floor(sum / STAR_EVERY); sum += S.month(walks, ym).days || 0;
@@ -610,7 +613,7 @@
     if (!S || !S.month) return out;
     try {
       if (WalsonStore.sampleOn && WalsonStore.sampleOn()) return out;
-      var walks = WalsonStore.walks(), yms = {};
+      var walks = walksRead(), yms = {};
       walks.forEach(function (w) { if (w && typeof w.date === 'string') yms[w.date.slice(0, 7)] = 1; });
       Object.keys(yms).sort().forEach(function (ym) { if (S.month(walks, ym).full) out.push(ym); });
     } catch (e) { /* 못 읽으면 없음 */ }
@@ -1381,7 +1384,7 @@
     // 12/22 상자를 연 날은 끝 — 연 산책을 지우고 다시 적어도 그날 상자가 또 나오지 않게(열쇠 가운데 칸이 날짜)
     var used = giftState().used, openedOn = {}; used.forEach(function (k) { openedOn[String(k).split('|')[1]] = 1; });
     var wasUsed = function (w) { return used.indexOf(walkKey(w)) >= 0 ? 1 : 0; };
-    WalsonStore.walks().filter(function (w) { return w && minsOf(w) >= (c.short && (w.date || '') >= c.short ? WALK_MIN : 5); }).sort(function (a, b) { return wasUsed(b) - wasUsed(a) || String(a.startedAt || a.date || '').localeCompare(String(b.startedAt || b.date || '')); }).forEach(function (w) {
+    walksRead().filter(function (w) { return w && minsOf(w) >= (c.short && (w.date || '') >= c.short ? WALK_MIN : 5); }).sort(function (a, b) { return wasUsed(b) - wasUsed(a) || String(a.startedAt || a.date || '').localeCompare(String(b.startedAt || b.date || '')); }).forEach(function (w) {
       var d = w.date || ''; if (c.from && d < c.from) return;
       var neu = !!c.rule2 && d >= c.rule2;
       if (neu && c.bonus === false && openedOn[d] && !wasUsed(w)) return;
