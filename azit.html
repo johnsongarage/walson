@@ -5085,6 +5085,7 @@
 
   // ── 그리기 ──
   var canvas = $('room'), ctx = canvas.getContext('2d');
+  (function (c, draw) { c.drawImage = function (b) { if (bakeNow && b.__a) arguments[0] = bakeOf(b); return draw.apply(c, arguments); }; })(ctx, ctx.drawImage);   // 분위기 색을 입혀 둔 그림으로 바꿔 그림(bakeOf)
   var LIVE_CANVAS = canvas, DIRTY_OFF = /[?&]dirty=0\b/.test(location.search);   // 12/20 렉 — ?dirty=0이면 늘 전체(비교용)
   // 보는 칸(11/26 고해상도) — 방 한 점 = CSS 1픽셀이 기본(휴대폰 화면 점 2·3개 = Z). 방(429점)이 칸보다 넓으면 가운데(XC)를 두고 양옆을 잘라 보이고
   // (문 쪽 왼쪽 끝·오른쪽 벽 끝), 칸이 VW_MIN보다 좁으면 방을 조금 줄인다. 위는 선반 위 트로피까지(OY), 아래는 바닥 앞 끝까지(VH).
@@ -5488,6 +5489,7 @@
     c.__live = live; c.__z = Z; c.__tx = Math.round(-OX * Z) + mx; c.__ty = Math.round(-OY * Z) + my;
     dotsDX = mx; dotsDY = my;
     inBase = true;
+    c.__n = (c.__n || 0) + 1;   // 색 입힌 바탕(bakeBase)이 새 바탕인지 봄
     try { buildStaticIn(o, c); } finally { inBase = false; dotsDX = 0; dotsDY = 0; }
   }
   function staticFits() {   // 지금 화면이 바탕 판 안에 들어오나(배율·크기·여백)
@@ -5627,7 +5629,7 @@
   //   12/26 렉 — 빛은 번진 색뿐이라 화면의 1/4 크기 판에 그려 늘려 곱함(눈에 같은 그림, 칠하는 넓이 1/16)
   var cozyC = null, COZY_S = 4;
   function cozyLight(c, o) {
-    var cw = Math.ceil(c.canvas.width / COZY_S), ch = Math.ceil(c.canvas.height / COZY_S), m = c.getTransform();
+    var CV = partNow && c === ctx ? canvas : c.canvas, cw = Math.ceil(CV.width / COZY_S), ch = Math.ceil(CV.height / COZY_S), m = c.getTransform();
     if (!cozyC) cozyC = document.createElement('canvas');
     if (cozyC.width !== cw || cozyC.height !== ch) { cozyC.width = cw; cozyC.height = ch; }
     var g = cozyC.getContext('2d');
@@ -5668,7 +5670,51 @@
   //   그 틀만 색 섞기(multiply·soft-light)가 빠져 칸이 분위기 빛 없는 색이 됐다(전체 틀은 제대로 섞여서 번갈아 번쩍). → 섞는 빛이 있는 방은 그 틀을 작업판(blendC)에
   //   오리지 않고 그린 뒤 칸만 화면에 옮긴다(step). render에 색 섞기를 새로 넣을 땐 이 blendOver로(그리고 vibeBlends에 그 방이 들게)
   var partNow = null, blendC = null;
-  function vibeBlends() { var v = roomVibe(), d = v && VIBE_DEF[v.p]; return !!(d && (d.light || d.t)); }
+  function vibeBlends() { var v = roomVibe(), d = v && VIBE_DEF[v.p]; return !!(d && (d.light || d.t)) && !bakeWant(); }
+  // 12/31 가르시아 "아직 내 방에서 버벅거려" — 한 가지 색을 덮는 분위기(파스텔·필름 등)는 틀마다 화면에 섞지 않고, 방 바탕(staticT)·소품·강아지 그림(bakeOf)에
+  //   미리 한 번 입혀 둔 것을 그린다(섞기가 한 번에 20ms 가까이 들었다). 꼬리콥터·상황극·꾸미기·타는 소품처럼 다른 그림이 끼는 때와 빛 지도(포근한 밤)는 예전처럼 섞음.
+  var bakeNow = null, staticT = null;
+  function bakeWant() {   // 미리 입힌 그림을 쓸 때면 [색, 세기, 섞는 법]
+    var v = roomVibe(), d = v && VIBE_DEF[v.p];
+    if (!d || !d.t || d.light || canvas !== LIVE_CANVAS || SHOP || HE || editMode) return null;
+    if (copter || PLAY || (SV && (SV.fx.length || SV.shake || SV.bits.length || SV.nod)) || drag || moveSel || held || dogMv || ARRIVE || away || brag || blBusy()) return null;
+    if ([host, guest].concat(kids).some(function (k) { return k && ((k.seat && k.seat.ride) || k.mode === 'hopout'); })) return null;
+    return d.t;
+  }
+  function bakeOf(b) {   // 그림 하나에 색을 입힌 것 — 그 그림과 같이 버려짐
+    var t = bakeNow, k = t.join();
+    if (b.__tk === k) return b.__t;
+    var c = document.createElement('canvas'); c.width = b.width; c.height = b.height;
+    var g = c.getContext('2d');
+    for (var n = 0; n < 4; n++) g.drawImage(b, 0, 0);   // 반투명 가장자리를 꽉 채운 뒤 섞고 — 그냥 섞으면 둘레에 섞는 색이 번짐
+    g.globalCompositeOperation = t[2]; g.globalAlpha = t[1]; g.fillStyle = t[0]; g.fillRect(0, 0, c.width, c.height);
+    g.globalCompositeOperation = 'destination-in'; g.globalAlpha = 1; g.drawImage(b, 0, 0);   // 원래 모양대로 오림
+    b.__tk = k; return (b.__t = c);
+  }
+  function bakeBase() {   // 방 바탕에 색을 입힌 것 — 바탕을 새로 만들었거나 분위기가 바뀐 때만
+    var t = bakeNow, k = t.join(), b = staticLayer;
+    if (staticT && staticT.__of === b && staticT.__n === b.__n && staticT.__k === k) return staticT;
+    if (!staticT) staticT = document.createElement('canvas');
+    if (staticT.width !== b.width || staticT.height !== b.height) { staticT.width = b.width; staticT.height = b.height; }
+    var g = staticT.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.drawImage(b, 0, 0);
+    g.globalCompositeOperation = t[2]; g.globalAlpha = t[1]; g.fillStyle = t[0]; g.fillRect(0, 0, b.width, b.height);
+    staticT.__of = b; staticT.__n = b.__n; staticT.__k = k; return staticT;
+  }
+  function paneFor(part) {   // 작업판 — 다시 그릴 칸들을 두르는 크기만(12/31: 화면 크기로 두면 옮길 때마다 판 전체를 베껴 느렸다). 그리는 쪽은 화면 자리 그대로 쓰면 됨
+    var x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0;
+    part.forEach(function (r) { x0 = Math.min(x0, r[0]); y0 = Math.min(y0, r[1]); x1 = Math.max(x1, r[2]); y1 = Math.max(y1, r[3]); });
+    x0 = Math.floor(x0); y0 = Math.floor(y0);
+    var w = Math.ceil((x1 - x0) / 128) * 128, h = Math.ceil((y1 - y0) / 128) * 128;
+    if (!blendC) {
+      blendC = document.createElement('canvas');
+      var g = blendC.getContext('2d'), st = g.setTransform, gt = g.getTransform;
+      g.setTransform = function (a, b, c, d, e, f) { st.call(g, a, b, c, d, e - blendC.__x, f - blendC.__y); };
+      g.getTransform = function () { var m = gt.call(g); m.e += blendC.__x; m.f += blendC.__y; return m; };
+    }
+    if (blendC.width !== w || blendC.height !== h) { blendC.width = w; blendC.height = h; }
+    blendC.__x = x0; blendC.__y = y0;
+    return blendC.getContext('2d');
+  }
   function blendOver(c, paint) {   // paint(x, y, w, h) — 화면 픽셀 네모. 칸만 그리는 틀이면 칸마다
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
     (partNow && c === ctx ? partNow : [[0, 0, c.canvas.width, c.canvas.height]]).forEach(function (r) { paint(r[0], r[1], r[2] - r[0], r[3] - r[1]); });
@@ -5681,7 +5727,7 @@
     return partNow.some(function (r) { return x1 + 2 > r[0] && x0 - 2 < r[2] && y1 + 2 > r[1] && y0 - 2 < r[3]; });
   }
   function vibeTint(c, o) {   // render 끝 — 따뜻한·푸른 빛 한 겹(방 불 끈 막보다 먼저)
-    if (!vibeOn()) return;
+    if (!vibeOn() || bakeNow) return;
     var vd = VIBE_DEF[roomVibe().p] || {};
     if (vd.light) { if (o) cozyLight(c, o); return; }
     var t = vd.t; if (!t) return;
@@ -6132,11 +6178,12 @@
     var recOn = actingOn('record_player'); if (recOn !== lastRecOn) { lastRecOn = recOn; staticDirty = true; }   // 벽 선반 위 레코드도 돌게(12/01)
     if (PRESS) { if (PRESS.st) staticDirty = true; if (!pressK()) PRESS = null; }   // 고른 소품 톡 — 바탕 판 소품이면 그동안만 바탕을 다시(끝난 틀도 한 번 더)
     if (staticDirty || !staticLayer || staticNight !== skyNow(o) || !staticFits()) buildStatic();
+    bakeNow = bakeWant(); var base = bakeNow ? bakeBase() : staticLayer;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     var sx0 = Math.round(-OX * Z) - staticLayer.__tx, sy0 = Math.round(-OY * Z) - staticLayer.__ty;
-    if (partNow) partNow.forEach(function (r) { var w = r[2] - r[0], h = r[3] - r[1]; ctx.drawImage(staticLayer, r[0] - sx0, r[1] - sy0, w, h, r[0], r[1], w, h); });
-    else ctx.drawImage(staticLayer, sx0, sy0);
+    if (partNow) partNow.forEach(function (r) { var w = r[2] - r[0], h = r[3] - r[1]; ctx.drawImage(base, r[0] - sx0, r[1] - sy0, w, h, r[0], r[1], w, h); });
+    else ctx.drawImage(base, sx0, sy0);
     toDots(ctx);   // 아래는 모두 방 점 단위로(보는 칸 밖은 잘려 안 보임)
     drawWeather(ctx, o);   // 창밖 비·눈(12/01) — 소품·강아지보다 먼저(앞에 선 것이 가린다)
     lastSprites = sprites; sprites = wallHits.slice();
@@ -6264,7 +6311,7 @@
     if (fp && fp.hgt > 0.5) drawAir(fj, fp);   // 공중에 뜬 것은 맨 위에
     skyLight(ctx, o);   // 창밖 따라 방 빛(12/13)
     vibeTint(ctx, o);   // 방 분위기 빛(12/12) — 포근한 밤은 빛 지도(12/21)
-    if (roomDark()) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = 'rgba(12, 16, 38, 0.58)'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore(); }   // 방 불을 끄면 어둡게(12/10) — 스탠드 빛·Zzz는 그 위에
+    if (roomDark()) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = 'rgba(12, 16, 38, 0.58)'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.restore(); }   // 방 불을 끄면 어둡게(12/10) — 스탠드 빛·Zzz는 그 위에
     drawLampLight(o);   // 켠 스탠드 빛(방·소품·강아지를 다 그린 뒤 덧칠)
     drawStarlight();   // 12/14 별빛 에디션 — 반짝임 · 불을 끄면 빛남
     drawCoffeePop();   // 커피 내리는 동안 머신 둘레로 잔이 톡톡(12/01 저녁)
@@ -10255,8 +10302,9 @@
   // 12/08 장면 줌 1.6배는 방을 처음부터 1.5배로 당겨 두기(12/09) 전 숫자라 지금 내 방에선 거의 안 보인다 — 그래서 배율을 따로 둔다.
   // 내 방 놀기 화면에서만(rvOn — 첫 만남·소개·상황극 시험·짤 주소·전체 화면·가게엔 안 함). 꾸미기·손으로 화면을 만진 뒤·상황극·꼬리콥터·창이나 손가락 안내가 뜬 때·동작 줄이기엔 안 한다
   // (행동 주기는 12/13 그대로 — 더 잦게 하지 않는다).
+  // 12/31 가르시아 "동작하면 줌인나오는거 정신이 없어 보여 이전으로 되돌려" — 앱에선 끔(12/29 전처럼 시야 그대로). 주소 ?actzoom=배율을 붙인 시안에서만 당김
   var ACT_Z = 2.8 / 1.5, ACT_HOLD = 2;
-  var AZM = (function () { var m = /[?&]actzoom=([\d.]+)/.exec(location.search); return { z: m ? +m[1] || 0 : 0, off: !!m && !(+m[1] > 0), hold: ACT_HOLD, gap: 0, last: -1e9, n: 0 }; })();
+  var AZM = (function () { var m = /[?&]actzoom=([\d.]+)/.exec(location.search); return { z: m ? +m[1] || 0 : 0, off: !(m && +m[1] > 0), hold: ACT_HOLD, gap: 0, last: -1e9, n: 0 }; })();
   function actZoomIn(d, a) {
     if (AZM.off || d !== host || view !== -1 || !rvOn() || RV === 'hand' || SHOP || PLAY || copter || CAM || drag || moveSel || away || standBy || giftUp || cardUp() || document.querySelector('.wh-hand')) return;
     var now = nowSec(); if (now - AZM.last < AZM.gap) return;
@@ -12741,13 +12789,15 @@
   }
   // 12/20 렉 — 강아지가 걷기만 할 땐 초당 30번만 그림(방 캔버스가 커서 60번이면 휴대폰이 칠하느라 바쁨). 손으로 만지는 동안·던지기·꼬리콥터·멍카페는 그대로 60번
   // 12/26 가르시아 "아지트에서의 부드러운 동작" → "둘 다 고치기" — 걷기도 초당 60번. 걷는 틀 40번 중 14번 넘게 늦으면(24ms) 버거운 폰으로 보고 그 방에 있는 동안 30번으로
-  var stepLast = 0, walkSlow = false, walkView = null, walkN = 0, walkLate = 0, walkRow = false;
+  var stepLast = 0, walkSlow = false, walkView = null, walkN = 0, walkLate = 0, walkRow = false, walkTry = 0, walkWait = 8000;
   function walkPace(ts) {
-    if (walkView !== view) { walkView = view; walkSlow = false; walkN = walkLate = 0; walkRow = false; }
+    if (walkView !== view) { walkView = view; walkSlow = false; walkN = walkLate = 0; walkRow = false; walkWait = 8000; }
+    // 12/31 — 방을 막 연 때(그림을 받고 줄이는 동안) 한 번 늦은 것으로 그 방에 있는 내내 30번에 묶였다 → 8초 뒤 다시 재 봄, 또 버거우면 기다리는 시간을 두 배씩
+    if (walkSlow && ts > walkTry) { walkSlow = false; walkN = walkLate = 0; walkRow = false; }
     var on = !walkSlow && !giftUp && !kitPend && !fastNow() && (moving(host) || (view !== -1 && moving(guest)) || kidsHere().some(moving));
     if (on && walkRow) {
       walkN++; if (ts - stepLast > 24) walkLate++;
-      if (walkN >= 40) { if (walkLate > 14) walkSlow = true; walkN = walkLate = 0; }
+      if (walkN >= 40) { if (walkLate > 14) { walkSlow = true; walkTry = ts + walkWait; walkWait = Math.min(120000, walkWait * 2); } walkN = walkLate = 0; }
     }
     walkRow = on;
   }
@@ -12831,16 +12881,14 @@
     if (hold) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); ctx.rect(0, 0, 0, 0); ctx.clip(); }   // 화면엔 아무것도 안 바뀜 — 보관본만 다시 만들어짐
     var liveCtx = null;
     if (part && vibeBlends()) {   // 작업판에 — 화면과 같은 크기, 칸 밖은 버림
-      if (!blendC) blendC = document.createElement('canvas');
-      if (blendC.width !== canvas.width || blendC.height !== canvas.height) { blendC.width = canvas.width; blendC.height = canvas.height; }
-      liveCtx = ctx; ctx = blendC.getContext('2d');
+      liveCtx = ctx; ctx = paneFor(part);
     } else if (part) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); part.forEach(function (r) { ctx.rect(r[0], r[1], r[2] - r[0], r[3] - r[1]); }); ctx.clip(); }
     partNow = part;
     try { render(); } finally {
-      partNow = null; hdDeadline = Infinity;
+      partNow = null; bakeNow = null; hdDeadline = Infinity;
       if (liveCtx) {
         ctx = liveCtx; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-        part.forEach(function (r) { var w = r[2] - r[0], h = r[3] - r[1]; ctx.clearRect(r[0], r[1], w, h); ctx.drawImage(blendC, r[0], r[1], w, h, r[0], r[1], w, h); });
+        part.forEach(function (r) { var w = r[2] - r[0], h = r[3] - r[1]; ctx.clearRect(r[0], r[1], w, h); ctx.drawImage(blendC, r[0] - blendC.__x, r[1] - blendC.__y, w, h, r[0], r[1], w, h); });
         ctx.restore();
       } else if (part || hold) ctx.restore();
       dirtyNote(!!part);
@@ -12919,7 +12967,7 @@
     });
     // 12/25 가르시아 "아직도 아지트에서 간헐적으로 화면 깜박임" — 아래 보관본이 빠져 있어 회수된 빈 그림을 그대로 썼고, 벽·바닥을 다시 만드는 동안(kitPump)
     //   소품만 뜬 빈 방이 비쳤다 → 보관본을 다 버리고, 다 만들 때까지 화면은 돌아왔을 때 그림 그대로 둔다(step hold)
-    blendC = null; kitWx = {}; wxRects = null; bmpLast = {}; kitLast = null; kitHi = kitLo = null; KSKY = {}; KCUR = {}; KCF = {}; funMemo = {}; slotMemo = {}; if (shearMemo) shearMemo = new WeakMap(); if (dotMemo) dotMemo = new WeakMap();
+    blendC = staticT = null; kitWx = {}; wxRects = null; bmpLast = {}; kitLast = null; kitHi = kitLo = null; KSKY = {}; KCUR = {}; KCF = {}; funMemo = {}; slotMemo = {}; if (shearMemo) shearMemo = new WeakMap(); if (dotMemo) dotMemo = new WeakMap();
     staticLayer = null; staticNight = null; staticDirty = true; staticBase = false;
     if (canvas === LIVE_CANVAS) {
       reviveT = Date.now(); dirtyBoxes = [];
