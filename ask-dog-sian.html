@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>우리 개가 묻고, 답한 대로 산다</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Poor+Story&display=swap">
+<style>
+  /* 12/31 가르시아 "계속 남아서 이앱을 쓰게 만드는 요소가 필요해" → "우리 개가 묻고 답하는 시안 만들기"
+     우리 개가 하루에 하나 묻는다 → 주인이 진짜 우리 개대로 답한다 → 다른 날 그 일이 생기면 답한 대로 행동한다. 재료를 주인이 준다.
+     habit-talk-sian.html(성격을 처음에 고름)과 다른 점: 고르지 않고 하나씩 배운다. 목록·숫자·보상 없이 행동으로만 드러난다(12/02 결정).
+     [아직 몰라, 보고 올게]는 진짜 우리 개를 보고 오게 하려는 것 — 다음 날 "봤어?" 하고 다시 묻는다.
+     질문·대사는 Claude 안. 이 기기 sian_askdog_v1에만 적고 보내지 않는다. 앱의 이름·견종은 읽기만. 진짜 내 방은 안 건드림. */
+  :root { --ink: #1b1b1b; --soft: #5a5a5a; --hair: #d9d9d2; --press: #f2f2ee; --sun: #ffe347; --wine: #6e2f38; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; justify-content: center; background: var(--press); color: var(--ink); font: 400 16px/1.45 'Gowun Dodum', -apple-system, 'Noto Sans KR', sans-serif; word-break: keep-all; }
+  .app { display: flex; flex-direction: column; width: 100%; max-width: 480px; height: 100dvh; background: #fff; overflow: hidden; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--wine); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  #view { position: relative; flex: 1; min-height: 150px; overflow: hidden; background: #d5c4b2; user-select: none; -webkit-user-select: none; }
+  #room { position: absolute; left: 50%; top: 50%; width: 520px; height: 414px; transform-origin: 0 0; }
+  #room img { position: absolute; display: block; pointer-events: none; }
+  #sky { position: absolute; left: 0; top: 0; width: 520px; height: 414px; z-index: 1; pointer-events: none; }
+  #dog { position: absolute; left: 0; top: 0; width: 180px; height: 130px; pointer-events: none; }
+  #dark { position: absolute; inset: 0; z-index: 5; background: #1d2b57; mix-blend-mode: multiply; opacity: 0; transition: opacity .8s; pointer-events: none; }
+  #dark.rain { opacity: .28; } #dark.night { opacity: .58; }
+  #when { position: absolute; z-index: 8; left: 50%; top: 14px; transform: translateX(-50%); padding: 5px 15px; border-radius: 16px; background: rgba(27,27,27,.86); color: #fff; font-size: 17px; white-space: nowrap; }
+  #say { position: absolute; z-index: 9; width: max-content; max-width: min(88%, 300px); padding: 8px 15px 7px; border: 1.5px solid var(--ink); border-radius: 12px; background: #fff; text-align: center; text-wrap: balance; font: 400 21px/1.22 'Poor Story', 'Gowun Dodum', sans-serif; overflow-wrap: anywhere; pointer-events: none; }
+  #say::after { content: ''; position: absolute; left: var(--tail, 50%); bottom: -6px; width: 9px; height: 9px; margin-left: -5px; background: #fff; border: solid var(--ink); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+  #veil { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; background: #fff; font-size: 21px; opacity: 0; pointer-events: none; transition: opacity .35s; }
+  #veil.on { opacity: 1; }
+  #pane { flex: none; min-height: 266px; display: flex; flex-direction: column; padding: 14px 16px calc(12px + env(safe-area-inset-bottom)); }
+  #ans { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  #ans button, #ans input { min-height: 50px; padding: 0 16px; border: 1px solid var(--ink); border-radius: 10px; background: #fff; text-align: left; }
+  #ans .later { border-color: transparent; color: var(--soft); text-align: center; text-decoration: underline; text-underline-offset: 4px; }
+  #ans .row { display: flex; gap: 8px; }
+  #ans .row > * { flex: 1; min-width: 0; text-align: center; padding: 0 8px; }
+  #ans .row input { flex: 1; text-align: left; padding: 0 14px; }
+  #ans .row .ok { flex: none; padding: 0 18px; background: var(--sun); border-color: transparent; }
+  #ans button:active { background: var(--press); }
+  #lead { margin: 0 0 10px; color: var(--soft); }
+  #evs { display: flex; flex-wrap: wrap; gap: 8px; }
+  #evs button { min-height: 44px; padding: 0 14px; border: 1px solid var(--hair); border-radius: 10px; background: #fff; }
+  #evs button[aria-pressed="true"] { border-color: var(--ink); background: var(--press); }
+  .go { display: flex; gap: 8px; margin-top: auto; padding-top: 12px; }
+  .go button { min-height: 52px; border-radius: 10px; border: 1px solid var(--ink); background: #fff; }
+  #next { flex: 2; border: 0; background: var(--sun); font-size: 18px; }
+  #re { flex: 1; }
+  @media (prefers-reduced-motion: reduce) { #veil, #dark { transition: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="view">
+    <div id="room">
+      <img src="icons/azit-hd/room_smooth.webp" alt="" style="left:0;top:0;width:520px;height:414px">
+      <canvas id="sky" width="1040" height="828"></canvas>
+      <img src="icons/azit-hd/house_sofa.webp" alt="" style="left:112px;top:176px;width:150px;transform:scaleX(-1);z-index:255">
+      <img src="icons/soft/plain/plain_bed.webp" alt="" style="left:268px;top:180px;width:176px;z-index:245">
+      <img src="icons/soft/new/house_bed_round.webp" alt="" style="left:138px;top:296px;width:94px;z-index:326">
+      <canvas id="dog"></canvas>
+    </div>
+    <div id="dark"></div>
+    <div id="when" role="status" hidden></div><div id="say" role="status" hidden></div><div id="veil" aria-hidden="true"></div>
+  </div>
+  <div id="pane">
+    <div id="ans" hidden></div>
+    <div id="idle"><p id="lead"></p><div id="evs"></div></div>
+    <div class="go" id="go"><button id="next" type="button">다음 날</button><button id="re" type="button">처음부터</button></div>
+  </div>
+</div>
+<script src="plaza-data.js?v=2"></script>
+<script src="dog-sound.js?v=7"></script>
+<script>
+(function () {
+  'use strict';
+  var B = PLAZA_DATA.breeds, RM = matchMedia('(prefers-reduced-motion: reduce)').matches, $ = function (i) { return document.getElementById(i); };
+  var KEY = 'sian_askdog_v1'; function read(k) { try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch (e) { return {}; } }
+  if (/[?&]reset=1/.test(location.search)) try { localStorage.removeItem(KEY); } catch (e) { /* 무시 */ }
+  function fresh() { return { day: 0, a: {}, look: {}, seen: {}, q: '' }; }   // a 답 · look '보고 올게' 한 날 · seen 그 일이 일어난 횟수 · q 지금 묻는 것
+  var S = Object.assign(fresh(), read(KEY)); function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 이번만 */ } }
+  var breed = String(read('petwalk_azit').dog || '').replace('sketch_', ''); if (!Object.prototype.hasOwnProperty.call(B, breed)) breed = 'beagle';
+
+  // ── 묻는 말 · 답 · 답한 뒤 한마디 · 그 일이 생겼을 때 · 별명을 알면 덧붙이는 말({N} 별명 {t} 간식) ──
+  var ORD = ['bell', 'night', 'nick', 'rain', 'treat', 'walk'];
+  var Q = {
+    bell: { q: '나, 초인종 소리 나면 어떻게 해?', a: [['bark', '짖으면서 문으로 가'], ['hide', '구석으로 숨어'], ['run', '꼬리 흔들며 마중 가']], ev: '초인종', cap: '딩동!', nick: { bark: '{N}, 오늘도 문 지켰어.', hide: '{N} 없다고 해.', run: '저 {N}예요! 하고 말했어.' } },
+    night: { q: '나 밤에 어디서 자?', a: [['bed', '내 침대에서'], ['sofa', '소파에서'], ['own', '자기 방석에서']], ev: '밤', cap: '밤이에요', nick: { bed: '{N} 옆자리 비워 뒀어.', sofa: '{N} 방, 불 꺼 줘.', own: '{N} 잔다. 조용히 해.' } },
+    nick: { q: '이름 말고, 집에서 나 뭐라고 불러?', text: '예: 뚱이, 우리 애기' },
+    rain: { q: '천둥 치면 나 어디로 가?', a: [['hide', '구석에 숨어'], ['stick', '내 옆에 딱 붙어'], ['calm', '그냥 자']], ev: '천둥', cap: '천둥이 쳐요', nick: { hide: '{N} 여기 있어. 찾지 마.', stick: '{N} 여기 있어. 괜찮아.', calm: '{N}는 안 무서워.' } },
+    treat: { q: '내가 제일 좋아하는 간식이 뭐게?', pick: ['고구마', '닭가슴살', '치즈'], text: '직접 적기', ev: '간식 봉지', cap: '부스럭…' , nick: { '*': '{N} 거 맞지?' } },
+    walk: { q: '산책 가자고 하면 나 어때?', a: [['spin', '빙글빙글 돌아'], ['door', '벌써 문 앞에 가 있어'], ['no', '못 들은 척해']], ev: '산책 가자', cap: '산책 가자!', nick: { spin: '{N} 산책 간다!', door: '{N}, 준비 끝.', no: '{N}는 지금 바빠.' } }
+  };
+  var SAY = {
+    'bell.bark': '누구야! 여기 우리 집이야!', 'bell.hide': '…갔어? 나 여기 없다고 해.', 'bell.run': '누구 왔어? 나 보러 온 거지?',
+    'night.bed': '네 자리는… 요만큼 남겨 뒀어.', 'night.sofa': '여기 내 방이야. 불 꺼 줘.', 'night.own': '내 방석이 제일 따뜻해.',
+    'rain.hide': '무서운 거 아니야. 구석이 좋아서 그래.', 'rain.stick': '네가 무서울까 봐 와 준 거야.', 'rain.calm': '시끄럽네… 조금만 더 잘래.',
+    'walk.spin': '지금? 진짜? 지금 가?', 'walk.door': '난 다 됐어. 너만 신발 신으면 돼.', 'walk.no': '…못 들었어. 뭐라고?', 'treat': '{t}! 그거 {t} 냄새 맞지?'
+  };
+  var KNOW = ['맞다, 나 그랬지!', '역시 너는 다 알아.', '너, 나 보고 있었구나?', '어떻게 알았어?', '맞아, 그게 나야.'], LOOK = '그럼 보고 와서 알려 줘!', NICKED = '{N}. 응, 그거 나야!', DUNNO = '…? 나 이럴 때 어떻게 해?';
+  function fill(t) { return t.replace(/\{N\}/g, S.a.nick || '').replace(/\{t\}/g, S.a.treat || '간식'); }
+  function josa(t) {   // 별명 받침에 맞춤 — '{N}는'·'{N}예요'
+    var c = (S.a.nick || '').charCodeAt((S.a.nick || '').length - 1), b = c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28; return b ? t.replace('{N}는', '{N}은').replace('{N}예요', '{N}이에요') : t;
+  }
+
+  // ── 방 자리(520×414) ──
+  var FRONT = [300, 352], NEAR = [262, 388], DOOR = [112, 312], NOOK = [264, 236], MID = [272, 314];
+  var SEAT = { bed: [350, 236, 246], sofa: [198, 258, 256], own: [186, 336, 337] };   // x, y, 앞뒤 순서
+  var BLOCK = [[187, 246, 72, 40], [356, 248, 84, 46]];
+  var sheet = new Image(); sheet.src = 'icons/plaza/' + breed + '.webp?v=2';
+  var cv = $('dog'), sky = $('sky').getContext('2d'), wx = '', flash = 0, K = 1, d = { x: FRONT[0], y: FRONT[1], h: 0, cut: 'sit', flip: 0, wag: 0, shake: 0, on: null };
+  function paint(t) {
+    var W = 180, H = 130, foot = 122, r = Math.min(3, devicePixelRatio || 1) * 1.3, g = cv.getContext('2d');
+    if (cv.width !== Math.round(W * r)) { cv.width = Math.round(W * r); cv.height = Math.round(H * r); }
+    g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H); if (!sheet.complete || !sheet.naturalWidth) return;
+    var k = .47 * Math.min(1.05, Math.max(.9, B[breed].size)), c = B[breed].cuts[d.cut] || B[breed].cuts.sit, w = c[2] * k, h = c[3] * k, sl = d.cut === 'sleep';
+    if (!d.on && !d.h) { g.fillStyle = 'rgba(60,40,20,.17)'; g.beginPath(); g.ellipse(W / 2, foot - 1, w * .42, 5, 0, 0, 7); g.fill(); }
+    g.save(); g.translate(W / 2 + (d.shake && !RM ? Math.sin(t * 60) * .9 : 0), foot); if (d.flip) g.scale(-1, 1); if (d.wag && !RM) g.rotate(Math.sin(t * 14) * .03);
+    var br = RM || /^w\d/.test(d.cut) ? 1 : 1 + Math.sin(t * (sl ? 1.6 : 2.5)) * (sl ? .025 : .012); g.drawImage(sheet, c[0], c[1], c[2], c[3], -w / 2, -h * br, w, h * br); g.restore(); d.hh = h;
+  }
+  function paintSky(t) {   // 창밖 — 유리 자리만
+    var g = sky; g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 520, 414); if (!wx) return;
+    g.save(); g.beginPath(); g.moveTo(400, 103); g.lineTo(456, 121); g.lineTo(456, 189); g.lineTo(400, 167); g.closePath(); g.clip();
+    g.fillStyle = wx === 'night' ? 'rgba(24,34,78,.88)' : flash > t ? 'rgba(236,240,250,.9)' : 'rgba(84,98,122,.78)'; g.fillRect(396, 98, 64, 96);
+    if (wx === 'night') { g.fillStyle = '#fff3c4'; [[410, 118], [428, 132], [446, 128], [418, 144], [440, 148]].forEach(function (s, i) { g.globalAlpha = RM ? .8 : .55 + .4 * Math.sin(t * 1.3 + i * 2); g.beginPath(); g.arc(s[0], s[1], 1.1, 0, 7); g.fill(); }); }
+    else { g.strokeStyle = 'rgba(225,235,250,.75)'; g.lineWidth = 1; g.beginPath(); for (var i = 0; i < 26; i++) { var x = 398 + i * 37 % 62, y = 96 + ((RM ? 0 : t * 150) + i * 53) % 104; g.moveTo(x, y); g.lineTo(x - 2, y + 9); } g.stroke(); }
+    g.restore();
+  }
+  function fit() { var v = $('view'); K = Math.max(v.clientWidth / 474, Math.min(v.clientHeight / 414, v.clientWidth / 430)); $('room').style.transform = 'scale(' + K + ') translate(-50%,-50%)'; }
+  addEventListener('resize', fit); if (window.ResizeObserver) new ResizeObserver(fit).observe($('view'));
+  var said = '', sayEl = $('say');
+  function tick() {
+    var t = performance.now() / 1000; paint(t); paintSky(t); cv.style.transform = 'translate(' + (d.x - 90).toFixed(1) + 'px,' + (d.y - 122 - d.h).toFixed(1) + 'px)'; cv.style.zIndex = d.on ? SEAT[d.on][2] : Math.round(d.y);
+    if (said) {
+      var a = $('room').getBoundingClientRect(), b = $('view').getBoundingClientRect(), w = sayEl.offsetWidth, sh = sayEl.offsetHeight, cx = a.left - b.left + d.x * K;
+      var sx = Math.max(8, Math.min(b.width - w - 8, cx - w / 2)), sy = Math.max($('when').hidden ? 8 : 54, a.top - b.top + (d.y - d.h - (d.hh || 80) - 12) * K - sh);
+      sayEl.style.left = sx + 'px'; sayEl.style.top = sy + 'px'; sayEl.style.setProperty('--tail', Math.max(16, Math.min(w - 16, cx - sx)) + 'px');
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // ── 장면 ──
+  var seq = 0;
+  function say(w) { said = w || ''; sayEl.textContent = said; sayEl.hidden = !said; }
+  function snd(n, v) { if (window.DogSound) DogSound.play(n, { v: v || .35 }); }
+  function weather(w) { wx = w; $('dark').className = w; }
+  function cap(t) { $('when').textContent = t || ''; $('when').hidden = !t; }
+  function halt() { seq++; say(''); cap(''); d.wag = d.shake = 0; d.h = 0; if (d.air) { d.air = false; d.on = null; d.x = MID[0]; d.y = MID[1]; } }
+  function play(f) { halt(); var my = seq; f(function (p) { return p.then(function (r) { if (my !== seq) throw 0; return r; }); }).catch(function (e) { if (e) throw e; }); }
+  function ms(n) { return new Promise(function (r) { setTimeout(r, n); }); }
+  function anim(T, f) { var my = seq, t0 = performance.now(); return new Promise(function (r) { (function st() { if (my !== seq) return; var p = Math.min(1, (performance.now() - t0) / T); f(p); if (p < 1) requestAnimationFrame(st); else r(); })(); }); }
+  async function hop(ok) { if (RM) return; await ok(anim(330, function (p) { d.h = Math.sin(p * Math.PI) * 14; })); d.h = 0; }
+  async function jump(ok, x, y, on) { var x0 = d.x, y0 = d.y; if (Math.abs(x - x0) > 3) d.flip = x < x0 ? 1 : 0; d.cut = 'stand'; d.on = on || d.on; d.air = true; await ok(anim(380, function (p) { d.x = x0 + (x - x0) * p; d.y = y0 + (y - y0) * p; d.h = Math.sin(p * Math.PI) * 26; })); d.h = 0; d.air = false; d.on = on || null; }
+  async function line(ok, x, y, sp) { var x0 = d.x, y0 = d.y, L = Math.hypot(x - x0, y - y0); if (L < 4) return; if (Math.abs(x - x0) > 3) d.flip = x < x0 ? 1 : 0; var t0 = performance.now(), st = sp > 160 ? 62 : 95; await ok(anim(L / sp * 1000, function (p) { d.x = x0 + (x - x0) * p; d.y = y0 + (y - y0) * p; d.cut = 'w' + Math.floor((performance.now() - t0) / st) % 6; })); d.cut = 'stand'; }
+  async function go(ok, p, sp) {
+    sp = sp || 120; if (d.on) { var o = { bed: [318, 312], sofa: [226, 306], own: [250, 344] }[d.on]; await jump(ok, o[0], o[1], null); }
+    if (Math.abs(d.x - NOOK[0]) < 12 && d.y < 270 && p !== NOOK) await line(ok, MID[0], MID[1], sp);
+    var hit = p === NOOK || BLOCK.some(function (b) { for (var i = .1; i < .95; i += .1) { var u = (d.x + (p[0] - d.x) * i - b[0]) / b[2], v = (d.y + (p[1] - d.y) * i - b[1]) / b[3]; if (u * u + v * v < 1) return true; } return false; });
+    if (hit) await line(ok, MID[0], MID[1], sp); await line(ok, p[0], p[1], sp);
+  }
+  async function sit(ok, on, sp) { if (d.on === on) return; var s = SEAT[on]; await go(ok, { bed: [318, 312], sofa: [226, 306], own: [250, 344] }[on], sp); await jump(ok, s[0], s[1], on); }
+  async function talk(ok, w) { say(w); await ok(ms(Math.max(2300, w.length * 150))); say(''); await ok(ms(180)); }
+  async function lines(ok, q, v) { await talk(ok, fill(SAY[q + '.' + v] || SAY[q])); var n = Q[q].nick; if (S.a.nick && n) await talk(ok, fill(josa(n[v] || n['*']))); }
+
+  // ── 그 일이 생겼을 때 — 답한 대로(v), 답이 없으면 어리둥절 ──
+  var DO = {
+    'bell.bark': async function (ok) { d.flip = 1; d.cut = 'growl'; snd('bark1', .4); await hop(ok); await go(ok, DOOR, 280); d.flip = 1; d.cut = 'growl'; for (var i = 0; i < 2; i++) { snd('bark' + (i + 1), .4); await hop(ok); await ok(ms(220)); } },
+    'bell.hide': async function (ok) { snd('whine1', .35); await go(ok, NOOK, 280); d.cut = 'lie'; d.flip = 1; d.shake = 1; await ok(ms(900)); },
+    'bell.run': async function (ok) { d.wag = 1; snd('yap1', .4); await go(ok, DOOR, 260); d.flip = 1; d.cut = 'beg'; await hop(ok); await hop(ok); },
+    'night.bed': async function (ok) { await sit(ok, 'bed', 90); d.cut = 'lie'; d.flip = 0; await ok(ms(600)); }, 'night.sofa': async function (ok) { await sit(ok, 'sofa', 90); d.cut = 'lie'; d.flip = 0; await ok(ms(600)); }, 'night.own': async function (ok) { await sit(ok, 'own', 90); for (var i = 0; i < 4; i++) { d.flip = 1 - d.flip; d.cut = 'w' + i; await ok(ms(190)); } d.cut = 'lie'; d.flip = 0; await ok(ms(500)); },
+    'rain.hide': async function (ok) { snd('whine1', .35); await go(ok, NOOK, 280); d.cut = 'lie'; d.flip = 0; d.shake = 1; await ok(ms(900)); },
+    'rain.stick': async function (ok) { snd('whine2', .35); await go(ok, NEAR, 250); d.cut = 'sit'; d.flip = 0; d.shake = 1; await ok(ms(900)); d.shake = 0; d.cut = 'lie'; await ok(ms(400)); },
+    'rain.calm': async function (ok) { await sit(ok, 'own', 90); d.cut = 'sleep'; await ok(ms(1500)); d.cut = 'lie'; },
+    'walk.spin': async function (ok) { snd('yap1', .4); d.wag = 1; for (var i = 0; i < 9; i++) { d.cut = 'w' + i % 6; if (i % 2) d.flip = 1 - d.flip; await ok(ms(130)); } d.cut = 'beg'; await hop(ok); await hop(ok); },
+    'walk.door': async function (ok) { snd('yap2', .4); await go(ok, DOOR, 290); d.cut = 'sit'; d.flip = 0; d.wag = 1; await ok(ms(500)); },
+    'walk.no': async function (ok) { d.cut = 'lie'; await ok(ms(900)); d.flip = 1 - d.flip; await ok(ms(800)); },
+    treat: async function (ok) { d.cut = 'sniff'; snd('sniff1', .4); await ok(ms(800)); await go(ok, NEAR, 270); d.cut = 'beg'; d.wag = 1; snd('yap2', .35); await hop(ok); }
+  };
+  async function event(ok, q, v) {
+    if (q === 'night' || q === 'rain') weather(q); else weather('');
+    if (Math.hypot(d.x - FRONT[0], d.y - FRONT[1]) > 8) await go(ok, FRONT, 190);   // 늘 같은 자리에서 시작 — 견줘 보게
+    d.cut = 'sit'; d.flip = 0;
+    await ok(ms(500)); cap(Q[q].cap); if (q === 'rain') flash = performance.now() / 1000 + .22;
+    await ok(ms(700));
+    if (!v) { d.cut = 'sit'; d.flip = 0; await ok(ms(300)); d.flip = 1; await ok(ms(450)); d.flip = 0; await talk(ok, DUNNO); cap(''); return; }
+    await (DO[q + '.' + v] || DO[q])(ok); cap(''); await lines(ok, q, v); d.wag = d.shake = 0;
+    if (q === 'night' || q + v === 'raincalm') d.cut = 'sleep';
+  }
+
+  // ── 묻기 ──
+  function left() { return ORD.filter(function (q) { return S.a[q] == null; }); }
+  function ask() {
+    var L = left(); if (!L.length) { S.q = ''; save(); pane(); return; }
+    var back = L.filter(function (q) { return S.look[q] != null && S.look[q] < S.day; })[0], q = back || L.filter(function (x) { return S.look[x] == null; })[0]; if (!q) { S.q = ''; pane(); return; }   // 보고 오겠다고 한 것부터
+    S.q = q; save(); pane('wait');
+    play(async function (ok) { await ok(ms(300)); await go(ok, FRONT, 130); if (wx) weather(''); d.cut = 'sit'; d.flip = 0; await ok(ms(250)); d.wag = 1; snd('whine2', .3); await hop(ok); d.wag = 0; if (back) { say('봤어?'); await ok(ms(1100)); } say(Q[q].q); pane('ask'); });
+  }
+  function answer(v) {
+    var q = S.q; if (!q) return; if (window.DogSound) DogSound.unlock();
+    if (v == null) { S.look[q] = S.day; S.q = ''; save(); pane('wait'); play(async function (ok) { d.cut = 'beg'; d.wag = 1; snd('yap2', .3); await hop(ok); await talk(ok, LOOK); d.wag = 0; d.cut = 'sit'; pane(); }); return; }
+    S.a[q] = v; delete S.look[q]; S.fresh = q; S.q = ''; save(); pane('wait'); var n = ORD.length - left().length;
+    play(async function (ok) { d.cut = 'beg'; d.wag = 1; snd('yap1', .35); await hop(ok); await talk(ok, q === 'nick' ? fill(NICKED) : KNOW[(n - 1) % KNOW.length]); d.wag = 0; d.cut = 'sit'; pane(); });
+  }
+  function pane(m) {
+    var A = $('ans'), q = S.q; A.hidden = m !== 'ask'; $('idle').hidden = m === 'ask'; $('go').hidden = m === 'ask'; $('go').style.visibility = $('idle').style.visibility = m === 'wait' ? 'hidden' : '';
+    if (m === 'ask') {
+      A.textContent = ''; var o = Q[q];
+      function b(t, f, c) { var e = document.createElement('button'); e.type = 'button'; e.textContent = t; if (c) e.className = c; e.onclick = f; return e; }
+      (o.a || []).forEach(function (x) { A.appendChild(b(x[1], function () { answer(x[0]); })); });
+      if (o.pick) { var r = document.createElement('div'); r.className = 'row'; o.pick.forEach(function (t) { r.appendChild(b(t, function () { answer(t); })); }); A.appendChild(r); }
+      if (o.text) { var f = document.createElement('form'), i = document.createElement('input'), k = b('알려 주기', null, 'ok'); f.className = 'row'; k.type = 'submit'; i.maxLength = 8; i.placeholder = o.text; i.setAttribute('aria-label', o.q); i.autocomplete = 'off'; i.enterKeyHint = 'done'; f.append(i, k); f.onsubmit = function (e) { e.preventDefault(); var t = i.value.replace(/[{}]/g, '').trim(); if (t) { i.blur(); answer(t); } else i.focus(); }; A.appendChild(f); }
+      A.appendChild(b('아직 몰라, 보고 올게', function () { answer(null); }, 'later')); return;
+    }
+    var E = ORD.filter(function (x) { return Q[x].ev && S.a[x] != null; }), box = $('evs'); box.textContent = '';
+    $('lead').textContent = !E.length ? S.a.nick ? '이제 그 이름으로 말해요.' : '내일 또 하나 물어봐요.' : '이럴 때 우리 개는?';
+    E.forEach(function (x) { var e = document.createElement('button'); e.type = 'button'; e.textContent = Q[x].ev; e.setAttribute('aria-pressed', !bare && lastEv === x); e.onclick = function () { bare = false; run(x); }; box.appendChild(e); });
+    if (E.length) { var z = document.createElement('button'); z.type = 'button'; z.textContent = '답하기 전이라면'; z.setAttribute('aria-pressed', bare); z.onclick = function () { bare = true; run(lastEv && S.a[lastEv] != null ? lastEv : E[E.length - 1], true); }; box.appendChild(z); }
+  }
+  var lastEv = '', bare = false;
+  function run(q, none) { if (window.DogSound) DogSound.unlock(); lastEv = q; pane(); play(async function (ok) { await event(ok, q, none ? '' : S.a[q]); }); }
+
+  // ── 다음 날 — 어제까지 답한 일 하나가 저절로 생기고, 그다음 새로 묻는다 ──
+  function open() {
+    halt(); weather(''); bare = false; d.on = null; d.x = FRONT[0]; d.y = FRONT[1]; d.cut = 'lie'; d.flip = 0; pane('wait');
+    var E = ORD.filter(function (x) { return Q[x].ev && S.a[x] != null; }).sort(function (a, b) { return (S.seen[a] || 0) - (S.seen[b] || 0) || (b === S.fresh) - (a === S.fresh); }), q = E[0];
+    if (!q) { setTimeout(ask, 900); return; }
+    S.seen[q] = (S.seen[q] || 0) + 1; lastEv = q; save();
+    play(async function (ok) { await ok(ms(900)); await event(ok, q, S.a[q]); await ok(ms(q === 'night' ? 1600 : 700)); if (left().length) ask(); else pane(); });
+  }
+  var turning = false;
+  $('next').onclick = function () { if (turning) return; if (window.DogSound) DogSound.unlock(); turning = true; halt(); S.day++; save(); var v = $('veil'); v.textContent = '다음 날'; v.classList.add('on'); setTimeout(function () { open(); setTimeout(function () { v.classList.remove('on'); turning = false; }, 450); }, 700); };
+  $('re').onclick = function () { S = fresh(); lastEv = ''; save(); open(); };
+  fit(); tick(); open();
+  window.__ask = { S: function () { return S; }, d: d, said: function () { return said; } };   // 점검용
+})();
+</script>
+</body>
+</html>
