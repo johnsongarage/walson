@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>시안 — 개멍: 냄새로 먼저 알고, 마주치기</title>
+<link rel="stylesheet" href="vendor/pretendard/pretendard.css?v=2">
+<style>
+  /* 2027-01-01 가르시아 — 앞 시안(gaemeong-hill-sian)을 보고 "글귀를 추가해서 … 견주가 하는말이되버려서 어색" · "떼지어서 언덕을 … 좀비들처럼" · 언덕은 "그냥 가는 정도" → "마주치는 시안 만들기".
+     평범한 산책길: 전봇대에서 다녀간 개 얼굴만 떠오른다(글귀 없음) → 물러나면 저마다 산책하는 사람 몇(오는 사람·가는 사람·선 사람·벤치) → 마저 걷다 아까 그 개를 마주친다 → 헤어진다.
+     보이는 사람·개는 모두 지어낸 것(서버 없음). 대사·시간·사람 수는 Claude 안("이름은 몰라도 냄새는 외웠어."는 시험판에 있던 말).
+     사람: 다리는 가르시아 그림(legs0~5), 상체·얼굴은 코드로 그린 임시.
+     점검: ?auto=1 · ?at=pole|line|on|meet · ?pal=견종 · ?seed=숫자 */
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #2c2018; word-break: keep-all; }
+  button { font-family: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+  button:focus-visible, a:focus-visible { outline: 3px solid #2c2018; outline-offset: 2px; }
+  #stage { position: fixed; top: 0; bottom: 0; left: 50%; width: min(100vw, 520px); transform: translateX(-50%); overflow: hidden; background: #cfe4ea; user-select: none; -webkit-user-select: none; }
+  #cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #bar { position: absolute; left: 12px; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 10px); display: flex; justify-content: space-between; align-items: center; }
+  .chip { height: 44px; padding: 0 14px; border-radius: 22px; background: rgba(255, 253, 246, .82); font-size: 14px; font-weight: 700; color: #2c2018; display: flex; align-items: center; text-decoration: none; }
+  #cap { position: absolute; left: 20px; right: 20px; top: calc(env(safe-area-inset-top, 0px) + 78px); text-align: center; font-size: 21px; line-height: 1.4; font-weight: 800; opacity: 0; transition: opacity 1.2s; pointer-events: none; }
+  #cap.on { opacity: 1; }
+  #foot { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); display: flex; flex-direction: column; align-items: center; gap: 10px; opacity: 0; transition: opacity 1s; pointer-events: none; }
+  #foot.on { opacity: 1; } #foot.on button { pointer-events: auto; }
+  .go { height: 54px; padding: 0 30px; border-radius: 16px; background: #ffe347; font-size: 17px; font-weight: 800; }
+  .go:disabled { background: #ece5d6; color: #8b8073; cursor: default; }
+  small { font-size: 13px; font-weight: 600; }
+  #foot small { padding: 3px 10px; border-radius: 12px; background: rgba(255, 253, 246, .78); }
+  #start { position: absolute; left: 0; right: 0; bottom: 0; padding: 90px 24px calc(env(safe-area-inset-bottom, 0px) + 28px); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; background: linear-gradient(rgba(255, 253, 246, 0), rgba(255, 253, 246, .95) 42%); transition: opacity .5s; }
+  #start.off { opacity: 0; visibility: hidden; transition: opacity .5s, visibility 0s .5s; }
+  #fade { position: absolute; inset: 0; background: #ffeecb; opacity: 0; pointer-events: none; transition: opacity .9s; } #fade.on { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" role="img" aria-label="동네 산책길. 우리 비글이 전봇대 냄새를 맡고, 걷다가 아까 냄새로 알게 된 개를 마주친다"></canvas>
+  <div id="fade"></div>
+  <div id="bar">
+    <a class="chip" href="sian.html">‹ 시안</a>
+    <button class="chip" id="snd" type="button" aria-pressed="true">소리 켬</button>
+  </div>
+  <div id="cap" aria-live="polite"></div>
+  <div id="foot"><button class="go" id="again" type="button">다시 걷기</button><small>시안이라 사람들과 개들은 진짜가 아니에요</small></div>
+  <div id="start"><button class="go" id="begin" type="button">산책 가자</button><small>시안이라 사람들과 개들은 진짜가 아니에요</small></div>
+</div>
+<script src="plaza-data.js?v=2"></script>
+<script src="gaemeong-data.js?v=8"></script>
+<script src="dog-sound.js?v=7"></script>
+<script>
+(function () {
+  'use strict';
+  var Q = new URLSearchParams(location.search), $ = function (i) { return document.getElementById(i); };
+  var cv = $('cv'), g = cv.getContext('2d'), D = window.PLAZA_DATA, GM = window.GAEMEONG_DATA, DOG = window.DogSound;
+  var VW = 390, VH = 844, S = 1, OUT = '#5a3d28';
+  var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); }, mix = function (a, b, k) { return a + (b - a) * k; };
+  var ease = function (k) { k = clamp(k, 0, 1); return k * k * k * (k * (6 * k - 15) + 10); };
+  var seed = (+Q.get('seed') || Math.floor(Math.random() * 1e9)) | 0;
+  function R() { seed = (seed + 0x6D2B79F5) | 0; var t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+  var rr = function (a, b) { return a + R() * (b - a); }, any = function (a) { return a[Math.floor(R() * a.length)]; };
+  var hs = function (n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var IM = {};
+  function img(src) { if (!IM[src]) { var i = new Image(); i.onload = function () { i.rdy = true; }; i.src = src; IM[src] = i; } return IM[src]; }
+  var G = function (n) { return n === 'pole' || n === 'park_lamp' ? img('icons/soft/new/' + n + '.webp') : img('icons/gaemeong/' + n + '.webp?v=1'); };
+  ['bench', 'zelkova', 'ginkgo', 'shrub', 'cosmos', 'pampas', 'far', 'hand_hold', 'pole', 'park_lamp', 'house', 'pots'].forEach(G);
+  D.order.forEach(function (id) { img('icons/plaza/' + id + '.webp?v=2'); });
+  var bBack = img('icons/gaemeong/beagle_back.webp?v=3'), bAct = img('icons/gaemeong/beagle_act.webp?v=3'), bOld = img('icons/gaemeong/beagle.webp?v=1');
+  function fit() { var r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2.5); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); S = cv.width / VW; VH = cv.height / S; }
+
+  // ── 사람 — 다리 판(가르시아 그림) + 코드로 그린 뒷모습 상체. 1m = 400점, 발바닥 가운데가 원점 ──
+  var U = 400, PHW = 400, PHH = 740;
+  var LEG = [[0, 300], [0, 322], [0, 330], [0, 320], [0, 330], [0, 320]];   // 그림을 받은 뒤 cutLegs가 칸을 다시 잰다
+  var LOOKS = [
+    { l: 2, top: '#e9dcc3', hair: '#5b3a26', st: 'bob' }, { l: 3, top: '#5f7d93', hair: '#2f2622', st: 'short' }, { l: 0, top: '#f0e6d2', hair: '#7a4b2c', st: 'long' },
+    { l: 4, top: '#c98a6a', hair: '#3a2a22', st: 'pony' }, { l: 5, top: '#6d7f5c', hair: '#3a2a22', st: 'cap', hat: '#d9b45a' }, { l: 1, top: '#8a6f8f', hair: '#4a3024', st: 'bun' },
+    { l: 2, top: '#d8a84e', hair: '#2f2622', st: 'long' }, { l: 3, top: '#a9b7ad', hair: '#8b8580', st: 'short' }, { l: 1, top: '#4f6672', hair: '#5b3a26', st: 'beanie', hat: '#b9654f' },
+    { l: 4, top: '#efe9df', hair: '#3a2a22', st: 'short' }, { l: 0, top: '#9d6b5a', hair: '#9a928a', st: 'bun' }, { l: 5, top: '#7c95a8', hair: '#6a4028', st: 'pony' }
+  ];
+  function shade(c, k) { var n = parseInt(c.slice(1), 16), f = function (v) { return clamp(Math.round(v * k), 0, 255); }; return 'rgb(' + f(n >> 16) + ',' + f(n >> 8 & 255) + ',' + f(n & 255) + ')'; }
+  function cutLegs(im) {   // 세로로 빈 줄을 찾아 세 칸으로 나눈다
+    var c = document.createElement('canvas'); c.width = im.width; c.height = im.height; var x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0);
+    var d = x.getImageData(0, 0, c.width, c.height).data, runs = [], on = -1;
+    for (var i = 0; i <= c.width; i++) { var hit = false; if (i < c.width) for (var j = 60; j < c.height; j += 3) if (d[(j * c.width + i) * 4 + 3] > 40) { hit = true; break; } if (hit && on < 0) on = i; if (!hit && on >= 0) { if (i - on > 60) runs.push([on, i - on]); on = -1; } }
+    return runs.length >= 3 ? runs.slice(0, 3) : [[0, im.width / 3], [im.width / 3, im.width / 3], [im.width * 2 / 3, im.width / 3]];
+  }
+  function person(look, legs, cols, pose) {   // 뒷모습 0 서 있기 · 1·2 걷기 · 3 손 들기 / 앞모습 4 서 있기 · 5·6 걷기 · 7 손 들기 · 8 벤치에 앉기
+    var front = pose > 3, seat = pose === 8; pose = seat ? 0 : pose % 4;
+    var c = document.createElement('canvas'); c.width = PHW; c.height = PHH; var x = c.getContext('2d');
+    x.translate(PHW / 2, PHH - 10); x.lineJoin = x.lineCap = 'round';
+    var col = cols[pose === 1 ? 1 : pose === 2 ? 2 : 0], k = 372 / legs.height; var LH = seat ? 250 : 372; x.drawImage(legs, col[0], 0, col[1], legs.height, -col[1] * k / 2, -LH, col[1] * k, LH); if (seat) x.translate(0, 122);
+    var top = look.top, dk = shade(top, .84), skin = '#f3c8a4';
+    function pth(f, fill, w) { x.beginPath(); f(); if (fill) { x.fillStyle = fill; x.fill(); } x.lineWidth = w || 7; x.strokeStyle = OUT; x.stroke(); }
+    function limb(pts, w, colr) { [[w + 13, OUT], [w, colr]].forEach(function (s) { x.beginPath(); x.moveTo(pts[0], pts[1]); x.quadraticCurveTo(pts[2], pts[3], pts[4], pts[5]); x.lineWidth = s[0]; x.strokeStyle = s[1]; x.stroke(); }); }
+    function ball(px, py, r) { pth(function () { x.arc(px, py, r, 0, 7); }, skin, 6); }
+    // 줄 쥔 팔(오른쪽) — 팔꿈치를 굽혀 앞으로, 손은 허리 높이
+    ball(118, -366, 19); limb([66, -508, 122, -450, 112, -388], 42, dk);
+    if (pose === 3) { ball(-138, -632, 21); limb([-62, -508, -128, -530, -132, -606], 42, dk); }
+    else { ball(-92, -322, 18); limb([-66, -508, -104, -430, -92, -346], 42, dk); }
+    // 몸통 — 살짝 벌어진 겉옷
+    pth(function () { x.moveTo(-46, -542); x.quadraticCurveTo(-88, -532, -88, -480); x.lineTo(-92, -296); x.quadraticCurveTo(0, -274, 92, -296); x.lineTo(88, -480); x.quadraticCurveTo(88, -532, 46, -542); x.closePath(); }, top);
+    x.save(); x.beginPath(); x.moveTo(40, -536); x.quadraticCurveTo(84, -532, 85, -480); x.lineTo(88, -300); x.lineTo(44, -292); x.quadraticCurveTo(62, -420, 40, -536); x.fillStyle = dk; x.globalAlpha = .55; x.fill(); x.restore();
+    x.beginPath(); x.moveTo(-86, -318); x.quadraticCurveTo(0, -296, 86, -318); x.lineWidth = 4; x.strokeStyle = dk; x.stroke();
+    if (look.l % 2 === 0) pth(function () { x.ellipse(0, -526, 58, 30, 0, 0, 7); }, dk, 6);   // 모자 달린 옷
+    // 뒤통수 — 개 쪽(오른쪽 아래)으로 살짝 숙인다
+    if (front) { face(); return [c, small(330), small(150)]; }
+    x.translate(8, -560); x.rotate(.1);
+    pth(function () { x.rect(-17, -14, 34, 34); }, skin, 6); pth(function () { x.ellipse(64, -62, 12, 17, 0, 0, 7); }, skin, 6);
+    var H = look.hair, L = 'rgba(255,240,215,.2)';
+    if (look.st === 'pony') pth(function () { x.moveTo(-14, -84); x.quadraticCurveTo(-46, -10, -14, 62); x.quadraticCurveTo(26, 18, 18, -84); x.closePath(); }, H, 6);
+    if (look.st === 'bun') pth(function () { x.arc(0, -142, 25, 0, 7); }, H, 6);
+    if (look.st === 'long') pth(function () { x.moveTo(-66, -76); x.quadraticCurveTo(-78, 36, -56, 78); x.quadraticCurveTo(0, 94, 56, 78); x.quadraticCurveTo(78, 36, 66, -76); x.closePath(); }, H, 6);
+    pth(function () { var b = look.st === 'bob' ? 14 : -10; x.moveTo(-66, -70); x.bezierCurveTo(-72, -164, 72, -164, 66, -70); x.quadraticCurveTo(68, b - 14, 46, b); x.quadraticCurveTo(0, b + 12, -46, b); x.quadraticCurveTo(-68, b - 14, -66, -70); }, H, 6);
+    if (look.st === 'pony') { x.beginPath(); x.moveTo(-4, -90); x.quadraticCurveTo(-26, -20, -8, 40); x.lineWidth = 7; x.strokeStyle = L; x.stroke(); ball(0, -84, 0); }
+    x.beginPath(); x.arc(-14, -72, 40, 3.5, 4.7); x.lineWidth = 9; x.strokeStyle = L; x.stroke();
+    if (look.hat) { pth(function () { x.moveTo(-70, -72); x.bezierCurveTo(-76, -172, 76, -172, 70, -72); x.quadraticCurveTo(0, -56, -70, -72); }, look.hat, 6); if (look.st === 'beanie') pth(function () { x.moveTo(-72, -94); x.quadraticCurveTo(0, -76, 72, -94); x.lineTo(70, -64); x.quadraticCurveTo(0, -46, -70, -64); x.closePath(); }, shade(look.hat, .88), 6); }
+    function face() {   // 앞모습 얼굴 — 점 눈과 웃는 입
+      var H = look.hair; x.translate(0, -558); x.rotate(-.05); pth(function () { x.rect(-17, -14, 34, 32); }, skin, 6);
+      if (look.st === 'bun') pth(function () { x.arc(0, -140, 25, 0, 7); }, H, 6);
+      if (look.st === 'long' || look.st === 'pony' || look.st === 'bob') { var b = look.st === 'long' ? 62 : 2; [-1, 1].forEach(function (q) { pth(function () { x.moveTo(q * 66, -84); x.quadraticCurveTo(q * 82, b - 30, q * 62, b); x.quadraticCurveTo(q * 44, b + 8, q * 32, b - 8); x.lineTo(q * 34, -60); x.closePath(); }, H, 6); }); }
+      [-62, 62].forEach(function (e) { pth(function () { x.ellipse(e, -62, 11, 15, 0, 0, 7); }, skin, 6); }); pth(function () { x.ellipse(0, -72, 62, 66, 0, 0, 7); }, skin, 6);
+      pth(function () { x.moveTo(-66, -66); x.bezierCurveTo(-78, -168, 78, -168, 66, -66); x.quadraticCurveTo(58, -102, 22, -106); x.quadraticCurveTo(-34, -106, -66, -66); x.closePath(); }, H, 6);
+      if (look.hat) pth(function () { x.moveTo(-70, -92); x.bezierCurveTo(-74, -176, 74, -176, 70, -92); x.quadraticCurveTo(0, -76, -70, -92); }, look.hat, 6);
+      x.fillStyle = '#3a2a22'; [-23, 23].forEach(function (e) { x.beginPath(); x.ellipse(e, -62, 6, 7.5, 0, 0, 7); x.fill(); }); x.fillStyle = 'rgba(232,120,96,.32)'; [-37, 37].forEach(function (e) { x.beginPath(); x.ellipse(e, -44, 11, 7, 0, 0, 7); x.fill(); });
+      x.beginPath(); x.arc(0, -46, 13, .25, 2.9); x.lineWidth = 5; x.strokeStyle = '#8a4a36'; x.stroke();
+    }
+    function small(h) { var s = document.createElement('canvas'), w = Math.round(PHW * h / PHH); s.width = w; s.height = h; var y = s.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(c, 0, 0, w, h); return s; }
+    return [c, small(330), small(150)];
+  }
+  var SPR = null;
+  function makePeople() {
+    if (SPR) return true; var ims = [0, 1, 2, 3, 4, 5].map(function (i) { return G('legs' + i); }); if (!ims.every(function (i) { return i.rdy; })) return false;
+    var cols = ims.map(cutLegs); SPR = LOOKS.map(function (l) { return [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (p) { return person(l, ims[l.l], cols[l.l], p); }); }); return true;
+  }
+
+
+  // ── 땅 — 동네 산책길. 거의 평평하고, 멀리서 구불거린다 ──
+  function up(X, z) { var k = clamp((z - 12) / 50, 0, 1); return 1.6 * k * k; }
+  function cx(z) { var k = clamp((z - 15) / 16, 0, 1); return k * 5.2 * Math.sin((z - 15) / 9); }
+  function pw(z) { return 1.2 + .1 * Math.sin(z * .9) + .06 * Math.sin(z * 2.3 + 1); }
+
+  // look 0: 내 눈높이 · 1: 물러나 높이 떠서
+  var look = 0, me = { z: -9 }, cam = {}, DZ = 2.15, POLE = { X: 1.22, z: 3.1 }, turn = 0;
+  function setCam() { var k = ease(look); cam.z = me.z - mix(0, 8.5, k); cam.eye = mix(1.5, 6.4, k); cam.F = mix(540, 430, k) * clamp(VH / 844, .76, 1); cam.hz = VH * mix(.3, .27, k); cam.x = turn * .46 * (1 - k); }
+  function pj(X, z, h) { var zr = z - cam.z; if (zr < .25) return null; var s = cam.F / zr; return { x: VW / 2 + (X - cam.x) * s, y: cam.hz + (cam.eye - up(X, z) - (h || 0)) * s, s: s, zr: zr }; }
+  function bagOf(a) { var b = []; return function () { if (!b.length) b = a.slice().sort(function () { return R() - .5; }); return b.pop(); }; }
+
+  // ── 산책 중인 사람들 — 저마다 다르게. dir 1 멀어진다 · -1 다가온다 · 0 서 있다 ──
+  var T = 0, hit = [], meWave = 0, folk = [], pal = null, LEASH = ['#d9a441', '#6b88a8', '#b98fb5', '#7f9a62', '#c97f5f', '#8d8378'], others = D.order.filter(function (i) { return i !== 'beagle'; });
+  function makeFolk() {
+    var id = bagOf(others), lk = bagOf(LOOKS.map(function (_, j) { return j; }).slice(1)), n = 0, palId = others.indexOf(Q.get('pal')) >= 0 ? Q.get('pal') : id(); folk = [];
+    function add(o) { o.look = o.look || lk(); o.id = o.id || id(); o.leash = LEASH[n++ % 6]; o.tall = rr(.95, 1.05); o.ph = rr(0, 9); o.wave = 0; o.stop = 0; o.t = rr(4, 9); o.cut = 'sniff'; if (o.id === palId && n > 1) o.id = id(); folk.push(o); return o; }
+    pal = add({ id: palId, pal: true, dir: -1, sp: .34, lane: .45, z: 19, side: -1 });
+    add({ dir: 1, sp: .62, lane: .6, z: 8, side: 1 });                      // 앞서가는 사람 — 개가 자꾸 멈춘다
+    add({ dir: 1, sp: .95, lane: -.1, z: 25, side: 1, pull: true });          // 개에게 끌려가는 사람
+    add({ dir: -1, sp: .55, lane: .5, z: 40, side: -1 });                     // 멀리서 오는 사람
+    add({ dir: 0, face: -1, X: -3.5, z: 11.2, side: 1, chat: true }); add({ dir: 0, face: 1, X: -2.5, z: 10.3, side: -1, chat: true });   // 서서 이야기하는 둘 — 개들도 마주 본다
+    add({ dir: 0, face: -1, X: 2.9, z: 8.2, side: 1, look: 4 });              // 풀밭에서 냄새 맡는 개를 기다리는 사람
+    add({ dir: -1, sp: .5, lane: .55, z: -1.6, side: -1, late: true });       // 나와 엇갈려 간 사람(물러났을 때만)
+  }
+  function liveFolk(p, dt) {
+    p.ph += dt; p.wave = Math.max(0, p.wave - dt); if (!p.dir || p.hold) return; if (p.dir > 0 && p.z - me.z < 7 && mode !== 'walk') { p.stop = 0; p.z += .8 * dt; } if (p.stop > 0) { p.stop -= dt; return; }
+    p.z += p.dir * p.sp * dt; if (p.pal || p.late) return; p.t -= dt; if (p.t < 0) { p.t = rr(p.pull ? 12 : 5, 14); p.stop = rr(2, 6); p.cut = R() < .7 ? 'sniff' : 'sit'; }
+  }
+
+  // ── 그리기 도구 ──
+  function soft(x, y, rx, ry, a) { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fillStyle = 'rgba(70,62,30,' + a + ')'; g.fill(); }
+  function pic(n, X, z, h, flip) { var p = pj(X, z), i = G(n); if (!p || !i.rdy) return; var H = h * p.s, W = H * i.width / i.height; if (p.x + W < -60 || p.x - W > VW + 60) return; soft(p.x, p.y, W * .3, W * .05, .16); g.save(); g.translate(p.x, p.y + H * .015); if (flip) g.scale(-1, 1); g.drawImage(i, -W / 2, -H, W, H); g.restore(); }
+  function drawDog(im, c, size, X, z, f, jit) { var p = pj(X, z); if (!p || !im.rdy) return null; var k = .5 / 200 * size * p.s * mix(1, 1.35, clamp((p.zr - 12) / 30, 0, 1)), w = c[2] * k, h = c[3] * k; soft(p.x, p.y, w * .42, Math.max(.8, w * .08), .2); g.save(); g.translate(p.x + (jit || 0), p.y + h * .02); g.scale(f, 1); g.drawImage(im, c[0], c[1], c[2], c[3], -w / 2, -h, w, h); g.restore(); return { x: p.x, y: p.y, w: w, h: h }; }
+  function rope(x1, y1, x2, y2, s, col, sag) { g.beginPath(); g.moveTo(x1, y1); g.quadraticCurveTo((x1 + x2) / 2, Math.max(y1, y2) + sag * s, x2, y2); g.lineCap = 'round'; g.strokeStyle = col; g.lineWidth = Math.max(.8, .022 * s); g.stroke(); }
+  function sprite(look, pose, h) { var set = SPR[look][pose]; return set[h * S > 420 ? 0 : h * S > 165 ? 1 : 2]; }
+  function drawPerson(lk, pose, X, z, f, tall, alpha) {
+    var p = pj(X, z); if (!p) return null; var h = PHH / U * tall * p.s, w = h * PHW / PHH;
+    g.save(); g.globalAlpha *= alpha; soft(p.x, p.y, .22 * p.s, .05 * p.s, .22); g.translate(p.x, p.y + 10 / PHH * h); g.scale(f, 1); g.drawImage(sprite(lk, pose, h), -w / 2, -h, w, h); g.restore();
+    return { x: p.x, y: p.y, s: p.s * tall, hx: p.x + f * 118 / U * p.s * tall, hy: p.y - 366 / U * p.s * tall };
+  }
+  function neckOf(id, cut, f, d) { var n = (GM.neck[id] || {})[cut] || [.1, .6]; return [d.x + f * n[0] * d.w, d.y - n[1] * d.h]; }
+  function bubble(t, x, y, a, sz) {   // 한마디 — 개 얼굴 아래 흰 종이 한 줄
+    g.save(); g.globalAlpha = a; g.font = '700 ' + sz + 'px Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif'; var w = g.measureText(t).width + sz * 1.5, h = sz * 2; x = clamp(x, w / 2 + 10, VW - w / 2 - 10);
+    g.fillStyle = 'rgba(255,253,246,.94)'; g.beginPath(); if (g.roundRect) g.roundRect(x - w / 2, y - h / 2, w, h, h / 2); else g.rect(x - w / 2, y - h / 2, w, h); g.fill();
+    g.fillStyle = '#2c2018'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y + 1); g.restore(); return x;
+  }
+
+  function drawFolk(p) {
+    if (p.late && /idle|walk|pole/.test(mode)) return; var zr = p.z - cam.z; if (zr < .9 || p.gone) return;
+    var X = p.X != null ? p.X : cx(p.z) + p.lane * p.dir, go = p.dir && p.stop <= 0 && !p.hold, toward = p.dir < 0 || p.face < 0, b = D.breeds[p.id], f = p.side;
+    var cut = p.dcut || (go ? 'w' + (Math.floor(p.ph * (p.pull ? 11 : 8)) % 6) : p.wave > 0 ? 'sit' : p.seat ? 'lie' : p.chat ? (p.face < 0 ? 'sit' : (p.ph % 7 < 3 ? 'bow' : 'stand')) : p.cut);
+    var walk = 1 + Math.floor(p.ph * (p.pull ? 3.6 : 2.6)) % 2, pose = p.seat ? 8 : (toward ? 4 : 0) + (p.wave > 0 ? 3 : go ? walk : 0);
+    g.save(); g.globalAlpha = clamp((zr - .9) / .9, 0, 1) * clamp((62 - p.z) / 4, 0, 1);
+    var dX = p.dX != null ? p.dX : X + f * (p.pull ? .35 : p.chat ? .55 : .68), dz = p.dz != null ? p.dz : p.z + (p.pull ? 1.5 : p.dir < 0 ? -.55 : p.seat ? -.5 : .1), df = p.df || f, o, d;
+    var hop = p.chat && cut === 'bow' ? Math.abs(Math.sin(p.ph * 7)) * .05 : p.hop || 0;
+    function pd() { var q = pj(dX, dz); if (q) { g.save(); g.translate(0, -hop * q.s); } d = drawDog(img('icons/plaza/' + p.id + '.webp?v=2'), b.cuts[cut], b.size, dX, dz, df, p.jit ? Math.sin(T * 40 + 1) * .6 : 0); if (q) g.restore(); }
+    if (dz > p.z) pd(); if (p.seat) pic('bench', X, p.z + .1, .95); o = drawPerson(p.look, pose, X, p.z, toward ? -1 : 1, p.tall, 1); if (dz <= p.z) pd();
+    if (toward && o && !p.seat) o.hx = o.x - 118 / U * o.s;
+    if (d && o) { var n = neckOf(p.id, cut, df, d); rope(p.seat ? o.x + 20 / U * o.s : o.hx, p.seat ? o.y - 250 / U * o.s : o.hy, n[0], n[1] - hop * o.s, o.s, p.leash, .03); hit.push({ p: p, x: o.x, y: o.y - .85 * o.s, r: Math.max(24, .8 * o.s) }); }
+    g.restore();
+  }
+
+  // ── 하늘 · 들 ──
+  function land() {
+    var gr = g.createLinearGradient(0, 0, 0, cam.hz + 10); gr.addColorStop(0, '#9fcfe6'); gr.addColorStop(.7, '#d6e9e6'); gr.addColorStop(1, '#f6eccf'); g.fillStyle = gr; g.fillRect(0, 0, VW, VH);
+    g.fillStyle = 'rgba(255,255,255,.75)'; [[.2, .36, 1], [.72, .22, .8], [1.02, .55, .9]].forEach(function (c) { var x = ((c[0] * VW + T * 1.2 * c[2]) % (VW + 160)) - 40, y = c[1] * cam.hz + 30, k = 30 * c[2]; g.beginPath(); g.ellipse(x, y, k, k * .42, 0, 0, 7); g.ellipse(x + k * .8, y + 2, k * .7, k * .3, 0, 0, 7); g.ellipse(x - k * .7, y + 3, k * .6, k * .26, 0, 0, 7); g.fill(); });
+    g.fillStyle = 'rgb(184,206,138)'; g.fillRect(0, cam.hz, VW, VH); var f = G('far'), h = 118; if (f.rdy) { var w = h * f.width / f.height; g.drawImage(f, (VW - w) / 2, cam.hz - h * .8, w, h); }
+    for (var z = cam.z + 75; z > cam.z + .6; z -= z - cam.z > 14 ? 1.6 : z - cam.z > 5 ? .7 : .22) {
+      if (z > 64) continue; var zr = z - cam.z, k = clamp(zr / 60, 0, 1), y = cam.hz + (cam.eye - up(0, z)) * cam.F / zr; g.fillStyle = 'rgb(' + Math.round(mix(150, 184, k)) + ',' + Math.round(mix(187, 206, k)) + ',' + Math.round(mix(99, 138, k)) + ')'; g.fillRect(0, y, VW, VH - y);
+    }
+    var L = [], Rt = []; for (var q = Math.min(cam.z + 72, 63); q > cam.z + .5; q -= q - cam.z > 8 ? .7 : .15) { L.push(pj(cx(q) - pw(q), q)); Rt.unshift(pj(cx(q) + pw(q + 2.3), q)); }
+    g.beginPath(); L.concat(Rt).forEach(function (p, i) { i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); }); g.closePath(); g.fillStyle = '#eddcb6'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#cdb78a'; g.stroke();
+    for (var t = 0; t < 260; t++) { var zz = -20 + hs(t) * 72, XX = (hs(t + 400) - .5) * 24, p = pj(XX, zz); if (!p || p.zr > 34 || p.x < -5 || p.x > VW + 5) continue; var on = Math.abs(XX - cx(zz));
+      if (on < pw(zz) - .1) { g.fillStyle = t % 2 ? '#d3c095' : '#f7edd2'; g.beginPath(); g.ellipse(p.x, p.y, .026 * p.s, .012 * p.s, 0, 0, 7); g.fill(); } else if (on > pw(zz) + .1) { g.strokeStyle = t % 3 ? '#7ba452' : '#c8d88a'; g.lineWidth = Math.max(.7, .012 * p.s); g.beginPath(); for (var b = -1; b < 2; b++) { g.moveTo(p.x + b * .02 * p.s, p.y); g.quadraticCurveTo(p.x + b * .03 * p.s, p.y - .05 * p.s, p.x + b * .06 * p.s, p.y - .09 * p.s); } g.stroke(); } }
+  }
+  var THINGS = [['zelkova', -5.4, 5.5, 5.2], ['ginkgo', 6.6, 13, 5], ['zelkova', -8.5, 19, 5.6], ['ginkgo', -6.5, 30, 5], ['zelkova', 9, 27, 5.6], ['zelkova', 2, 44, 5.4], ['ginkgo', 11, 42, 5], ['zelkova', -11, 46, 5.6], ['bench', 5.2, 10.5, .95], ['shrub', 3.6, 4.6, .8], ['cosmos', -2.3, 3.2, .55], ['cosmos', 2.5, 12.5, .6], ['shrub', -5.5, 14.5, 1], ['pampas', -3, 17, 1.2], ['shrub', 5, 21, 1.1], ['park_lamp', -1.9, 14.5, 3.2], ['park_lamp', 2.1, 24, 3.2], ['shrub', -3.4, -4, .8], ['cosmos', 2.6, -3, .6]];
+
+  // ── 내 비글 ──
+  var ghosts = [], dog = { say: '', sayT: 0, X: .05 };
+  function tell(t, s) { dog.say = t; dog.sayT = s; }
+  function drawMine() {
+    var mv = moving(), cut, e, im, act = function (c) { cut = c; e = GM.act.beagle.cuts[c]; im = bAct; }, back = function (c) { cut = c; e = GM.back.beagle.cuts[c]; im = bBack; }, hopY = 0;
+    if (mv) back(['bw0', 'bw1', 'bw2', 'bw1'][Math.floor(stepT * 6.2) % 4]);
+    else if (mode === 'pee') { cut = mt < 1.7 ? 'pee' : 'kick'; e = GM.breeds.beagle.cuts[cut]; im = bOld; }
+    else if (mode === 'spot') { act('alert'); hopY = mt < .36 ? Math.sin(mt / .36 * Math.PI) * .1 : 0; }
+    else if (mode === 'meet') { if (mt < 3.9) act(T % 1.3 < .7 ? 'sniffb' : 'sniffa'); else if (mt < 6.3) { cut = 'bow'; e = D.breeds.beagle.cuts.bow; im = img('icons/plaza/beagle.webp?v=2'); hopY = Math.abs(Math.sin((mt - 3.9) * 5.2)) * .07; } else { cut = 'stand'; e = D.breeds.beagle.cuts.stand; im = img('icons/plaza/beagle.webp?v=2'); } }
+    else if (mode === 'part') back('lookback');
+    else act(T % 1.7 < .8 ? 'sniffb' : 'sniffa');
+    var q = pj(dog.X, me.z + DZ), lift = q ? hopY * q.s : 0; g.save(); g.translate(0, -lift); var d = drawDog(im, e, 1, dog.X + ease(look) * .5, me.z + DZ, 1, cut === 'sniffb' ? Math.sin(T * 44) * .6 * (1 - look * .7) : 0); g.restore(); if (!d) return;
+    var n = neckOf('beagle', cut, 1, d), body = clamp((me.z - cam.z - 1.1) / 2.2, 0, 1); n[1] -= lift;
+    if (body > 0) { var o = drawPerson(0, meWave > 0 ? 3 : 0, -.3, me.z, 1, 1, body); g.save(); g.globalAlpha = body; rope(o.hx, o.hy, n[0], n[1], o.s, '#46b89a', .01); g.restore(); }
+    var hand = 1 - clamp(look / .16, 0, 1), i = G('hand_hold');
+    if (hand > 0 && i.rdy) { var H = 236, W = H * i.width / i.height, sw = mv ? Math.sin(stepT * 6.2) * 4 : 0, hx = VW * .46 + sw, hy = Math.max(VH - 190, cam.hz + cam.eye * cam.F / DZ + 22) + (1 - hand) * 260 + Math.abs(sw) * .5; rope(hx + W * .15, hy + 7, n[0], n[1], 230, '#46b89a', mv ? -.1 : .1); g.drawImage(i, hx - W * .28, hy, W, H); }
+    dog.px = d.x; dog.py = d.y - d.h - lift;
+  }
+  function drawGhosts() { ghosts.forEach(function (h) { var u = h.t / h.life; if (u <= 0 || u >= 1) return; var a = clamp(Math.min(u / .2, (1 - u) / .3), 0, 1) * (h.big ? .9 : .62) * clamp(1 - look * 1.6, 0, 1), b = D.breeds[h.id], c = b.cuts.sit, im = img('icons/plaza/' + h.id + '.webp?v=2'), H = (h.big ? 104 : 74) * (.7 + .3 * b.size), W = H * c[2] / c[3], y = mix(VH * .56, VH * (h.big ? .36 : .3), 1 - (1 - u) * (1 - u));
+    if (!im.rdy || a <= 0) return; g.save(); g.globalAlpha = a; g.translate(h.x + Math.sin(h.t * 1.3 + h.x) * 5, y); g.drawImage(im, c[0], c[1], c[2], c[3], -W / 2, -H, W, H); g.restore(); }); }
+  function draw() {
+    g.setTransform(S, 0, 0, S, 0, 0); g.imageSmoothingQuality = 'high'; setCam(); land(); hit = []; var all = [];
+    THINGS.forEach(function (o) { var zr = o[2] - cam.z; if (zr > 1) all.push({ z: o[2], f: function () { g.save(); g.globalAlpha = clamp(zr - 1, 0, 1); pic(o[0], o[1], o[2], o[3]); g.restore(); } }); });
+    all.push({ z: POLE.z, f: function () { g.save(); g.globalAlpha = clamp((POLE.z - cam.z - .5) / .8, 0, 1); pic('pole', POLE.X, POLE.z, 4.6); g.restore(); } });
+    if (SPR) { folk.forEach(function (p) { all.push({ z: p.z, f: function () { drawFolk(p); } }); }); all.push({ z: me.z + .6, f: drawMine }); }
+    all.sort(function (a, b) { return b.z - a.z; }).forEach(function (o) { o.f(); }); drawGhosts();
+    if (dog.sayT > 0 && dog.say && look < .05) bubble(dog.say, dog.px, dog.py - 30, clamp(dog.sayT / .3, 0, 1), 18);
+    g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#fff8e8'; g.fillRect(0, 0, VW, VH); g.restore();
+  }
+
+  // ── 흐름: idle → walk → pole(다녀간 개들) → lift → line(저마다 산책하는 사람들) → down → pee(나도 왔다 감) → on(마저 걷는다) → spot(저기 온다) → near → meet → part → off → end ──
+  var mode = 'idle', mt = 0, stepT = 0, birdT = 2, sniffT = 0, said = {};
+  function moving() { return mode === 'walk' || mode === 'on' || mode === 'near' || mode === 'off' || (mode === 'end' && mt < 1.2); }
+  function foot(v) { $('foot').classList.toggle('on', v); $('again').tabIndex = v ? 0 : -1; }
+  function play(n, p) { if (DOG) DOG.play(n, p); }
+  function once(k, f) { if (!said[k]) { said[k] = 1; f(); } }
+  function go(m) {
+    mode = m; mt = 0;
+    if (m === 'pole') { var b = bagOf(folk.filter(function (p) { return !p.pal; }).map(function (p) { return p.id; })); ghosts = [0, 1, 2].map(function (i) { return { id: b(), t: -1 - i * 1.5, life: 3, x: VW * [.34, .58, .42][i] }; }); ghosts.push({ id: pal.id, big: true, t: -5.6, life: 4.6, x: VW * .48 }); }
+    if (m === 'lift') pal.z = Math.max(pal.z, 17);
+    if (m === 'pee') { ghosts = [{ id: 'beagle', t: -1.2, life: 3, x: VW * .5 }]; }
+    if (m === 'spot') { tell('어? 저기 온다!', 1.9); play('bark2', { v: .3 }); pal.hold = false; }
+    if (m === 'meet') { pal.hold = true; }
+    if (m === 'part') { tell('이름은 몰라도 냄새는 외웠어.', 3); pal.hold = false; pal.dcut = null; pal.jit = false; pal.leave = true; }
+    if (m === 'end') foot(true);
+  }
+  function step(dt) {
+    T += dt; mt += dt; meWave = Math.max(0, meWave - dt); dog.sayT = Math.max(0, dog.sayT - dt); turn += ((/pole|lift|line|down|pee/.test(mode) ? 1 : 0) - turn) * Math.min(1, dt * 3);
+    var wantX = /pole|lift|line|down|pee/.test(mode) ? .38 : mode === 'meet' || mode === 'near' ? -.36 : .05; dog.X += (wantX - dog.X) * Math.min(1, dt * 2.6);
+    if (mode !== 'idle') folk.forEach(function (p) { liveFolk(p, dt); }); ghosts.forEach(function (h) { h.t += dt; });
+    if (moving()) { stepT += dt; me.z += 1.25 * dt; }
+    if (mode === 'walk') { if (me.z >= 0) { me.z = 0; go('pole'); } }
+    else if (mode === 'pole') { if (mt > 6.4) once('who', function () { tell('이건 처음 맡는 냄새인데?', 2.8); }); if (mt > 10.6) go('lift'); }
+    else if (mode === 'lift') { look = calm ? 1 : Math.min(1, mt / 4.6); if (look === 1) go('line'); }
+    else if (mode === 'line') { if (mt > 5.5) go('down'); }
+    else if (mode === 'down') { look = calm ? 0 : Math.max(0, 1 - mt / 2.6); if (look === 0) go('pee'); }
+    else if (mode === 'pee') { if (mt > 3.2) go('on'); }
+    else if (mode === 'on') { pal.sp = 1; if (pal.z - me.z < 8.5) go('spot'); }
+    else if (mode === 'spot') { pal.sp = .8; if (mt > 1.5) go('near'); }
+    else if (mode === 'near' || mode === 'meet') {
+      var tz = me.z + DZ + .98, k = Math.min(1, dt * 2.4); pal.sp = .8; if (mode === 'near' && pal.z - me.z < 4.6) go('meet');
+      if (mode === 'meet') { pal.z += (tz - pal.z) * k; pal.X = (pal.X == null ? cx(pal.z) + pal.lane * pal.dir : pal.X) + (.62 - (pal.X == null ? 0 : pal.X)) * k * (pal.X == null ? 0 : 1); if (pal.dX == null) { pal.dX = pal.X - .68; pal.dz = pal.z - .55; } pal.dX += (.37 - pal.dX) * k; pal.dz += (me.z + DZ + .12 - pal.dz) * k; pal.df = mt < .5 ? (pal.dX < .3 ? 1 : -1) : -1;
+        pal.dcut = mt < 1 ? 'w' + Math.floor(T * 8) % 6 : mt < 3.9 ? 'sniff' : mt < 6.3 ? 'bow' : 'stand'; pal.jit = mt > 1 && mt < 3.9; pal.hop = mt > 3.9 && mt < 6.3 ? Math.abs(Math.sin((mt - 3.9) * 5.2 + 1.5)) * .07 : 0;
+        if (mt > 2) once('hey', function () { tell('아, 아까 그 냄새!', 3); }); if (mt > 3.9) once('yap', function () { play('yap1', { v: .35 }); }); if (mt > 5) once('yap2', function () { play('yap2', { v: .28, pan: .4 }); }); if (mt > 7.1) go('part'); }
+    }
+    else if (mode === 'part') { if (mt > 3) go('off'); }
+    else if (mode === 'off') { if (mt > 4.5) go('end'); }
+    if (pal.leave) { pal.sp = .7; pal.X += (1.25 - pal.X) * dt * 1.2; pal.dX += (pal.X - .3 - pal.dX) * dt * 1.4; pal.dz = pal.z - .75; pal.df = -1; if (pal.z < me.z + .6) pal.gone = true; }
+    if (/pole|lift|line|down|meet/.test(mode) && !(mode === 'meet' && mt > 3.9)) { sniffT -= dt; if (sniffT < 0) { sniffT = rr(1.6, 3); play(R() < .5 ? 'sniff1' : 'sniff2', { v: mix(.5, .14, look) }); } }
+    if (DOG && mode !== 'idle') { DOG.hold('walk', moving() ? .4 : 0); DOG.hold('wind', .3); birdT -= dt; if (birdT < 0) { birdT = rr(3.5, 8); play('bird' + (1 + Math.floor(R() * 6)), { v: .3, pan: rr(-.8, .8) }); } }
+  }
+  var last = 0; function frame(t) { var dt = Math.min(.05, (t - last) / 1000 || 0); last = t; makePeople(); step(dt); draw(); requestAnimationFrame(frame); }
+
+  function reset() { me.z = -9; look = 0; turn = 0; ghosts = []; said = {}; dog.sayT = 0; dog.X = .05; makeFolk(); go('idle'); }
+  function begin() { $('start').classList.add('off'); if (DOG) DOG.unlock(['walk', 'wind', 'sniff1', 'sniff2', 'bark2', 'yap1', 'yap2', 'bird1', 'bird2', 'bird3', 'bird4', 'bird5', 'bird6']); go('walk'); }
+  $('begin').addEventListener('click', begin);
+  $('again').addEventListener('click', function () { if (mode !== 'end') return; foot(false); $('fade').classList.add('on'); setTimeout(function () { reset(); $('start').classList.remove('off'); $('fade').classList.remove('on'); }, calm ? 200 : 950); });
+  // 사람을 누르면 손을 들어 준다
+  cv.addEventListener('click', function (e) {
+    if (mode !== 'line' && mode !== 'meet' && mode !== 'part') return; var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * VW / r.width, y = (e.clientY - r.top) * VH / r.height, b = null, bd = 1e9; hit.forEach(function (h) { var d = Math.hypot(h.x - x, h.y - y); if (d < h.r && d < bd) { bd = d; b = h.p; } }); if (!b || b.seat) return;
+    b.wave = 2; if (mode === 'line') { if (!b.pal) b.stop = Math.max(b.stop, 2.2); meWave = 1.5; }
+  });
+  function sndLabel() { var off = DOG && DOG.mute(); $('snd').textContent = off ? '소리 끔' : '소리 켬'; $('snd').setAttribute('aria-pressed', String(!off)); }
+  $('snd').addEventListener('click', function () { if (!DOG) return; DOG.mute(!DOG.mute()); sndLabel(); });
+  window.addEventListener('resize', fit);
+  sndLabel(); fit(); reset(); foot(false);
+  var at = Q.get('at'); if (at || Q.get('auto') === '1') { begin(); if (at) { me.z = 0; if (at === 'pole') go('pole'); if (at === 'line') { look = 1; go('line'); } if (at === 'on') { pal.z = 17; go('on'); } if (at === 'meet') { me.z = 5; pal.z = 9.5; go('meet'); } } }
+  window.__meet = { state: function () { return { mode: mode, mt: +mt.toFixed(1), z: +me.z.toFixed(1), pal: pal.id, palz: +pal.z.toFixed(1), say: dog.sayT > 0 ? dog.say : '' }; }, hits: function () { return hit.map(function (h) { return [Math.round(h.x), Math.round(h.y), h.p.pal ? 1 : 0]; }); } };
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
