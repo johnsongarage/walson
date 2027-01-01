@@ -878,6 +878,7 @@
     $('.e3-more', root).addEventListener('click', function () { if (!save()) return; detail(function (kind) { if (kind === 'deleted') { leave('index.html'); return; } toSky(true); }); });
     function leave(url) { alive = false; T.forEach(clearTimeout); location.replace(url); }
     $('.e3-close', root).addEventListener('click', function () { leave('index.html'); });
+    if (window.WalsonCafe) WalsonCafe.mount($('.e3-btns', root), walk0, leave);   // 1/1 산책 끝 멍카페(시험) — 켜 둔 휴대폰에서만(walk-cafe.js)
     root.addEventListener('click', function (e) { if (running && saved && !e.target.closest('a,button')) { if (!(fillNow && fillNow())) skipAll(); } });   // 처음 누르면 글씨만 바로, 또 누르면 끝까지
     after.addEventListener('scroll', function () { SCR = after.scrollTop; if (talk.classList.contains('on')) { talk.classList.remove('mv'); placeTalk(); } }, { passive: true });
     after.addEventListener('click', function (e) { if (e.target === after || e.target.classList.contains('e3-sp')) tap.click(); });   // 판 빈 곳(하늘) 누르면 그 별

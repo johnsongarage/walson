@@ -22,6 +22,7 @@
        1/1 가르시아 "각자마다의 움직임을 주되 어지럽지 않을 만큼만": 숨은 다 같이, 눈에 띄는 움직임은 한 번에 한 마리씩 돌아가며(사이 3.5~7초). 개마다 버릇이 다르고, 문에서 딸랑 하면 깨어 있는 둘만 문을 본다. 움직임 줄이기 설정이면 숨만. 버릇·시간·크기는 Claude 안.
        1/1 가르시아 "화면앞에 너무 몰려있는 느낌 … 나를 너무 쳐다봐 … 텅빈곳도 있었으면 … 바리스타한테 가서 주문받고 물어와서 … 커플이라 데이트" → "세 가지 넣어 고치기": 둘레는 일곱, 불 앞은 우리 개까지 넷. 깨어 있는 개는 옆·뒷모습만. 이야기(story)는 한 번에 하나 — 손님 심부름 · 커플 · 내 주문(이름 불리기 → 물고 오기 → 코에 거품 닦기) · 옆자리에 한 잔. 안 해도 아무 일 없다. 점수·시간 제한 없음.
        1/1 가르시아 "바구니로 담아오기 멍푸치노 내려놓기 멍푸치노 핥아먹고 코에뭍은 크림 보여주기 닦아주기 계속 멍때리기 그리고 불 주변에서 잠든 개도": 먹는 차례를 그대로 넣고, 불 옆에 포메가 자고, 나중에 온 갈색 개는 30초쯤 뒤 잠든다(톡 누르거나 고구마가 나오면 깬다).
+       1/1 가르시아 "이거 그냥 들어와서 우와 하고 끝날거같기는해" → "산책 끝 카페 만들기": ?walk=산책 번호(walk-cafe.js) — 산책이 곧 주문표라 들어오자마자 바리스타에게 가서 한 잔 받고, 그걸로 끝(더 시킬 수 없음). ?walk=try 는 산책 23분 한 셈 치고.
      혼자 볼 때(room 없음) 다른 개들은 지어낸 것 — 아무것도 보내지 않는다. 방에서도 저장은 안 하고, 이름·위치는 안 보낸다.
      그림: 앉은 뒷모습은 받은 판에서 다시 오린 것(_dev/bulmeong-cut.py), 걷는 모습은 광장 그림. 벽난로·불·방·벽난로 위 고양이는 코드로 그린 임시. 갈색·회색 개는 말티즈 그림에 색만 입힌 임시. 문구·시간은 Claude 안.
      점검: ?auto=1(바로 앉기) · ?n=0~5(이미 온 개 수) · ?dog=beagle|corgi|maltese · ?own=1(앉히기 버튼이 바로) · ?cafe=1(넓은 카페) · ?seed=숫자 · ?cook=초(고구마가 그만큼 익은 채로). [빨리 감기]는 고구마만 12배 */
@@ -77,7 +78,7 @@
 <body>
 <div id="stage">
   <canvas id="cv" role="img" aria-label="눈 오는 밤 카페. 개가 벽난로 앞에 등을 보이고 앉아 불을 보고 있다"></canvas>
-  <div id="bar"><a class="chip" href="sian.html">‹ 시안</a><div><button class="chip" id="fast" type="button" aria-pressed="false">빨리 감기</button><button class="chip" id="snd" type="button">소리 켬</button></div></div>
+  <div id="bar"><a class="chip" id="back" href="sian.html">‹ 시안</a><div><button class="chip" id="fast" type="button" aria-pressed="false">빨리 감기</button><button class="chip" id="snd" type="button">소리 켬</button></div></div>
   <div id="cap" aria-live="polite"></div>
   <div id="may" role="group" aria-labelledby="mayq" hidden><span id="mayq" aria-live="polite"></span><div><button id="yes" type="button">쓰다듬어도 돼요</button><button id="no" type="button"></button></div></div>
   <button class="bask" id="log" type="button" aria-label="장작 넣기"><span>장작</span></button>
@@ -107,6 +108,8 @@
 <script src="dog-sound.js?v=7"></script>
 <script src="site-config.js?v=21"></script>
 <script src="bulmeong-room.js?v=1"></script>
+<script src="store.js?v=8"></script>
+<script src="walk-cafe.js?v=1"></script>
 <script>
 (function () {
   'use strict';
@@ -125,6 +128,7 @@
   var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var CAFE = !/^[a-z0-9]/i.test(Q.get('room') || '') && Q.get('cafe') === '1';
+  var WK = CAFE && window.WalsonCafe ? Q.get('walk') || '' : '', CUP = WK === 'try' ? { id: '', min: 23 } : WK ? WalsonCafe.cup(WK) : null;   // 산책 끝에 들른 길
   // ── 자리(390×844 기준, 화면이 짧으면 위가 잘린다) ──
   var FX = 222, FY = 508, OP = { x0: 142, x1: 302, top: 352, bot: 522 }, MY = 318;   // 불 가운데·바닥, 벽난로 구멍, 선반 높이
   var ME = { x: 158, y: 728, h: 226 };
@@ -333,12 +337,19 @@
   function sweet() { story = 'pair'; PAIR.to = 1; later(6.5, function () { PAIR.to = 0; }); later(8, function () { story = ''; }); }
   // 내 주문
   function order() {
+    if (WK) { if (!ord && !bub) { act(HOST, 'nod'); speak(HOST, '산책하고 오면 한 잔 드려요', 3.4); } return; }
     if (ord || hand || me.st !== 'sit') return; ord = 'make'; poke(); foot(); goView(0, 2.4); say('멍푸치노를 주문했어요', 4); later(1.2, function () { act(HOST, 'nod'); }); [2.2, 3, 3.8].forEach(function (t) { later(t, function () { snap(.05, .7, 3200); }); }); later(6, called);
   }
   function called() {
     if (story) { later(.6, called); return; } story = 'me'; var hx = me.bx, hy = me.y; ding(); act(HOST, 'nod'); speak(HOST, call() + ' 손님~', 3.4); say('“' + call() + ' 손님~”', 3.4); wake(me, true);
     later(1.5, function () { goTo(me, 300, 776); me.way = [GAP, COUNTER]; me.cb = function () {
-      act(HOST, 'nod'); later(1.8, function () { goView(1, 3.8, .7); home = [hx, hy]; goTo(me, GAP[0], GAP[1]); me.carry = true; me.way = [[300, 770], EAT]; me.cb = eat; }); }; });
+      act(HOST, 'nod'); later(1.8, function () { serve(hx, hy); }); }; });
+  }
+  function serve(hx, hy) { goView(1, 3.8, .7); home = [hx, hy]; goTo(me, GAP[0], GAP[1]); me.carry = true; me.way = [[300, 770], EAT]; me.cb = eat; }
+  // 산책 끝에 들렀을 때 — 문에서 바로 바리스타에게. 산책 시간이 주문표
+  function treat() {
+    var hx = me.bx, hy = me.y, h = Math.floor(CUP.min / 60), m = CUP.min % 60; ord = 'make'; story = 'me'; goTo(me, 120, 790); me.way = [[300, 790], GAP, COUNTER];
+    me.cb = function () { act(HOST, 'nod'); speak(HOST, '산책 ' + (h ? h + '시간' + (m ? ' ' : '') : '') + (m || !h ? m + '분' : '') + ', 수고했어요', 3.6); ding(); later(2.6, function () { act(HOST, 'nod'); if (CUP.id) WalsonCafe.take(CUP.id); serve(hx, hy); }); };
   }
   // 내려놓기 → 꺼내기 → 핥기 → 코에 크림. 옆모습으로 서서 먹는다
   var LICK = { beagle: [251, 153], corgi: [197, 109], maltese: [192, 150] }, home = [158, 728], EAT = [138, 744];
@@ -352,7 +363,7 @@
   }
   function wipe(v) { foam -= v; poke(); snap(.03, .1, 1900); if (foam <= 0) { me.pop = 1; say('말끔해졌어요', 3); clean(2.2); } }
   function clean(f) {   // 닦고 나면 제자리로 가서 계속 멍
-    foam = 0; me.turnIn = 0; me.face = f; later(f - .3, function () { goTo(me, home[0], home[1]); me.cb = function () { settle(); me.act = ''; me.wait = 5; say('다시 불멍', 4); story = ''; ord = ''; giftT = 50; storyT = 20; foot(); }; });
+    foam = 0; me.turnIn = 0; me.face = f; later(f - .3, function () { goTo(me, home[0], home[1]); me.cb = function () { settle(); me.act = ''; me.wait = 5; say('다시 불멍', 4); story = ''; ord = ''; giftT = WK ? 0 : 50; storyT = 20; foot(); }; });
   }
   // 옆자리에 한 잔 — 바리스타가 직접 갖다준다
   function near() { return folk.filter(function (f) { return f.st === 'sit' && !f.bye && !f.show; }).sort(function (a, b) { var far = function (f) { return Math.hypot(f.x - me.x, f.y - me.y) + (f.x < me.x ? 400 : 0); }; return far(a) - far(b); })[0]; }
@@ -423,7 +434,7 @@
       if (L > go) { d.wx += ex / L * go; d.wy += ey / L * go; return; }
       if (d.way && d.way.length) { var wq = d.way.shift(); d.x = d.tx = d.bx = wq[0]; d.y = wq[1]; return; } if (d.cb) { later(.05, d.cb); d.cb = null; }
       if (d.bye) { d.gone = true; return; }
-      if (d.sh) { d.h = d.sh; d.sh = 0; } if (CAFE && d === me && !d.in) { d.in = true; say('등을 쓸어 주거나, 러그를 눌러 옮겨 보세요', 7); }
+      if (d.sh) { d.h = d.sh; d.sh = 0; } if (CAFE && d === me && !d.in && !ord) { d.in = true; say('등을 쓸어 주거나, 러그를 눌러 옮겨 보세요', 7); }
       d.st = 'sit'; d.pop = 1; d.t = 0; d.wait = rr(6, 14); if (d.id) { d.h = hAt(d.y); d.flip = d.x > FX + 24; if (d.arr) return; d.arr = true; settle(); turn(me, 2.2, .5); turn(d, 2.2, .9); tagT = 5; }
       if (d === me || d.moved) { d.h = hAt(d.y); d.flip = d.x > FX + 24; if (d === me && own && !d.told) { d.told = true; settle(); say(ga(own) + ' 불 앞에 앉았어요', 7); turn(me, 3, 1.2); folk.forEach(function (f) { turn(f, 2.2, rr(.3, 1)); }); tagT = 8; } } else say(NUM[folk.filter(function (f) { return f.st === 'sit'; }).length + 1] + ' 불을 보고 있어요'); return;
     }
@@ -594,7 +605,7 @@
   function share() { if (!hand || hand.st !== 'open') return; if (!hand.by) tell('share', {}); hand.st = 'cool'; hand.wait = 1.5; say(hand.by ? house(hand.by) + '가 고구마를 나눠 줘요' : '후후, 식혀서 나눠 먹어요', 4); snap(.07, .7, 700); foot(); }
   function putDown() { if (!hand) return; if (!hand.by) tell('down', {}); hand = null; sitters().forEach(function (d) { d.face = Math.min(d.face, rr(.3, 1.2)); }); foot(); }
   function foot() {
-    if (CAFE) { var idle = mode === 'sit' && !hand; $('view').hidden = !idle; $('buy').hidden = !idle || !!ord || been < 6 || me.st !== 'sit' || (zoomTo === 1 && !(giftT > 0 && near())); $('buy').textContent = zoomTo === 1 ? '옆자리에 한 잔 보내기' : '멍푸치노 주문하기'; $('cbar').classList.toggle('wide', !zoomTo); } var free = mode === 'sit' && !hand && (!CAFE || zoomTo === 1 && (!ord || ord === 'gift')), a = '', b = ''; $('log').classList.toggle('on', free); $('yam').classList.toggle('on', free);
+    if (CAFE) { var idle = mode === 'sit' && !hand; $('view').hidden = !idle || !!WK && !!ord; $('buy').hidden = !idle || !!WK || !!ord || been < 6 || me.st !== 'sit' || (zoomTo === 1 && !(giftT > 0 && near())); $('buy').textContent = zoomTo === 1 ? '옆자리에 한 잔 보내기' : '멍푸치노 주문하기'; $('cbar').classList.toggle('wide', !zoomTo); } var free = mode === 'sit' && !hand && (!CAFE || zoomTo === 1 && (!ord || ord === 'gift')), a = '', b = ''; $('log').classList.toggle('on', free); $('yam').classList.toggle('on', free);
     $('yam').firstElementChild.textContent = yam ? '꺼내기' : '고구마'; $('yam').setAttribute('aria-label', yam ? '고구마 꺼내기' : '고구마 넣기');
     if (hand && hand.by) a = ''; else if (hand && hand.st === 'hold') a = '쪼개기'; if (hand && !hand.by && hand.st === 'open') { if (hand.k === 'good' || hand.k === 'crust') a = '후후 불어 나눠 먹기'; else if (hand.k === 'coal') a = '내려놓기'; else { a = '다시 넣기'; b = '내려놓기'; } }
     if (ROOM && free && !folk.length) a = '옆자리 부르기';
@@ -645,8 +656,14 @@
 
   function pickWho(k) { who = k; $('who').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.d === k)); }); makeMe(); if (ROOM) seatMe(); else folk = []; if (CAFE) { come(true); come(true); me.st = 'walk'; me.wx = DOOR.x; me.wy = DOOR.y; me.dir = 1; me.h = hAt(DOOR.y); me.hold = true; } }
   $('who').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) pickWho(b.dataset.d); });
-  function begin() { if (ROOM) seatMe(); mode = 'sit'; sound(); if (DOG) DOG.unlock(['yawn1', 'yawn2', 'sniff1', 'sniff2', 'lick', 'whine1']); $('start').classList.add('off'); sat = 0; poke(); foot(); if (Q.get('cook')) { yam = { t: 1, cook: +Q.get('cook'), told: 'raw' }; foot(); } if (CAFE) { own = $('dn').value.trim(); me.told = true; later(7, foot); me.hold = false; bell(-1); goView(1, 4.2, .9); } else say('등을 쓸어 주거나, 러그를 눌러 옮겨 보세요', 7); if (ROOM) { tagT = 6; satAt = T; hello(); awake(); return; } for (var i = 0; i < clamp(+Q.get('n') || 0, 0, SPOTS.length); i++) come(true); }
-  $('go').addEventListener('click', begin);
+  function begin() { if (ROOM) seatMe(); mode = 'sit'; sound(); if (DOG) DOG.unlock(['yawn1', 'yawn2', 'sniff1', 'sniff2', 'lick', 'whine1']); $('start').classList.add('off'); sat = 0; poke(); foot(); if (Q.get('cook')) { yam = { t: 1, cook: +Q.get('cook'), told: 'raw' }; foot(); } if (CAFE) { own = $('dn').value.trim(); me.told = true; later(7, foot); me.hold = false; bell(-1); if (CUP) treat(); else goView(1, 4.2, .9); } else say('등을 쓸어 주거나, 러그를 눌러 옮겨 보세요', 7); if (ROOM) { tagT = 6; satAt = T; hello(); awake(); return; } for (var i = 0; i < clamp(+Q.get('n') || 0, 0, SPOTS.length); i++) come(true); }
+  $('go').addEventListener('click', function () { if (WK) WalsonCafe.dog(who); begin(); });
+  if (WK) {   // 이름·견종은 주민증에서. 그림이 셋뿐이라 다른 견종은 닮은 개를 한 번만 고른다
+    var pf = WalsonStore.profile() || {}, bd = String(pf.breed || ''), nm = String(pf.name || '').trim().slice(0, 8), kd = WalsonCafe.dog() || (/비글/.test(bd) ? 'beagle' : /코기/.test(bd) ? 'corgi' : /말티즈/.test(bd) ? 'maltese' : '');
+    $('back').textContent = '‹ 나가기'; $('back').href = WK === 'try' ? 'walk-cafe-sian.html' : 'index.html'; $('fast').hidden = true; $('fast').style.display = 'none'; $('dn').value = nm; $('dn').hidden = !!nm; $('ask').textContent = '우리 개랑 닮은 개는요?'; $('go').textContent = '카페 들어가기'; $('duo').style.display = 'none'; $('note').textContent = '아직 그림이 셋뿐이에요';
+    if (kd) { pickWho(kd); $('start').style.visibility = 'hidden'; setTimeout(begin, 500); }
+    document.addEventListener('pointerdown', function () { if (ac && ac.state === 'suspended') ac.resume(); });   // 앞 화면에서 넘어와 소리가 막혀 있으면 첫 터치에
+  }
   $('fast').addEventListener('click', function () { fast = !fast; $('fast').setAttribute('aria-pressed', String(fast)); $('fast').textContent = fast ? '빨리 감는 중' : '빨리 감기'; poke(); tell('fast', { on: fast }); });
   function at(e) { var r = cv.getBoundingClientRect(); if (CAFE) { var V = view(), q = V.w / r.width; return { x: V.x + (e.clientX - r.left) * q, y: V.y + (e.clientY - r.top) * q }; } return { x: (e.clientX - r.left) * VW / r.width, y: (e.clientY - r.top) * VH / r.height - OY }; }
   $('view').addEventListener('click', function () { poke(); goView(zoomTo ? 0 : 1, 2.4); });
@@ -829,7 +846,7 @@
     window.addEventListener('pagehide', function () { tell('bye', {}); closed = true; });   // 닫히면서 '화면 꺼짐' 신호가 뒤따라가면 나간 개가 되돌아온다
     window.addEventListener('pageshow', function (e) { if (e.persisted) { closed = false; NET.wake(); NET.send('ask', { i: ID }); hello(); } });
   }
-  if (CAFE) { $('duo').hidden = true; $('duo').style.display = 'none'; $('dn').hidden = false; $('dn').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); this.blur(); } }); KIND.apricot = { src: 'maltese', cut: KIND.maltese.cut, px: KIND.maltese.px, dye: [238, 196, 150] }; KIND.smoke = { src: 'corgi', cut: KIND.corgi.cut, px: KIND.corgi.px, dye: [104, 94, 98] }; PAIR = [dog('apricot', { x: 396, y: 1086, h: 216 }), dog('smoke', { x: 556, y: 1090, h: 216, flip: true })]; $('note').textContent = '시안이라 다른 개들은 진짜 손님이 아니에요'; Object.keys(PROP).forEach(prop); REST.concat(HOST).forEach(function (d) { walkIm(d.b); }); }
+  if (CAFE) { $('duo').hidden = true; $('duo').style.display = 'none'; if (!(WK && $('dn').value)) $('dn').hidden = false; $('dn').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); this.blur(); } }); KIND.apricot = { src: 'maltese', cut: KIND.maltese.cut, px: KIND.maltese.px, dye: [238, 196, 150] }; KIND.smoke = { src: 'corgi', cut: KIND.corgi.cut, px: KIND.corgi.px, dye: [104, 94, 98] }; PAIR = [dog('apricot', { x: 396, y: 1086, h: 216 }), dog('smoke', { x: 556, y: 1090, h: 216, flip: true })]; if (!WK) $('note').textContent = '시안이라 다른 개들은 진짜 손님이 아니에요'; Object.keys(PROP).forEach(prop); REST.concat(HOST).forEach(function (d) { walkIm(d.b); }); }
   sndLabel(); pickWho(who); fit(); if (Q.get('auto') === '1') begin();
   window.__bul = { state: function () { return { mode: mode, n: folk.length, sitting: folk.filter(function (d) { return d.st === 'sit'; }).length, heat: heat, logs: logs.length, flat: me.flat, me: [Math.round(me.x), Math.round(me.y), me.st], pet: me.pet, face: sitters().filter(function (d) { return d.face > 0; }).length, cook: yam && yam.cook, hand: hand && hand.st + ':' + hand.k, audio: ac && ac.state, room: ROOM, zoom: zoom, story: story, ord: ord, show: me.show || '', naps: folk.filter(function (d) { return d.show === 'sleep'; }).length, mugs: mugs.length, foam: foam, buy: $('buy').hidden ? '' : $('buy').textContent, rest: REST.map(restNow), acts: REST.concat(HOST).filter(function (d) { return d.act; }).map(function (d) { return d.b + ':' + d.act; }), own: own, folk: folk.map(function (d) { return [d.k, Math.round(d.bx), d.y, d.st]; }), net: netOk, peers: folk.filter(function (d) { return d.id; }).map(function (d) { return [d.k, Math.round(d.x), Math.round(d.y), d.st, +d.pet.toFixed(1), d.face > 0, !!d.zz]; }), cap: $('cap').textContent, may: may ? $('mayq').textContent : null }; }, pose1: function (b, a, at) { REST.concat(HOST).forEach(function (d) { d.act = ''; if (d.b === b) { act(d, a, 1); d.at = at; } }); moveT = 99; }, skip: function (s) { for (var i = 0; i < s * 30; i++) step(1 / 30); } };
   requestAnimationFrame(frame);
