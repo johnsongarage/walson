@@ -770,7 +770,8 @@
           dog.cut = 'bow'; dog.face = s; hop(dog, 1.5); ds(n % 2 ? 'yap1' : 'yap2', { v: 0.34 }); yield* wait(dog, 0.7);
           if (n === 2) {
             o.ask = false; yield* walkTo(dog, o.X - s * 0.12, o.z - 0.14, 2.4); leafBurst(o, 24); snd('rustle', { v: 0.6, d: 0.5 });
-            if (gb(dog, 'rollrub')) { dog.cut = 'rollrub'; var u = 0; while (u < 2.2) { u += dog.dt; dog.jit = Math.sin(T * 16) * 1.6; if (R() < 0.12) leafBurst(o, 2); yield; } dog.jit = 0; }
+            if (gb(dog, 'rollrub')) { dog.cut = 'rollrub'; var u = 0; if (TRY) { rolled = true; bubble('바스락바스락, 등이 시원해!'); }   // 왜 뒹구는지 개가 말한다(1/1 가르시아 "낙엽위에서 왜 바둥대는지 강아지가 느낌을 말해주면 좋겟어")
+              while (u < (TRY ? 3.4 : 2.2)) { u += dog.dt; dog.jit = Math.sin(T * 16) * 1.6; if (R() < 0.12) leafBurst(o, 2); yield; } dog.jit = 0; bubble(''); }
             else { hop(dog, 1.8); yield* wait(dog, 0.9); }
             dog.cut = 'sit'; dog.face = 1; yield* wait(dog, 0.5); break;
           }
@@ -798,11 +799,13 @@
   };
 
   // 시험판 — 일이 끝난 뒤 나를 보며 한마디(첫째·셋째·다섯째). 방금 진짜로 있었던 일만 말한다
-  var log = [], talkEl = document.getElementById('talk'), talkOn = false, SAY = {
+  var log = [], talkEl = document.getElementById('talk'), talkOn = false, rolled = false, SAY = {
     pole: '답장 남겼어. 길게.', fork: '이 길도 냄새 좋다.', leaves: '바스락 소리가 제일 좋아.', rest: '이제 됐어. 가자.', refuse: '내가 앉으면 이유가 있는 거야.', bike: '내가 쫓아냈어. 봤지?',
     along: '저 친구, 자주 보던 얼굴 같아. 맞지?', water: '물은 밖에 있는 게 맛있어.', spot: '누가 다녀갔는지 알아냈어.', cart: '저 냄새, 기억해 둘게.', pigeon: '놓친 거 아니야. 보내 준 거야.', friend: '이름은 몰라도 냄새는 외웠어.', poop: '방금 그건 못 본 걸로 해 줘.' };
+  function bubble(w) { talkOn = !!w; if (w) talkEl.textContent = w; talkEl.classList.toggle('on', talkOn); }
   function* talkAct(k) {
     var d = dog, w = SAY[k]; if (!w) return;
+    if (k === 'leaves' && rolled) { rolled = false; return; }   // 뒹굴며 이미 말했다
     if (k === 'water' && !tally.water) w = '물은 다음에 마실게.';
     cap(''); d.jit = 0; d.bob = 0; d.tilt = 0; d.face = 1; yield* walkTo(d, clamp(d.X, -0.5, 0.5), d.z + 0.3, 1.05);
     d.cut = 'sit'; yield* wait(d, 0.35); d.cut = pick(d, 'tilt', 'sit'); d.wag = 1; talkEl.textContent = w; talkOn = true; talkEl.classList.add('on'); snd('jingle', { v: 0.2 });
