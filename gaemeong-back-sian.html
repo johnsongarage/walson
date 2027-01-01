@@ -405,6 +405,7 @@
       while (t < 3.4 && d.tugs === t0) { t += d.dt; d.jit = Math.sin(T * 26) * 1.1; if (t > n) { n += 0.22; dust(d); snd('dig', { v: 0.3 }); } yield; }
       d.jit = 0; d.cut = 'stand'; cap(''); yield* wait(d, 0.4);
     },
+    // 길에서는 안 한다(1/1 가르시아 "갑자기 길바닥에서 누워서 바둥대는 액션은 빼야할것같아 이유가 없어") — 낙엽 더미에 뛰어들었을 때만(ACT.leaves). 점검: ?gest=rollrub
     rollrub: function* (d) {    // 풀밭에 등 비비기 — 끝나면 부르르
       if (!gb(d, 'rollrub')) return;
       var sd = R() < 0.5 ? -1 : 1; yield* walkTo(d, sd * (PW + 0.35), d.z + 0.5, 0.9); d.face = sd; d.cut = 'rollrub'; cap('등 비비는 중'); snd('flop', { v: 0.35 });
@@ -422,7 +423,7 @@
   var bag = [];
   function* gesture(d) {   // 한 바퀴 돌 때까지 같은 몸짓이 되풀이되지 않게 주머니에서 하나씩
     var q = Q.get('gest'); if (!bag.length && q) bag = q.split(',').filter(function (k) { return GEST[k]; }).reverse();   // 시안 점검용 — ?gest=shake,dig
-    if (!bag.length) { bag = ['shake', 'scratch', 'airsniff', 'alert', 'tilt', 'pant', 'sneeze', 'dig', 'rollrub', 'stretch', 'look', 'pause', 'yawn'].filter(function (k) { return k === 'stretch' || k === 'look' || k === 'pause' || gb(d, k === 'shake' ? 'shake0' : k); }); bag.sort(function () { return R() - 0.5; }); }
+    if (!bag.length) { bag = ['shake', 'scratch', 'airsniff', 'alert', 'tilt', 'pant', 'sneeze', 'dig', 'stretch', 'look', 'pause', 'yawn'].filter(function (k) { return k === 'stretch' || k === 'look' || k === 'pause' || gb(d, k === 'shake' ? 'shake0' : k); }); bag.sort(function () { return R() - 0.5; }); }
     var k = bag.pop(); yield* GEST[k](d);
   }
 
@@ -498,6 +499,11 @@
       var d = dog, H = d.z + (CALM ? 24 : 19); homeZ = H; pathEnd = H + 1.9;
       fenceRow(H - 3.2); put('house', 0.41, H + 2.2).a = 1; put('bush', -2.5, H + 1.5).a = 1; put('flowers', 2.9, H + 1.4).a = 1;
       var o = put('basin', 1.2, H + 0.5); o.a = 1; o.low = 0.02;
+      if (TRY) {   // 시험판은 집이 보이면 바로 달려 들어간다 — 대문 앞 버티기·물·엎드리기 없이(1/1 가르시아 "집에 거의다와서 시간이 지체되는감이 있어 이것도 빠른 흐름으로")
+        yield* walkTo(d, 0, d.z + 1.2, 1.05); focus = { X: 0, z: H }; yield* spotted(d, 0.7);
+        yield* walkTo(d, 0.05, H - 0.9, 2.6); focus = null; d.cut = pick(d, 'lookback', 'sit'); d.face = 1; d.wag = 1; yield* wait(d, 0.9);
+        endCard(); for (;;) yield;
+      }
       yield* walkTo(d, rr(-0.2, 0.2), H - 11, 1.05); focus = { X: 0, z: H }; cap('집이 보입니다');
       if (R() < 0.55) {   // 더 놀고 싶다 — 대문 앞에 앉아 나를 본다
         yield* walkTo(d, 0, H - 4.4, 1.05); d.cut = 'sit'; d.face = 1; snd('thud', { v: 0.3 }); cap('대문 앞에 앉았습니다');
@@ -794,7 +800,7 @@
   // 시험판 — 일이 끝난 뒤 나를 보며 한마디(첫째·셋째·다섯째). 방금 진짜로 있었던 일만 말한다
   var log = [], talkEl = document.getElementById('talk'), talkOn = false, SAY = {
     pole: '답장 남겼어. 길게.', fork: '이 길도 냄새 좋다.', leaves: '바스락 소리가 제일 좋아.', rest: '이제 됐어. 가자.', refuse: '내가 앉으면 이유가 있는 거야.', bike: '내가 쫓아냈어. 봤지?',
-    along: '쟤 걸음이 나랑 맞아.', water: '물은 밖에 있는 게 맛있어.', spot: '누가 다녀갔는지 알아냈어.', cart: '저 냄새, 기억해 둘게.', pigeon: '놓친 거 아니야. 보내 준 거야.', friend: '이름은 몰라도 냄새는 외웠어.', poop: '방금 그건 못 본 걸로 해 줘.' };
+    along: '저 친구, 자주 보던 얼굴이네.', water: '물은 밖에 있는 게 맛있어.', spot: '누가 다녀갔는지 알아냈어.', cart: '저 냄새, 기억해 둘게.', pigeon: '놓친 거 아니야. 보내 준 거야.', friend: '이름은 몰라도 냄새는 외웠어.', poop: '방금 그건 못 본 걸로 해 줘.' };
   function* talkAct(k) {
     var d = dog, w = SAY[k]; if (!w) return;
     if (k === 'water' && !tally.water) w = '물은 다음에 마실게.';
@@ -831,7 +837,7 @@
       for (var i = 0; i < order.length; i++) { if (order[i] === 'home' || (LEN && done >= LEN)) break out; done++; dog.mood = order[i] === 'rest' ? 'tired' : carry; scene = 'stroll'; yield* ACT.stroll(); scene = order[i]; yield* ACT[order[i]](); if (TRY) { log.push(order[i]); if (done % 2) yield* talkAct(order[i]); } scene = ''; focus = null; sitWant = 0; carry = AFTER[order[i]] || ''; }
       if (!only) { var last = order[order.length - 1]; do { order.sort(function () { return R() - 0.5; }); } while (order[0] === last); }
     }
-    dog.mood = 'tired'; scene = 'stroll'; yield* ACT.stroll(); scene = 'home'; yield* ACT.home();
+    dog.mood = 'tired'; if (!TRY) { scene = 'stroll'; yield* ACT.stroll(); } scene = 'home'; yield* ACT.home();
   }
   // 돌아와서 — 오늘 내가 한 일을 담담히 적는다(12/29 밤 "오늘도 강아지 데리고 다니느라 수고한 나도 이걸 통해 되돌아 보는것"). 앱이 잘했다고 말하지 않는다 — 적기만 한다
   function endLine() { var w = Math.round(me.wait), t = (w >= 60 ? Math.floor(w / 60) + '분 ' : '') + (w % 60 || w < 60 ? w % 60 + '초' : ''); return '오늘 나는 ' + (dogName ? withObj(dogName) : '개를') + ' ' + t.trim() + ' 기다렸습니다'; }
