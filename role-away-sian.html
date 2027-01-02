@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>다녀온 사이 시안 — 안 보는 새 사장님이 한 일</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<meta name="theme-color" content="#f6efe6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Poor+Story&display=swap">
+<style>
+  /* 다녀온 사이 시안(2027-01-02 가르시아 "개들이 직업을 가지고 왈슨월드에서 주인이 안 보는 새 살아가는 걸 보여 주려고 했는데 … 탈 쓰고 택배하는 게 재미있으려나?"
+     → Claude "지켜보는 건 재미없고, 돌아왔을 때 알게 되는 쪽" → "지금 개사장의 역할놀이를 만든 거 근거로 해볼까?").
+     산책로 무대(role-stage·role-instinct)는 살아가는 걸 지켜보게 해서 느낌이 안 살았다. 이 시안은 거꾸로 — 일하는 모습은 안 보여 주고, 돌아왔을 때 흔적 → 들킨 변명 → 무슨 일이었는지 차례로 알게 한다.
+     새로 쓴 대사·새 그림 없이: 상황극 여섯 편(azit-role.js skits('boss') — 네 컷 대사·자막)과 사장님 책상째 아홉 포즈(sian-ref/office/boss_frenchie.webp · 도트)를 그대로.
+     이 시안이 새로 붙인 것은 편마다 '흔적 한 줄'(AWAY.trace)과 자리에 없을 때 쪽지뿐.
+     흐름: 돌아옴(몇 시간 만 · 지금 모습 + 흔적) → 사장님을 누름(변명 한마디 = 그 편의 마지막 대사) → [무슨 일이 있었는지 보기] 네 컷 + 자막 → [카드로 저장] · [다음에 또 오기](시간 빨리 감기 — 다음 편).
+     저장·보내기 없음(새로 고침 = 처음부터). */
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body { font-family: 'Gowun Dodum', system-ui, sans-serif; font-size: 16px; line-height: 1.5; background: #f6efe6; color: #3a2e2a; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .app { max-width: 480px; margin: 0 auto; min-height: 100vh; padding-bottom: 40px; }
+  .top { display: flex; align-items: center; gap: 4px; padding: 6px 8px 4px; }
+  .top a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: #6a574d; text-decoration: none; }
+  .top h1 { margin: 0; font-size: 20px; flex: 1; }
+  .away { margin: 4px 16px 10px; font-size: 15px; color: #6a574d; }
+  .away b { color: #3a2e2a; font-weight: 400; font-size: 17px; }
+
+  .room { position: relative; display: block; width: calc(100% - 24px); margin: 0 12px; padding: 0; border: 0; border-radius: 22px; background: #e9dcc9; overflow: hidden; aspect-ratio: 1 / 1; }
+  .room .desk { position: absolute; left: 50%; bottom: 4%; width: 74%; aspect-ratio: 560 / 660; translate: -50% 0; background-size: 300% 300%; background-repeat: no-repeat; image-rendering: pixelated; }
+  .room .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 30%; background: #d9c7ae; }
+  .say { position: absolute; left: 50%; top: 7%; translate: -50% 0; width: max-content; max-width: 84%; padding: 9px 16px 7px; border-radius: 18px; background: #fff; font-family: 'Poor Story', 'Gowun Dodum', cursive; font-size: 21px; line-height: 1.25; text-align: center; word-break: keep-all;
+    box-shadow: 0 3px 0 rgba(90, 60, 40, .14); }
+  .note { position: absolute; left: 50%; top: 9%; translate: -50% 0; rotate: -3deg; width: 70%; padding: 14px 16px; background: #fff7c9; font-family: 'Poor Story', 'Gowun Dodum', cursive; font-size: 21px; line-height: 1.3; text-align: center; word-break: keep-all; box-shadow: 0 3px 8px rgba(90, 60, 40, .18); }
+  .tapme { position: absolute; left: 50%; bottom: 10px; translate: -50% 0; padding: 2px 12px; border-radius: 999px; background: rgba(58, 46, 42, .8); color: #fff; font-size: 13px; white-space: nowrap; }
+  .trace { margin: 12px 16px 0; font-size: 17px; word-break: keep-all; }
+  .row { display: flex; gap: 8px; margin: 12px 12px 0; }
+  .btn { flex: 1; min-height: 50px; border: 0; border-radius: 14px; background: #3a2e2a; color: #fff; font-size: 16px; }
+  .btn.sub { background: #fff; color: #3a2e2a; }
+
+  .cuts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 12px 0; }
+  .cut { position: relative; border-radius: 16px; background: #e9dcc9; overflow: hidden; padding: 8px 8px 0; animation: in .35s ease-out backwards; }
+  .cut:nth-child(2) { animation-delay: .5s; } .cut:nth-child(3) { animation-delay: 1s; } .cut:nth-child(4) { animation-delay: 1.5s; }
+  .cut p { margin: 0; min-height: 3.75em; padding: 6px 9px 5px; border-radius: 12px; background: #fff; font-family: 'Poor Story', 'Gowun Dodum', cursive; font-size: 16px; line-height: 1.25; word-break: keep-all; }
+  .cut .desk { width: 86%; margin: 4px auto 0; aspect-ratio: 560 / 660; background-size: 300% 300%; background-repeat: no-repeat; image-rendering: pixelated; }
+  .cut i { position: absolute; left: 8px; bottom: 6px; font-style: normal; font-size: 12px; color: #8a766b; }
+  .cap { margin: 12px 16px 0; padding: 10px 14px; border-radius: 14px; background: #3a2e2a; color: #fff; text-align: center; font-size: 16px; word-break: keep-all; animation: in .35s ease-out 2.1s backwards; }
+  @keyframes in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+  h2 { margin: 22px 16px 6px; font-size: 17px; }
+  .album { display: flex; gap: 6px; margin: 0 12px; }
+  .album span { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: #efe6da; color: #b9a797; font-size: 12px; text-align: center; line-height: 1.2; word-break: keep-all; padding: 2px; }
+  .album span.got { background: #fff; color: #3a2e2a; }
+  details.memo { margin: 22px 12px 0; padding: 10px 14px; border-radius: 14px; background: #efe6da; font-size: 14px; color: #5a4a42; }
+  details.memo summary { cursor: pointer; min-height: 28px; }
+  details.memo ul { margin: 8px 0 6px; padding-left: 18px; }
+  details.memo li { margin-bottom: 5px; word-break: keep-all; }
+  @media (prefers-reduced-motion: reduce) { .cut, .cap { animation: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><a href="azit.html" aria-label="아지트로 돌아가기">‹ 아지트</a><h1>사장실</h1></div>
+  <p class="away" id="away"></p>
+
+  <button type="button" class="room" id="room" aria-label="사장실. 누르면 사장님이 한마디 해요">
+    <span class="floor"></span><span class="desk" id="desk"></span>
+    <span class="say" id="say" hidden></span><span class="note" id="note" hidden></span>
+    <span class="tapme" id="tapme"></span>
+  </button>
+  <p class="trace" id="trace"></p>
+  <div class="row"><button type="button" class="btn" id="see" hidden>무슨 일이 있었는지 보기</button></div>
+
+  <div id="story" hidden>
+    <div class="cuts" id="cuts"></div>
+    <p class="cap" id="cap"></p>
+    <div class="row"><button type="button" class="btn sub" id="save">카드로 저장</button><button type="button" class="btn" id="next">다음에 또 오기</button></div>
+  </div>
+
+  <h2>지금까지 알게 된 일</h2>
+  <div class="album" id="album"></div>
+
+  <details class="memo">
+    <summary>시안 메모</summary>
+    <ul>
+      <li>일하는 모습은 보여 주지 않아요. 돌아왔을 때 흔적, 들킨 변명, 무슨 일이었는지 차례로 알게 돼요.</li>
+      <li>대사와 그림은 새로 만든 게 없어요. 12월에 쓴 사장님 상황극 여섯 편과 책상 그림 아홉 포즈를 그대로 썼어요.</li>
+      <li>새로 붙인 건 편마다 흔적 한 줄과 자리에 없을 때 쪽지뿐이에요.</li>
+      <li>여섯 편이 끝이에요. 일곱 번째 올 때부터 같은 일이 되풀이돼요.</li>
+      <li>그림은 프렌치불도그 도트 판이에요. 우리 개 그림이 아니에요.</li>
+      <li>[다음에 또 오기]는 시간을 빨리 감는 버튼이에요. 저장은 없어요.</li>
+    </ul>
+  </details>
+</div>
+
+<script src="site-config.js"></script>
+<script src="azit-role.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var SK = window.WalsonAzitRole.skits('boss'), NAME = '왈슨';
+  var SHEET = 'sian-ref/office/boss_frenchie.webp?v=1', EMPTY = 'sian-ref/office/boss_empty.webp?v=1';
+  var POSE = { type: 0, read: 1, cheer: 2, sleep: 3, serious: 4, phone: 5, wave: 6, eat: 7, paper: 8 };
+  // 이 시안이 붙인 것: 돌아왔을 때 보이는 흔적 한 줄 · 몇 시간 만인지(흉내)
+  var AWAY = {
+    feast: { h: 6, trace: '간식 통이 엎어져 있고, 바닥이 깨끗해요.' },
+    ban: { h: 9, trace: '간식 서랍에 "사장 일괄 관리" 딱지가 붙어 있어요.' },
+    monday: { h: 4, trace: '키보드에 볼 자국이 찍혀 있어요.' },
+    ball: { h: 7, trace: '사장실이 비어 있어요. 책상에 쪽지 한 장.' },
+    reorg: { h: 11, trace: '명패가 세 개로 늘어 있어요.' },
+    offwork: { h: 8, trace: '의자가 아직 돌고 있어요. 책상에 쪽지 한 장.' }
+  };
+  var day = 0, seen = {}, stage = 'arrive';
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function paint(node, pose) {
+    var i = pose === 'gone' ? 4 : POSE[pose];
+    node.style.backgroundImage = 'url(' + (pose === 'gone' ? EMPTY : SHEET) + ')';
+    node.style.backgroundPosition = (i % 3) * 50 + '% ' + Math.floor(i / 3) * 50 + '%';
+  }
+  function cur() { return SK[day % SK.length]; }
+
+  function arrive() {
+    var k = cur(), a = AWAY[k.id], last = k.cuts[k.cuts.length - 1], gone = last.pose === 'gone'; stage = 'arrive';
+    $('away').textContent = ''; $('away').appendChild(el('b', '', a.h + '시간')); $('away').appendChild(document.createTextNode(' 만에 왔어요.'));
+    paint($('desk'), last.pose); $('say').hidden = true; $('note').hidden = true;
+    $('tapme').hidden = false; $('tapme').textContent = gone ? '쪽지를 눌러 보세요' : '사장님을 눌러 보세요';
+    $('trace').textContent = a.trace; $('see').hidden = true; $('story').hidden = true;
+    album();
+  }
+  function caught() {
+    if (stage !== 'arrive') return; stage = 'caught';
+    var k = cur(), last = k.cuts[k.cuts.length - 1];
+    var box = last.pose === 'gone' ? $('note') : $('say'); box.textContent = last.pose === 'gone' ? last.line + ' — ' + NAME + ' 사장' : last.line; box.hidden = false;
+    $('tapme').hidden = true; $('see').hidden = false; $('see').focus();
+  }
+  function story() {
+    var k = cur(); stage = 'story'; seen[k.id] = 1;
+    var g = $('cuts'); g.textContent = '';
+    k.cuts.forEach(function (c, i) {
+      var box = el('div', 'cut'), d = el('div', 'desk'); box.appendChild(el('p', '', c.line)); paint(d, c.pose); box.appendChild(d); box.appendChild(el('i', '', String(i + 1))); g.appendChild(box);
+    });
+    $('cap').textContent = k.cap; $('see').hidden = true; $('story').hidden = false; album();
+    $('story').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  }
+  function album() {
+    var a = $('album'); a.textContent = '';
+    SK.forEach(function (k) { a.appendChild(el('span', seen[k.id] ? 'got' : '', seen[k.id] ? k.title : '?')); });
+  }
+  $('room').addEventListener('click', caught);
+  $('see').addEventListener('click', story);
+  $('next').addEventListener('click', function () { day++; arrive(); window.scrollTo(0, 0); });
+
+  // 카드 — 네 컷 + 자막 + 브랜드 두 줄
+  $('save').addEventListener('click', function () {
+    var k = cur(), W = 1080, H = 1350, cv = document.createElement('canvas'), c = cv.getContext('2d'); cv.width = W; cv.height = H;
+    var B = (window.WALSON_CONFIG && window.WALSON_CONFIG.brand) || { name: 'WALSON', tagline: '' }, imgs = {}, left = 2;
+    function done() {
+      if (--left) return;
+      c.fillStyle = '#f6efe6'; c.fillRect(0, 0, W, H); c.textAlign = 'center'; c.fillStyle = '#3a2e2a';
+      c.font = '52px "Gowun Dodum", sans-serif'; c.fillText(NAME + ' 사장님 · ' + k.title, W / 2, 96);
+      k.cuts.forEach(function (cut, i) {
+        var x = 60 + (i % 2) * 490, y = 140 + Math.floor(i / 2) * 500, w = 470, h = 480, p = cut.pose === 'gone' ? 4 : POSE[cut.pose], im = imgs[cut.pose === 'gone' ? 'e' : 's'];
+        c.fillStyle = '#e9dcc9'; c.beginPath(); c.roundRect(x, y, w, h, 28); c.fill();
+        c.imageSmoothingEnabled = false; c.drawImage(im, (p % 3) * 560, Math.floor(p / 3) * 660, 560, 660, x + 110, y + 150, 270, 318);
+        c.fillStyle = '#fff'; c.beginPath(); c.roundRect(x + 16, y + 16, w - 32, 124, 20); c.fill();
+        c.fillStyle = '#3a2e2a'; c.font = '32px "Poor Story", "Gowun Dodum", sans-serif';
+        var words = cut.line.split(' '), line = '', lines = [];
+        words.forEach(function (wd) { var t = line ? line + ' ' + wd : wd; if (c.measureText(t).width > w - 70 && line) { lines.push(line); line = wd; } else line = t; }); lines.push(line);
+        lines.slice(0, 3).forEach(function (l, j) { c.fillText(l, x + w / 2, y + 78 + (j - (Math.min(lines.length, 3) - 1) / 2) * 38 + 10); });
+      });
+      c.fillStyle = '#3a2e2a'; c.beginPath(); c.roundRect(60, 1150, W - 120, 84, 24); c.fill();
+      c.fillStyle = '#fff'; c.font = '36px "Gowun Dodum", sans-serif'; c.fillText(k.cap, W / 2, 1204);
+      c.fillStyle = '#3a2e2a'; c.font = '34px "Gowun Dodum", sans-serif'; c.fillText(B.name, W / 2, 1284);
+      c.fillStyle = '#8a766b'; c.font = '26px "Gowun Dodum", sans-serif'; c.fillText(B.tagline, W / 2, 1324);
+      cv.toBlob(function (b) { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'walson-boss-' + k.id + '.png'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000); });
+    }
+    [['s', SHEET], ['e', EMPTY]].forEach(function (p) { var im = new Image(); im.onload = done; im.src = p[1]; imgs[p[0]] = im; });
+  });
+  new Image().src = EMPTY;
+  arrive();
+})();
+</script>
+</body>
+</html>
