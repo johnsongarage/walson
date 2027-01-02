@@ -9282,7 +9282,7 @@
   // 간식 통: 조르기 → TREAT_FLY초 사이 간식이 통에서 입으로 날아옴 → 냠. 내 방은 하루 TREAT_MAX번(walson_treat — 이 휴대폰만), 넘으면 냄새만
   var TREAT_MAX = 3, TREAT_FLY = [1.0, 1.5], TREAT_KEY = 'walson_treat';
   var TREAT_YUM = ['냠! 최고야!', '냠냠, 하나 더?', '바삭바삭~ 맛있다!'], TREAT_DONE = ['오늘 간식은 다 먹었대… 킁킁', '냄새만 맡을게, 내일 또!'];
-  var MIRROR_SAY = [['…놀자는 거야?', '같이 놀래?'], ['아, 나잖아! 멋있네', '누군가 했더니 나였구나']];
+  var MIRROR_SAY = ['아, 나잖아! 멋있네', '누군가 했더니 나였구나'];   // 으르렁·놀자는 몸짓만(1/2)
   var CHEW_SAY = ['음~ 이 맛이야', '이건 아무도 못 줘', '턱 운동 중!'];
   function treatToday() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   function treatLeft() { try { var o = JSON.parse(localStorage.getItem(TREAT_KEY) || 'null'); return o && o.d === treatToday() ? Math.max(0, TREAT_MAX - (o.n || 0)) : TREAT_MAX; } catch (e) { return TREAT_MAX; } }
@@ -9413,10 +9413,11 @@
     var who = whoIn || (view === -1 ? ctlDog() : guest), r = REACT[it.id] || REACT[it.spr] || ['look', '킁킁'], sp = playSpot(it, s, who, r[0]);
     var brew = it.id === 'coffee_machine', cupOn = brew && view === -1 && cupsFull();   // 12/01 저녁 — 내리는 모습·주변에 나오는 커피는 늘(친구 방·모델하우스도), 잔 소품이 느는 건 내 방에서 다섯 잔 전까지만   // 커피 머신 — 잔이 다섯 다 찼으면 내리지 않고 한마디만(12/01)
     if (cupOn) r = ['look', '커피잔이 다섯 잔 다 찼어! 집사, 식기 전에 마셔'];
-    if (r[0] === 'treat' && view === -1 && treatLeft() <= 0) r = ['eat', pick(TREAT_DONE)];   // 12/14 오늘 간식 다 먹음 — 냄새만
+    var must = cupOn || r[0] === 'walk' || it.id === 'projector';   // 말이 다음 일로 이어지는 것(산책 묻기·필름·꽉 찬 잔) — 누르면 늘 말함
+    if (r[0] === 'treat' && view === -1 && treatLeft() <= 0) { r = ['eat', pick(TREAT_DONE)]; must = true; }   // 12/14 오늘 간식 다 먹음 — 냄새만
     var seat = r[0] === 'rest' || RIDES[it.spr] ? seatOf(it) : null;   // 사장님 책상(read)도 의자에 앉는다(11/30)   // 방석·침대(SEATS) — 바로 앞까지 걸어가서 폴짝 올라가 앉는다
     if (who.seat && who.seat.id === it.id && who.mode === 'sit') {   // 이미 거기 앉아(타) 있으면 내리지 않고 한마디만
-      stopAct(who); who.act = { id: it.id, kind: r[0], say: r[1], fx: null, on: false, seat: null }; kick(); return;
+      stopAct(who); who.act = { id: it.id, kind: r[0], say: r[1], fx: null, on: false, seat: null, item: whoIn ? 'auto' : 'tap', must: must }; kick(); return;
     }
     var other = who === host ? guest : host;
     if (seat && view !== -1 && other.seat && other.seat.id === seat.id) seat = null;   // 다른 강아지가 앉아(타) 있으면 옆에 선다
@@ -9429,7 +9430,7 @@
     }
     stopAct(who);
     who.ti = seat ? seat.front.i : sp.i; who.tj = seat ? seat.front.j : sp.j; who.fast = true;
-    who.act = { id: it.id, kind: r[0], say: r[1], fx: sp.fx, on: false, seat: seat, brew: brew, addCup: brew && view === -1 && !cupOn, role: cupOn || undefined };
+    who.act = { id: it.id, kind: r[0], say: r[1], fx: sp.fx, on: false, seat: seat, brew: brew, addCup: brew && view === -1 && !cupOn, role: cupOn || undefined, item: whoIn ? 'auto' : 'tap', must: must, wall: !!it.wall };
     kick();
   }
   // ── 방석·침대에 올라가 앉기(11/24 가르시아 "침대 방석에 올라갈 때 위치 조절 좀 해야겠어. 앉는 모션도 주면 좋고") ──
@@ -9699,12 +9700,36 @@
   function seatItems(o) {   // 이 방에서 앉을(탈) 수 있는 소품
     return (o ? o.items : []).map(function (id) { return AZ.byId(AZ.ITEMS, id); }).filter(function (it) { return it && (SEATS[it.spr] || RIDES[it.spr]) && !it.decal; });
   }
+  // ── 소품 한마디(1/2 가르시아 "에셋과 상호작용하는데 쓸데없는 말을 너무 자주해 · 진짜 필요한 에셋들하고만" → "소품 대사 줄이기") ── 기본은 몸짓만. 말은 내가 눌렀을 때만, 그중에서도
+  //   ① 말이 있어야 웃긴 소품(ITEM_TALK) 세 번에 한 번 ② 다음 일로 이어지는 말(goPlay must)은 늘 ③ 새로 받은 소품은 처음 한 번(이 휴대폰 walson_item_said). 혼자 돌아다닐 때·집주인·손님은 말 없이
+  var ITEM_TALK = ['mirror_wall', 'plain_mirror', 'pee_pad', 'pole', 'house_fridge', 'art_gogh', 'art_munch', 'wanted', 'volleyball'], itemN = {}, SAID_KEY = 'walson_item_said';
+  function saidList() { try { var l = JSON.parse(localStorage.getItem(SAID_KEY) || 'null'); return Array.isArray(l) ? l : null; } catch (e) { return null; } }
+  function saidPut(l) { try { localStorage.setItem(SAID_KEY, JSON.stringify(l)); } catch (e) { /* 이번만 */ } }
+  function saidSeed() {   // 이미 가진 소품은 말한 것으로 — 앞으로 새로 받는 것만 처음 한마디
+    if (HE || SHOP || saidList() || (WalsonStore.sampleOn && WalsonStore.sampleOn())) return;
+    saidPut(AZ.ITEMS.filter(function (it) { return AZ.hasItem(it, prog); }).map(function (it) { return it.id; }));
+  }
+  function saidFirst(id) {
+    if (view !== -1 || HE || SHOP) return false;
+    var l = saidList(); if (!l || l.indexOf(id) >= 0) return false;
+    l.push(id); saidPut(l); return true;
+  }
+  function itemTalks(a) {
+    if (!a.item) return true;   // 소품 놀기가 아닌 것(톡·쓰다듬기·집 장치 대본)은 그대로
+    if (a.item !== 'tap') return false;
+    if (saidFirst(a.id)) { itemN[a.id] = 1; return true; }
+    if (a.must) return true;
+    if (ITEM_TALK.indexOf(a.id) < 0) return false;
+    var n = itemN[a.id] || 0; itemN[a.id] = n + 1; return n % 3 === 0;
+  }
   function startAct(d, now) {
     var a = d.act, x = P(d.i, d.j).x;
     a.on = true; a.t0 = now;
-    if (a.kind === 'poop' && !onPad(d, a.id)) { a.kind = 'look'; a.say = '킁킁, 여기다!'; }   // 12/20 가르시아 "끙 시원하다는 배변 패드 있을 때만" — 발이 보이는 배변판 위에 있을 때만 응가 자세·한마디
+    if (a.kind === 'poop' && !onPad(d, a.id)) { a.kind = 'look'; if (a.item) a.say = ''; }   // 12/20 가르시아 "끙 시원하다는 배변 패드 있을 때만" — 발이 보이는 배변판 위에 있을 때만 응가 자세·한마디
     if (a.fx != null && Math.abs(a.fx - x) > 2) d.flip = a.fx < x;   // 소품 쪽을 본다
-    if (!a.quiet) showReact(d, a.role || d !== host || view !== -1 || !window.WalsonAzitRole ? a.say : WalsonAzitRole.act(a.kind, a.say));   // quiet = 상황극이 말을 따로 함
+    if (!a.quiet) a.talk = !!a.say && itemTalks(a);
+    var hush = !a.talk || a.item && (a.kind === 'mirror' || a.kind === 'treat');   // 거울·간식은 마지막 한마디만(actStep)
+    if (!a.quiet) showReact(d, hush ? '' : a.role || d !== host || view !== -1 || !window.WalsonAzitRole ? a.say : WalsonAzitRole.act(a.kind, a.say));   // quiet = 상황극이 말을 따로 함
     if (!a.quiet) actZoomIn(d, a);   // 소품 행동 장면 줌(12/29)
   }
   function onPad(d, id) {   // 우리 개 발이 화면에 보이는 배변판 그림 안에 있나
@@ -9724,22 +9749,26 @@
       return false;
     }
     if (a.kind === 'play') hop = t < 1.2 ? Math.round(3 * Math.abs(Math.sin(t * Math.PI / 0.4))) : 0;
+    else if (a.item && !a.talk && (a.kind === 'look' || a.kind === 'read')) {   // 말 대신 몸짓 — 벽은 일어서서 통통 올려다보고, 바닥은 코를 대고 킁킁
+      var near = t > 0.15 && t < 1.6; a.cut = near ? (a.wall ? 'o_happy' : 'o_sniff') : null;
+      hop = !near ? 0 : a.wall ? (t < 0.95 ? Math.round(2 * Math.abs(Math.sin((t - 0.15) * Math.PI / 0.4))) : 0) : Math.floor(t * 7) % 2;
+    }
     else if (a.kind === 'eat') hop = t < (a.len ? a.len - 0.15 : 2) ? Math.floor(t * 7) % 2 : 0;
     else if (a.kind === 'walk') hop = t < 0.8 ? Math.round(2 * Math.abs(Math.sin(t * Math.PI / 0.4))) : 0;
     else if (a.kind === 'treat') {   // 12/14 간식 통 — 조르기(통통) → 간식이 날아와(TREAT_FLY) 냠 → 오물오물
       if (t < TREAT_FLY[0]) hop = Math.round(2 * Math.abs(Math.sin(t * Math.PI / 0.35)));
       else if (t < TREAT_FLY[1]) hop = 0;
-      else { if (!a.ate) { a.ate = true; if (d !== guest && view === -1) { treatUse(); if (d === host) newsNote('treat'); } showReact(d, pick(TREAT_YUM)); } hop = Math.floor(t * 7) % 2; }
+      else { if (!a.ate) { a.ate = true; if (d !== guest && view === -1) { treatUse(); if (d === host) newsNote('treat'); } if (a.talk) showReact(d, pick(TREAT_YUM)); } hop = Math.floor(t * 7) % 2; }
     }
     else if (a.kind === 'mirror') {   // 12/14 거울 — 으르렁 → 놀자(엎드려 엉덩이) → 나잖아
       var mp = t < 1.4 ? 0 : t < 2.9 ? 1 : 2;
-      if (a.ph !== mp) { a.ph = mp; if (mp) showReact(d, mp === 1 ? pick(MIRROR_SAY[0]) : pick(MIRROR_SAY[1])); }
+      if (a.ph !== mp) { a.ph = mp; if (mp === 2 && a.talk) showReact(d, pick(MIRROR_SAY)); }
       hop = mp === 0 ? Math.round(2 * Math.abs(Math.sin(t * Math.PI / 0.3))) : mp === 1 ? Math.round(3 * Math.abs(Math.sin((t - 1.4) * Math.PI / 0.5))) : 0;
       if (a.fx != null) { var mx = P(d.i, d.j).x; if (Math.abs(a.fx - mx) > 2) d.flip = a.fx < mx; }
     }
     else if (a.kind === 'chew') {   // 12/14 개껌 — 엎드려 질겅질겅, 4초쯤 한마디 더
       hop = Math.floor(t * 4) % 2;
-      if (t > 4 && !a.yum) { a.yum = true; showReact(d, pick(CHEW_SAY)); }
+      if (t > 4 && !a.yum) { a.yum = true; if (a.talk) showReact(d, pick(CHEW_SAY)); }
     }
     else if (a.kind === 'ride') hop = rideHop(d, a, t);   // 12/14 로봇 청소기 타기 — 높이는 vacTick이 정함
     else if (a.kind === 'joy') hop = t < 0.42 ? Math.round(9 * Math.sin(t * Math.PI / 0.42)) : t > 0.5 && t < 0.86 ? Math.round(5 * Math.sin((t - 0.5) * Math.PI / 0.36)) : 0;   // 12/22 사진 강아지 폴짝 두 번
@@ -10486,9 +10515,9 @@
       mbAt(420, function () {
         re.hidden = false;
         var t0 = Date.now(), s = sprites.concat(wallHits).filter(function (q) { return q.id === id; })[0], on = 0;
-        if (it.decal) { var p = posOf(cur, it); mbGo({ i: p.i + 7, j: p.j + 7 }, function () { mbAct('belly', 2.6); sayFor(host, '뒹굴뒹굴!', 2.2); mbAt(2500, end); }); return; }
+        if (it.decal) { var p = posOf(cur, it); mbGo({ i: p.i + 7, j: p.j + 7 }, function () { mbAct('belly', 2.6); saidFirst(id); sayFor(host, '뒹굴뒹굴!', 2.2); mbAt(2500, end); }); return; }
         if (!s) { mbAt(1500, end); return; }
-        goPlay(s, host);
+        goPlay(s, host); if (host.act) host.act.item = 'tap';   // 내가 고른 것 — 처음 한마디
         mbTill(function () { if (!on && ((host.act && host.act.on) || host.mode === 'sit')) on = Date.now(); return on && Date.now() - on > (host.seat ? 2700 : 2200); }, 7500, end);
       });
     },
@@ -12310,12 +12339,11 @@
   function seatSink(d) { return d.seat && d.seat.sink != null ? d.seat.sink : SINK; }
   // 12/10 아지트는 우리 개가 주인인 집(hq DECISIONS 12/10) — 혼자 돌아다니다 가끔 자기 가구로 간다: 소파·침대에 앉기 · 주방 앞 조르기 · 스피커 · 창가 구경
   var HOME_GO = ['plain_beanbag', 'plain_bed', 'plain_rack', 'plain_armchair', 'plain_stool', 'plain_mirror', 'chic_sofa', 'house_sofa', 'house_bed_round', 'house_bed_square', 'house_bed_flat', 'house_bed_fluffy', 'house_lcounter', 'house_counter', 'house_fridge', 'house_speaker', 'house_speaker2', 'cafe_bar', 'jar_shelf'];
-  var WIN_SAY = ['바깥 구경 중…', '저기 산책 가는 친구다!', '오늘 날씨 좋다', '킁킁, 바깥 냄새'];
   function windowVisit(d) {   // 창 아래 바닥에 가서 올려다봄(조각 방만 — 창 자리를 앎)
     var w = KIT && KIT.win; if (!w) return false;
     var m = (w.u0 + w.u1) / 2, c = dogFree(clampFloor(w.side === 'R' ? { i: m, j: 9 } : { i: 9, j: m }), w.side);
     stopAct(d); d.ti = c.i; d.tj = c.j;
-    d.act = { id: 'window', kind: 'look', say: WIN_SAY[Math.floor(Math.random() * WIN_SAY.length)], fx: WIN_BOX[0] + WIN_BOX[2] / 2, on: false, seat: null };
+    d.act = { id: 'window', kind: 'look', say: '', fx: WIN_BOX[0] + WIN_BOX[2] / 2, on: false, seat: null };
     kick(); return true;
   }
   function homeVisit(d) {
@@ -12405,7 +12433,7 @@
         var sp = devSprite(st.use);
         if (!sp) { if (st.say) { sayFor(d, st.say, 2); dv.end = now + 2; dv.skipBed = st.use === 'bed'; return; } continue; }   // 그 소품이 없으면 그 자리에서 한마디만
         goPlay(sp, d);
-        if (d.act && st.say != null) d.act.say = st.say;
+        if (d.act && st.say != null) { d.act.say = st.say; d.act.item = ''; }   // 대본이 정한 말은 그대로
         dv.until = function () { return !host.act && !moving(host) && host.mode !== 'hop' && host.mode !== 'stand'; }; dv.end = now + 12;
       }
       if (st.sleep) { dv.sleep = true; dv.z = 0; dv.bed = !!host.seat; if (!dv.bed) sayFor(d, '그냥 여기서 잘래…', 2.2); devFound(dv.id); dv.end = now + 1e9; }   // 잠자리가 없으면 그 자리에서
@@ -12645,12 +12673,7 @@
   // 손님(우리 개)이 들어오면 한마디로 맞음. 저장 안 함, 가게·편집·동작 줄이기엔 안 함
   var HD = null;
   var HD_PLAN = { morning: ['win', 'kitchen', 'play', 'rest'], day: ['play', 'rest', 'kitchen', 'win'], evening: ['rest', 'kitchen', 'win', 'play'], night: ['win', 'kitchen', 'bed'] };   // 12/13 가르시아 "오자마자 자려고 하는 것도 막아 — 집 구경부터": 밤에도 집을 두어 군데 오간 뒤 잠자리로
-  var HD_SAY = {
-    morning: { win: ['좋은 아침~ 오늘 날씨 어때?', '아침 햇살 좋다'], kitchen: ['아침밥 아직이야?', '킁킁, 아침 냄새'], play: ['아침 체조 하나 둘!'], rest: ['여기 폭신하다'] },
-    day: { play: ['놀자 놀자!', '이거 내 장난감이야'], rest: ['여기서 좀 쉬자', '여기가 내 명당'], kitchen: ['간식 시간 아니야?'], win: ['저기 산책 가는 친구다!'] },
-    evening: { rest: ['오늘도 수고했어', '여기 앉아서 쉬자'], kitchen: ['저녁 냄새 난다…'], win: ['노을 예쁘다'], play: ['딱 한 판만 더!'] },
-    night: { win: ['밤하늘 예쁘다', '밖이 깜깜하네'], kitchen: ['자기 전에 물 한 모금'], bed: ['쉿, 이제 잘 시간', '하암… 잘 자'] }
-  };
+  var HD_BED = ['쉿, 이제 잘 시간', '하암… 잘 자'];
   var HD_HI = ['어서 와! 우리 집 구경해', '왔어? 편하게 둘러봐', '어서 와~ 여기가 우리 집이야'];
   function hdSlot() { var hr = new Date().getHours(); return hr >= 22 || hr < 5 ? 'night' : hr < 11 ? 'morning' : hr < 17 ? 'day' : 'evening'; }
   function hdStart() {
@@ -12674,12 +12697,12 @@
   }
   function hdNext() {
     if (!HD || !cur) return;
-    var plan = HD_PLAN[HD.slot], kind = plan[HD.n++ % plan.length], says = HD_SAY[HD.slot][kind] || ['킁킁'];
-    if (kind === 'win') { if (windowVisit(host)) { if (host.act) host.act.say = pick(says); return; } kind = 'rest'; says = HD_SAY[HD.slot].rest || says; }
+    var plan = HD_PLAN[HD.slot], kind = plan[HD.n++ % plan.length];
+    if (kind === 'win') { if (windowVisit(host)) return; kind = 'rest'; }
     var sp = hdSprite(kind);
     if (!sp) { wander(host); return; }
     goPlay(sp, host);
-    if (host.act) host.act.say = pick(says);
+    if (host.act && kind === 'bed') { host.act.say = pick(HD_BED); host.act.item = ''; }   // 1/2 집주인도 자러 갈 때만 한마디
     if (kind === 'bed') { HD.sleep = true; HD.z = 0; }
   }
   function hdTick(d, dt) {   // 걸음 틀에서(쉬는 동안) — 밤엔 잠자리에서 Zzz, 아니면 시간마다 다음 일
@@ -12875,7 +12898,7 @@
     var q = fresh[Math.floor(Math.random() * fresh.length)], it = AZ.byId(AZ.ITEMS, q.id);
     GT.seen[q.id] = 1;
     goPlay(q, guest);
-    if (guest.act && it && !(it.need && it.need.house) && !AZ.hasItem(it, prog) && Math.random() < 0.45) guest.act.say = GT_WANT[Math.floor(Math.random() * GT_WANT.length)];
+    if (guest.act && it && !GT.want && !(it.need && it.need.house) && !AZ.hasItem(it, prog) && Math.random() < 0.45) { GT.want = 1; guest.act.item = ''; guest.act.say = pick(GT_WANT); }   // 갖고 싶다는 말은 구경 한 번에 한 번(1/2)
   }
   function wander(d) {
     if (d === host && playDeskGo()) return;
@@ -14285,6 +14308,7 @@
     calm: function () { return view === -1 && playOnly() && !document.hidden && !document.querySelector('.itemcard:not([hidden]), .azset:not([hidden]), .wg-rv, .wg-back, .tr-endbg'); }, boxEnd: function () { var f = boxEnd; boxEnd = null; if (f) f(); },
     goMove: function () { epSub.item = 'item'; openEdit('item'); }, goWall: function () { epSub.skin = STYLE_ON ? 'style' : 'wall'; openEdit('skin'); }, goDog: function () { if (skCan()) { skOpen(); return; } epSub.dog = 'dog'; openEdit('dog'); }, goWalk: goWalk
   });
+  saidSeed();
   giftBtn();
   // ?place=소품 — 선물 카드 [아지트에 놓기]에서 오면 꾸미기를 열고 그 소품을 놓을 곳을 고르게(빼 둔 상태면 넣으면서)
   (function () {
@@ -15126,6 +15150,9 @@
       finally { Z = z0; bakeSkip = false; }
     }, kitInfo: function () { return { busy: kitBusy, pend: kitPend, job: !!kitJob, baked: Object.keys(bakeImg).length }; },
     small: function () { return { small: Object.keys(hdSmall).length, big: Object.keys(hdBigP).length, Z: Z }; }, zoom: function (z) { setZoom(z); return zoom; },   // 시험용 — 작은 판·큰 원본 수 · 확대
+    house: function (k) { goTo(-2 - (k || 0)); },
+    place: function (ids) { state.hidden = state.hidden.filter(function (x) { return ids.indexOf(x) < 0; }); refreshModel(); kick(); },   // 시험용 — 저장 안 함
+    tapItem: function (id) { var q = sprites.concat(wallHits).filter(function (x) { return x.id === id; })[0]; if (q) tapOn(q); return !!q; }, act: function () { var a = host.act; return a ? { id: a.id, on: a.on, cut: a.cut || '', say: $('react').hidden ? '' : $('react').textContent } : null; },   // 시험용(_dev/item-talk-test.js)
     pad: function () { var q = sprites.filter(function (x) { return x.id === 'pee_pad'; })[0]; if (q) goPlay(q); return !!q; },   // 시험용 — 배변판으로
     actZoom: function (o) { if (o) { ['z', 'hold', 'gap'].forEach(function (k) { if (typeof o[k] === 'number') AZM[k] = o[k]; }); if (typeof o.off === 'boolean') AZM.off = o.off; AZM.last = -1e9; if (AZM.off) camOut('act'); } return { z: AZM.z, off: AZM.off, hold: AZM.hold, gap: AZM.gap, n: AZM.n, on: !!(CAM && CAM.why === 'act'), zoom: zoom }; },   // 시안(azit-act-zoom-sian.html)·시험 — 소품 행동 장면 줌 값 바꾸기·보기(z 0 = 앱 기본, off = 끔)
     actNow: function () {   // 시안 — 기다리지 않고 지금 우리 개를 소품 하나(없으면 창가)로 보냄. 방금 간 곳·산책을 묻는 소품·간식 통(하루 간식을 씀)은 건너뜀
