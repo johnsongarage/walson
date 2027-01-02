@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>휴지 — 내 손으로 감기</title>
+<link rel="stylesheet" href="vendor/pretendard/pretendard.css?v=2">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poor+Story&display=swap">
+<style>
+  /* 1/2 가르시아 "휴지 불멍 다 좋은데 앱 퀄리티를 올린상태에서" → "휴지 장면 시안 만들기".
+     12/31 dog-oops-sian.html 휴지 장면을 지금 앱 방·강아지 그림으로 다시. 달라진 것: 휴지가 납작한 선이 아니라 방 각도대로 굴러가며 풀림 · 톡 대신 내 손으로 밀어서 감기(옛 방식과 견줌)
+     · 다 감은 휴지를 톡 하면 우리 개가 코로 밀어 또 풀어 놓음. 말은 12/31 가르시아가 고른 것 그대로(SAY). 화면은 당겼다 놓지 않음(12/31 "정신이 없어 보여"). 저장·전송 없음.
+     방 그림 icons/tissue/room.webp = 앱 아지트를 강아지 없이 5배로 찍은 것(여백 14점). 휴지는 그림이 없어 화면이 그림. */
+  :root { --bg: #fcf9f2; --edge: #e2d8c5; --ink: #2c2018; --soft: #6b5a46; --main: #f2b52f; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overscroll-behavior: none; }
+  body { background: var(--bg); color: var(--ink); font: 400 16px/1.45 WalsonSans, -apple-system, 'Noto Sans KR', sans-serif; word-break: keep-all; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, #cv:focus-visible { outline: 3px solid #6e2f38; outline-offset: -3px; }
+  .app { display: flex; flex-direction: column; width: 100%; max-width: 480px; height: 100dvh; margin: 0 auto; overflow: hidden; }
+  .pick { flex: none; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; }
+  .seg { display: flex; gap: 6px; }
+  .seg button { flex: 1; min-height: 44px; padding: 0 4px; border: 1px solid var(--edge); border-radius: 8px; background: #fff; font-weight: 600; }
+  .seg button[aria-pressed="true"] { background: var(--main); border-color: var(--ink); }
+  #stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: linear-gradient(#d8e9eb, #e2ecdf 40%, #cadba8 52%, #c0d59a); user-select: none; -webkit-user-select: none; }
+  #cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #say { position: absolute; z-index: 3; left: 0; top: 0; width: max-content; max-width: min(88%, 320px); padding: 7px 15px 6px; border: 1.5px solid var(--ink); border-radius: 12px; background: #fff; text-align: center; text-wrap: balance; font: 400 21px/1.25 'Poor Story', WalsonSans, sans-serif; pointer-events: none; }
+  #say::after { content: ''; position: absolute; left: var(--t, 50%); bottom: -6px; width: 9px; height: 9px; margin-left: -5px; background: #fff; border: solid var(--ink); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+  #tip { position: absolute; z-index: 4; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 10px 18px; border-radius: 12px; background: #fff; font-weight: 600; white-space: nowrap; pointer-events: none; }
+  #veil { position: absolute; inset: 0; z-index: 9; display: grid; place-items: center; background: var(--bg); font-size: 19px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .3s; }
+  #veil.on { opacity: 1; }
+  .line { flex: none; display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--edge); }
+  .line span { flex: 1; }
+  .line button { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 8px; background: #fff; font-weight: 600; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="pick"><div class="seg" role="group" aria-label="감는 법 견줘 보기"><button type="button" data-m="hand">손으로 밀어 감기</button><button type="button" data-m="tap">톡 하면 감기</button></div></div>
+  <div id="stage"><canvas id="cv" role="button" tabindex="0" aria-label="휴지 감기"></canvas><div id="say" role="status" hidden></div><div id="tip" hidden></div><div id="veil" aria-hidden="true">앱을 열었더니</div></div>
+  <div class="line"><span id="lt"></span><button id="again" type="button">다시 열기</button></div>
+</div>
+<script src="dog-sound.js?v=7"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (i) { return document.getElementById(i); }, RM = matchMedia('(prefers-reduced-motion: reduce)').matches, cv = $('cv'), g = cv.getContext('2d');
+  function im(s) { var i = new Image(); i.src = s; return i; }
+  // 말 — 첫 말·감는 순간은 12/31 가르시아가 고른 것 그대로, 둘째·셋째는 그때 시안의 것
+  var STOP = '잠깐만! 그거 내 작품인데!', SAY = ['휴지가 저절로 풀리는\u00a0게 너무 재밌었어.', '잡아당겼더니 끝이 없더라.', '한 칸만 쓰려고 했어. 진짜야.'];
+  var ROOM = im('icons/tissue/room.webp');
+
+  // ── 우리 개 — 이 휴대폰 아지트의 견종, 없으면 비글 ── 둘째 값 = 몸짓마다 방에서의 키(방 점)
+  var CUT = {}, dog = { x: 0, y: 0, h: 0, cut: 'lie', flip: 0 };
+  function pack(b) { var D = 'icons/soft/' + b + '/', k = 36.3 / 104, o = { sit: [im('icons/soft/dex/' + b + '.webp'), 104 * k] }; [['stand', 97], ['sniff', 84], ['bow', 88], ['lie', 80], ['belly', 86], ['beg', 108]].forEach(function (c) { o[c[0]] = [im(D + 'pose9/' + c[0] + '.webp'), c[1] * k]; }); for (var n = 0; n < 6; n++) o['w' + n] = [im(D + 'walk6/' + n + '.webp'), 92 * k]; return o; }
+  var breed = ''; try { breed = String((JSON.parse(localStorage.getItem('petwalk_azit') || '{}') || {}).dog || ''); } catch (e) { breed = ''; }
+  CUT = pack(/^[a-z_]+$/.test(breed) ? breed : 'beagle'); CUT.belly[0].onerror = function () { CUT = pack('beagle'); };
+
+  // ── 휴지 길 ── 방 점(앱 P(i,j) = 214.4+2(i−j), 138+(i+j)). 바닥은 세로가 절반으로 눌려 보이니 폭·굴림은 편 바닥에서 셈해 눌러 그림
+  var KEY = [[300, 244], [262, 226], [226, 236], [214, 262], [236, 286], [206, 302], [162, 284], [138, 252], [164, 230], [176, 214]], PTS = [], LEN = 0, W = 6.4;   // W = 휴지 폭의 반
+  (function () {
+    for (var i = 0; i < KEY.length - 1; i++) for (var s = 0; s < 16; s++) {
+      var a = KEY[Math.max(0, i - 1)], b = KEY[i], c = KEY[i + 1], e = KEY[Math.min(KEY.length - 1, i + 2)], t = s / 16, f = function (k) { return .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - e[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + e[k]) * t * t * t); };
+      PTS.push({ x: f(0), y: f(1) });
+    }
+    PTS.push({ x: KEY[KEY.length - 1][0], y: KEY[KEY.length - 1][1] });
+    PTS.forEach(function (p, i) { if (i) LEN += Math.hypot(p.x - PTS[i - 1].x, 2 * (p.y - PTS[i - 1].y)); p.l = LEN; });
+  })();
+  function at(p) {   // 길의 p(0~1) 자리 + 나아가는 쪽(편 바닥에서 길이 1)
+    var l = Math.max(0, Math.min(1, p)) * LEN, i = 1; while (i < PTS.length - 1 && PTS[i].l < l) i++;
+    var a = PTS[i - 1], b = PTS[i], t = (l - a.l) / (b.l - a.l || 1), c = PTS[Math.max(0, i - 2)], e = PTS[Math.min(PTS.length - 1, i + 1)], dx = e.x - c.x, dy = 2 * (e.y - c.y), n = Math.hypot(dx, dy) || 1;
+    return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, tx: dx / n, ty: dy / n };
+  }
+  var DOGP = .47, p = 1, mode = 'hand', st = 'mess', said = '', turn = 0, seq = 0, grab = null, tipT = 0;
+
+  // ── 그리기 ──
+  var K = 1, OX = 0, OY = 0, VW = 0, VH = 0;
+  function fit() {
+    var s = $('stage'), d = Math.min(3, devicePixelRatio || 1); VW = s.clientWidth; VH = s.clientHeight; cv.width = Math.round(VW * d); cv.height = Math.round(VH * d);
+    K = Math.max(Math.min(VW / 226, VH / 230), .9); OX = 229 - VW / K / 2; OY = Math.min(232 - VH / K / 2, 334 + 8 - VH / K); if (VH / K > 322) OY = 180 - VH / K / 2;
+    g.setTransform(d * K, 0, 0, d * K, -OX * d * K, -OY * d * K); g.imageSmoothingQuality = 'high';
+  }
+  addEventListener('resize', fit);
+  function ribbon() {   // 바닥에 풀린 휴지 — 처음부터 p까지
+    if (p < .004) return;
+    var L = [], R = [], n = Math.max(2, Math.ceil(p * 150)), i;
+    for (i = 0; i <= n; i++) { var q = at(p * i / n), nx = -q.ty, ny = q.tx / 2, l = p * i / n * LEN, c = Math.sin(l * .21) * .35, w = W + Math.sin(l * .13 + 1) * .25; L.push([q.x + nx * (w + c), q.y + ny * (w + c)]); R.push([q.x - nx * (w - c), q.y - ny * (w - c)]); }
+    function shape(ox, oy) { g.beginPath(); L.forEach(function (a, k) { g[k ? 'lineTo' : 'moveTo'](a[0] + ox, a[1] + oy); }); R.slice().reverse().forEach(function (a) { g.lineTo(a[0] + ox, a[1] + oy); }); g.closePath(); }
+    g.lineJoin = 'round'; shape(.9, 1.5); g.fillStyle = 'rgba(84,56,32,.2)'; g.fill();
+    shape(0, 0); g.fillStyle = '#fffdf8'; g.fill();
+    for (i = 0; i < n; i++) {   // 구김 — 한쪽이 살짝 그늘
+      var k = Math.sin(p * i / n * LEN * .16); if (k < .25) continue;
+      g.beginPath(); g.moveTo(L[i][0], L[i][1]); g.lineTo(L[i + 1][0], L[i + 1][1]); g.lineTo(R[i + 1][0], R[i + 1][1]); g.lineTo(R[i][0], R[i][1]); g.closePath(); g.fillStyle = 'rgba(176,148,116,' + (.2 * (k - .25)).toFixed(3) + ')'; g.fill();
+    }
+    shape(0, 0); g.lineWidth = 1; g.strokeStyle = '#6b4a2f'; g.stroke();
+    g.save(); g.lineWidth = .6; g.strokeStyle = 'rgba(107,74,47,.55)'; g.setLineDash([1.2, 1.1]);   // 뜯는 줄
+    for (var s = 15; s < p * LEN - 5; s += 15) { var a = at(s / LEN), ax = -a.ty * (W - .8), ay = a.tx / 2 * (W - .8); g.beginPath(); g.moveTo(a.x + ax, a.y + ay); g.lineTo(a.x - ax, a.y - ay); g.stroke(); }
+    g.restore();
+  }
+  function roll() {   // 굴러가는 휴지 — 누운 원통. 풀릴수록 작아짐
+    var q = at(p), r = 9.6 - 4.4 * p, nx = -q.ty, ny = q.tx / 2, cx = q.x, cy = q.y - r, spin = p * LEN / 7.5, near = ny > 0 || (ny === 0 && nx > 0) ? 1 : -1;
+    function disc(s, k, m) { var o = []; for (var i = 0; i < 28; i++) { var a = i / 28 * 6.2832; o.push([cx + nx * W * s + Math.cos(a) * q.tx * r * k, cy + ny * W * s + Math.cos(a) * q.ty / 2 * r * k - Math.sin(a) * r * k * (m || 1)]); } return o; }
+    function poly(o) { g.beginPath(); o.forEach(function (a, i) { g[i ? 'lineTo' : 'moveTo'](a[0], a[1]); }); g.closePath(); }
+    function hull(P) { P = P.slice().sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }); function half(A) { var h = []; A.forEach(function (c) { while (h.length > 1 && (h[h.length - 1][0] - h[h.length - 2][0]) * (c[1] - h[h.length - 2][1]) - (h[h.length - 1][1] - h[h.length - 2][1]) * (c[0] - h[h.length - 2][0]) <= 0) h.pop(); h.push(c); }); h.pop(); return h; } return half(P).concat(half(P.reverse())); }
+    g.save(); g.fillStyle = 'rgba(84,56,32,.22)'; g.beginPath(); g.ellipse(cx + 1, q.y + .8, r + 3.5, (r + 3.5) * .45, 0, 0, 7); g.fill();
+    var A = disc(near, 1), B = disc(-near, 1); g.lineJoin = 'round';
+    poly(hull(A.concat(B))); var gr = g.createLinearGradient(0, cy - r - 3, 0, cy + r + 3); gr.addColorStop(0, '#fffefa'); gr.addColorStop(.6, '#fbf4e8'); gr.addColorStop(1, '#e6d8c3'); g.fillStyle = gr; g.fill(); g.lineWidth = 1.1; g.strokeStyle = '#6b4a2f'; g.stroke();
+    poly(A); g.fillStyle = '#fffdf8'; g.fill(); g.lineWidth = .9; g.stroke();
+    g.lineWidth = .5; g.strokeStyle = 'rgba(107,74,47,.4)'; [.84, .7].forEach(function (k) { if (r * k > 4) { poly(disc(near, k)); g.stroke(); } });
+    var co = 3.1 / r; poly(disc(near, co)); g.fillStyle = '#c69b6d'; g.fill(); g.lineWidth = .8; g.strokeStyle = '#6b4a2f'; g.stroke(); poly(disc(near, co * .62)); g.fillStyle = '#7d5535'; g.fill();
+    var mx = cx + nx * W * near, my = cy + ny * W * near; g.beginPath(); g.moveTo(mx + Math.cos(spin) * q.tx * r * .62, my + Math.cos(spin) * q.ty / 2 * r * .62 - Math.sin(spin) * r * .62); g.lineTo(mx + Math.cos(spin) * q.tx * r * .9, my + Math.cos(spin) * q.ty / 2 * r * .9 - Math.sin(spin) * r * .9); g.lineWidth = .9; g.stroke();   // 도는 것이 보이게
+    g.restore();
+  }
+  function pet(t) {
+    var c = CUT[dog.cut] || CUT.sit, i = c[0]; if (!i.complete || !i.naturalWidth) { c = CUT.sit; i = c[0]; if (!i.naturalWidth) return; }
+    var h = c[1], w = h * i.naturalWidth / i.naturalHeight, br = RM || dog.cut[0] === 'w' ? 1 : 1 + Math.sin(t * 2.4) * .012; dog.hh = h;
+    g.fillStyle = 'rgba(84,56,32,.18)'; g.beginPath(); g.ellipse(dog.x, dog.y - .5, w * .42, w * .14, 0, 0, 7); g.fill();
+    g.save(); g.translate(dog.x, dog.y - dog.h); if (dog.flip) g.scale(-1, 1); if (dog.wag && !RM) g.rotate(Math.sin(t * 9) * .07); g.drawImage(i, -w / 2, -h * br, w, h * br); g.restore();
+  }
+  function hand(t) {   // 밀어 보라는 손가락 — 글 대신 휴지 옆에서 감는 쪽으로
+    if (!tipT || mode !== 'hand' || grab || RM) return; var u = ((t - tipT) % 2.2) / 2.2, a = at(p - Math.min(1, u / .7) * .09); if (u > .9) return;
+    g.save(); g.globalAlpha = Math.min(1, u * 8, (.9 - u) * 10); g.fillStyle = 'rgba(242,181,47,.35)'; g.beginPath(); g.arc(a.x, a.y - 5, 11, 0, 7); g.fill(); g.fillStyle = '#fff'; g.strokeStyle = '#2c2018'; g.lineWidth = 1.1; g.translate(a.x + 1, a.y - 3); g.beginPath(); g.moveTo(-2.6, 0); g.arc(0, 0, 2.6, Math.PI, 0); g.lineTo(2.6, 8); g.quadraticCurveTo(8.5, 8.5, 8, 14); g.lineTo(6.6, 20); g.lineTo(-3.4, 20); g.quadraticCurveTo(-7, 14, -7.4, 10.5); g.quadraticCurveTo(-5, 9, -2.6, 11.5); g.closePath(); g.fill(); g.stroke(); g.restore();
+  }
+  function draw() {
+    var t = performance.now() / 1000, q = at(p);
+    g.clearRect(OX, OY, VW / K, VH / K); if (ROOM.naturalWidth) g.drawImage(ROOM, -14, 12 - 14, ROOM.naturalWidth / 5, ROOM.naturalHeight / 5);
+    ribbon(); if (q.y < dog.y) { roll(); pet(t); } else { pet(t); roll(); } hand(t);
+    if (said) {
+      var s = $('say'), w = s.offsetWidth, cx = (dog.x - OX) * K, x = Math.max(8, Math.min(VW - w - 8, cx - w / 2)), y = Math.max(8, (dog.y - dog.h - dog.hh - 7 - OY) * K - s.offsetHeight);
+      s.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; s.style.setProperty('--t', Math.max(16, Math.min(w - 16, cx - x)) + 'px');
+    }
+    requestAnimationFrame(draw);
+  }
+
+  // ── 시간 — 새 장면이 시작되면 앞 장면은 멈춤 ──
+  function say(w) { said = w || ''; $('say').textContent = said; $('say').hidden = !said; }
+  function tip(w) { $('tip').textContent = w || ''; $('tip').hidden = !w; }
+  function snd(n, v) { try { if (window.DogSound) DogSound.play(n, { v: v }); } catch (e) { /* 소리 없이 */ } }
+  function run(T, f) { var my = seq, t0 = performance.now(); return new Promise(function (ok) { (function go() { if (my !== seq) return; var u = Math.min(1, (performance.now() - t0) / T); if (f) f(u); if (u < 1) requestAnimationFrame(go); else ok(); })(); }); }
+  async function walk(x, y, sp) { var x0 = dog.x, y0 = dog.y, L = Math.hypot(x - x0, 2 * (y - y0)); if (L < 3) return; if (Math.abs(x - x0) > 2) dog.flip = x < x0 ? 1 : 0; var t0 = performance.now(); await run(L / sp * 1000, function (u) { dog.x = x0 + (x - x0) * u; dog.y = y0 + (y - y0) * u; dog.cut = 'w' + Math.floor((performance.now() - t0) / 75) % 6; }); dog.cut = 'stand'; }
+  async function hop(x, y, hi, T) { var x0 = dog.x, y0 = dog.y; await run(T || 340, function (u) { if (x != null) { dog.x = x0 + (x - x0) * u; dog.y = y0 + (y - y0) * u; } dog.h = RM ? 0 : Math.sin(u * Math.PI) * hi; }); dog.h = 0; }
+  var HAND = { hand: ['우리 개가 휴지를 다 풀어 놨어요.', '휴지를 밀어서 감아 주세요'], tap: ['우리 개가 휴지를 다 풀어 놨어요.', '휴지를 톡 해 주세요'] };
+  function lead(t) { $('lt').textContent = t; }
+
+  // ① 열었더니 — 휴지 위에서 뒹굴다가 들킨다
+  async function mess() {
+    seq++; st = 'mess'; p = 1; grab = null; say(''); tip(''); tipT = 0; var a = at(DOGP); dog.x = a.x; dog.y = a.y + 3; dog.h = 0; dog.flip = 0; dog.cut = 'belly'; dog.wag = 1; lead(HAND[mode][0]);
+    await run(1900); ready();
+  }
+  async function ready() { seq++; st = 'ready'; dog.wag = 0; dog.cut = 'lie'; tip(HAND[mode][1]); tipT = performance.now() / 1000; }
+  // ② 감기 — 시작하면 벌떡, 휴지가 앞까지 오면 비켜 줌
+  var off = false;
+  async function begin() {
+    seq++; st = 'wind'; off = false; tip(''); tipT = 0; dog.wag = 0; var q = at(p); dog.flip = q.x < dog.x ? 1 : 0; dog.cut = 'stand'; say(STOP); snd('yap1', .3); await hop(null, null, 7); await run(1900); say('');
+  }
+  async function aside() { if (off) return; off = true; seq++; var t = said; dog.flip = 1; dog.cut = 'bow'; await hop(dog.x + 46, dog.y + 2, 16, 400); dog.flip = 1; dog.cut = 'sit'; if (t) { await run(900); say(''); } }
+  function wound() { if (st !== 'wind') return; p = 0; grab = null; done(); }
+  // ③ 다 감음 — 아쉬워 엎드렸다가 한마디. 그 뒤 휴지를 톡 하면 또 풂
+  async function done() {
+    seq++; st = 'done'; say(''); var a = at(0); await run(350); await walk(a.x - 27, a.y + 4, 95); dog.cut = 'lie'; dog.flip = 0; snd('whine1', .25); await run(1300);
+    say(SAY[turn % SAY.length]); turn++; await run(3000); say(''); st = 'rest'; dog.cut = 'sit'; lead('휴지를 톡 하면 또 풀어 놔요.'); tip('휴지를 톡 해 보세요');
+  }
+  async function again() {   // ④ 코로 밀면 휴지가 저절로 굴러가고, 우리 개는 쫓아간다
+    seq++; st = 'push'; tip(''); say(''); lead('저절로 풀리는 게 재밌대요.'); var a = at(0);
+    await walk(a.x - 2, a.y + 13, 120); await walk(a.x + 17, a.y + 2, 120); dog.flip = 1; dog.cut = 'sniff'; await run(700); dog.cut = 'bow'; await hop(null, null, 6, 260); snd('yap1', .35);
+    var tt = 0, last = performance.now(), T = RM ? 1 : 3400, my = seq;
+    await run(T, function (u) { p = 1 - Math.pow(1 - u, 2.1); var now = performance.now(); tt += now - last; last = now; if (u > .08) { var b = at(Math.max(0, p - .1)), dx = b.x - dog.x, dy = b.y + 2 - dog.y, k = .14; if (Math.abs(dx) > .6) dog.flip = dx < 0 ? 1 : 0; dog.x += dx * k; dog.y += dy * k; dog.cut = u < .86 ? 'w' + Math.floor(tt / 65) % 6 : 'stand'; } });
+    if (my !== seq) return; p = 1; var c = at(DOGP); await walk(c.x, c.y + 3, 150); dog.flip = 0; dog.cut = 'belly'; dog.wag = 1; lead(HAND[mode][0]); await run(1700); ready();
+  }
+
+  // ── 손 ──
+  function pos(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / K + OX, y: (e.clientY - r.top) / K + OY }; }
+  function near(m, a, b) { var best = 1e9, bp = p; for (var s = a; s <= b + 1e-6; s += .004) { var q = at(s), d = Math.hypot(q.x - m.x, 2 * (q.y - m.y)); if (d < best) { best = d; bp = s; } } return [bp, best]; }
+  async function auto() { begin(); var p0 = p, my; off = true; my = ++seq; dog.cut = 'stand'; say(STOP); await run(300); if (my !== seq) return; run(400, function (u) { dog.x += .9 * (1 - u) * 2; }); await run(1500, function (u) { p = p0 * (1 - u * u * (3 - 2 * u)); }); say(''); dog.cut = 'sit'; wound(); }
+  cv.addEventListener('pointerdown', function (e) {
+    try { if (window.DogSound) DogSound.unlock(); } catch (x) { /* 무시 */ }
+    var m = pos(e), q = at(p);
+    if (st === 'rest') { if (Math.hypot(m.x - q.x, m.y - q.y + 6) < 28) again(); return; }
+    if (st !== 'ready' && st !== 'mess' && st !== 'wind') return;
+    if (mode === 'tap') { if (st !== 'wind' && near(m, 0, p)[1] < 30) auto(); return; }
+    if (Math.hypot(m.x - q.x, m.y - q.y + 5) > 30) return;
+    grab = { id: e.pointerId, dx: q.x - m.x, dy: q.y - m.y }; try { cv.setPointerCapture(e.pointerId); } catch (x) { /* 무시 */ }
+  });
+  cv.addEventListener('pointermove', function (e) {
+    if (!grab || grab.id !== e.pointerId) return; var m = pos(e); m.x += grab.dx; m.y += grab.dy;
+    var n = near(m, Math.max(0, p - .1), Math.min(1, p + .05))[0]; if (Math.abs(n - p) < .002) return;
+    if (st !== 'wind') begin(); p = n; if (p < DOGP + .13) aside(); if (p < .025) wound();
+  });
+  ['pointerup', 'pointercancel'].forEach(function (k) { cv.addEventListener(k, function () { if (grab) { grab = null; if (st === 'wind') { tip(HAND.hand[1]); tipT = performance.now() / 1000; } } }); });
+  cv.addEventListener('pointermove', function () { if (grab && st === 'wind') { tip(''); tipT = 0; } });
+  cv.addEventListener('keydown', function (e) { if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); if (st === 'ready' || st === 'mess') auto(); else if (st === 'rest') again(); });
+
+  function open(m) {
+    if (m) mode = m; [].forEach.call(document.querySelectorAll('[data-m]'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.m === mode)); });
+    seq++; grab = null; say(''); tip(''); var v = $('veil'), my = seq; v.classList.add('on');
+    setTimeout(function () { if (my !== seq) return; mess(); setTimeout(function () { v.classList.remove('on'); }, 120); }, 800);
+  }
+  [].forEach.call(document.querySelectorAll('[data-m]'), function (b) { b.onclick = function () { open(b.dataset.m); }; }); $('again').onclick = function () { open(); };
+  fit(); draw(); open('hand');
+  window.__ts = { st: function () { return st; }, p: function () { return p; }, at: function (s) { var q = at(s), r = cv.getBoundingClientRect(); return [r.left + (q.x - OX) * K, r.top + (q.y - OY) * K]; }, said: function () { return said; } };   // 점검용
+})();
+</script>
+</body>
+</html>
