@@ -25,6 +25,7 @@
        1/1 가르시아 "이거 그냥 들어와서 우와 하고 끝날거같기는해" → "산책 끝 카페 만들기": ?walk=산책 번호(walk-cafe.js) — 산책이 곧 주문표라 들어오자마자 바리스타에게 가서 한 잔 받고, 그걸로 끝(더 시킬 수 없음). ?walk=try 는 산책 23분 한 셈 치고.
      1/1 가르시아 "동네 개가 나한테 오는 게 좋아" → "세 밤 시안 만들기": ?night=1~3. 왈슨 앱과 잇지 않는 별개. 내 개도 버튼도 없고, 가만히 있으면 동네 개(비글)가 온다.
        첫날(문가에서 눈치 → 멀찍이, 못 만짐) · 이튿날(알아보고 곁으로) · 열흘 뒤(서운해하지 않고 반가워함, 가장 가까이). 친한 정도는 숫자 없이 앉는 거리로만. 시간·자리·말은 Claude 안. 저장 없음.
+       1/2 가르시아 "강아지들이 너무 북적거리긴해 … 시바 혼자 멍푸치노 계속 먹네 … 크림 닦아주는거 좋긴한데 그후 리액션 한번더 … 엎드린 자세가 … 앞다리가 너무 벌어져": 둘레 여섯 → 셋, 불 앞은 우리 개까지 셋. 심부름은 골든·시바·포메가 돌아가며, 뜸하게. 닦아 주면 혀로 코를 핥고 셋 중 하나(손에 코 톡 · 폴짝 · 발라당). 엎드린 그림은 "엉덩이 어색하네 아예 새로 프롬프트로 받자" → 새로 받은 턱 바닥 자세(beagle_lie).
      혼자 볼 때(room 없음) 다른 개들은 지어낸 것 — 아무것도 보내지 않는다. 방에서도 저장은 안 하고, 이름·위치는 안 보낸다.
      그림: 앉은 뒷모습은 받은 판에서 다시 오린 것(_dev/bulmeong-cut.py), 걷는 모습은 광장 그림. 벽난로·불·방·벽난로 위 고양이는 코드로 그린 임시. 갈색·회색 개는 말티즈 그림에 색만 입힌 임시. 문구·시간은 Claude 안.
      점검: ?auto=1(바로 앉기) · ?n=0~5(이미 온 개 수) · ?dog=beagle|corgi|maltese · ?own=1(앉히기 버튼이 바로) · ?cafe=1(넓은 카페) · ?seed=숫자 · ?cook=초(고구마가 그만큼 익은 채로). [빨리 감기]는 고구마만 12배 */
@@ -154,7 +155,7 @@
   // ── 그림 굽기: 어둑한 실내 빛 + 불 쪽 테두리 빛 ──
   var IM = {}, baked = {}, walks = {};
   function img(src) { if (!IM[src]) { var i = new Image(); i.onload = function () { i.rdy = true; }; i.src = src; IM[src] = i; } return IM[src]; }
-  var sitIm = function (b) { return img('icons/bulmeong/' + b + '.webp?v=1'); }, walkIm = function (b) { return img('icons/plaza/' + b + '.webp?v=2'); };
+  var sitIm = function (b) { return img('icons/bulmeong/' + (b === 'beagle_flat' ? 'beagle_lie' : b) + '.webp?v=1'); }, walkIm = function (b) { return img('icons/plaza/' + b + '.webp?v=2'); };
   ['beagle', 'corgi', 'maltese', 'beagle_flat'].forEach(sitIm); ['beagle', 'corgi', 'maltese'].forEach(walkIm);
   function can(w, h) { var c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; }
   function shadeIn(c, fill) { var x = c.getContext('2d'), keep = can(c.width, c.height); keep.getContext('2d').drawImage(c, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = fill; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(keep, 0, 0); x.globalCompositeOperation = 'source-over'; }
@@ -266,13 +267,13 @@
   function neck(c) { var w = c.width, h = Math.round(c.height * .34), a = c.getContext('2d').getImageData(0, 0, w, h).data, sx = 0, n = 0; for (var y = 0; y < h; y += 3) for (var x = 0; x < w; x += 3) if (a[(y * w + x) * 4 + 3] > 120) { sx += x; n++; } return n ? sx / n : w / 2; }   // 머리 가운데
   // 가구 [무엇, 가운데 x, 바닥 y, 폭, 뒤집기] · 개 {종, x, 바닥 y, 앞뒤 차례, 키, 자세들}
   var FURN = [['chair', -88, 776, 172], ['lamp', 586, 650, 74], ['sofa', 520, 818, 256], ['table', 474, 1014, 150, 'two'], ['table', 84, 1262, 158], ['stool', 200, 1292, 84], ['plant', -128, 1352, 210], ['bag', 566, 1352, 214]];
-  var REST = CAFE ? [['poodle', -84, 728, 777, 178, 0, 'sleep'], ['golden', 508, 752, 819, 214, 1, 'sleep'], ['dachs', -112, 912, 912, 226, 0, 'sniff', 'sleep'], ['shiba', 40, 1006, 1006, 240, 0, 'sleep'], ['cocker', 566, 1292, 1353, 246, 0, 'sleep'], ['pom', 48, 714, 714, 196, 0, 'sleep']].map(function (a) { return { b: a[0], x: a[1], y: a[2], z: a[3], h: a[4], hx: a[1], hy: a[2], ps: a.slice(6), i: 0, flip: a[5], ph: R() * 9, pop: 0, roll: 0, t: 0 }; }) : [], PAIR = [];
+  var REST = CAFE ? [['golden', 508, 752, 819, 214, 1, 'sleep'], ['shiba', 40, 1006, 1006, 240, 0, 'sleep'], ['pom', 48, 714, 714, 196, 0, 'sleep']].map(function (a) { return { b: a[0], x: a[1], y: a[2], z: a[3], h: a[4], hx: a[1], hy: a[2], ps: a.slice(6), i: 0, flip: a[5], ph: R() * 9, pop: 0, roll: 0, t: 0 }; }) : [], PAIR = [];
   // 버릇 — 깨어 있을 때 [갸웃 tilt · 두리번 look · 꾸벅 doze · 들썩 hop] , 잘 때 [한숨 sigh · 꿈 dream] , 배 보이고 있을 때 [뒹굴 rock]
   var HABIT = { poodle: ['tilt', 'sigh'], golden: ['look', 'sigh'], dachs: ['look', 'sigh'], frenchie: ['doze', 'sigh'], shihtzu: ['tilt', 'dream'], husky: ['tilt', 'sigh'], shiba: ['look', 'sigh'], bichon: ['tilt', 'sigh'], cocker: ['look', 'dream'], pom: ['hop', 'sigh'], schnauzer: ['look', 'sigh'] }, LEN = { nod: 1.3, nose: 3, tilt: 3.4, look: 3.8, doze: 5.5, hop: 2.6, sigh: 4.2, dream: 2.4, rock: 4.5 };
   var moveT = 3, lastMv = [];
   function act(d, a, side) { d.act = a; d.at = 0; d.len = LEN[a] * rr(.9, 1.15); d.side = side || (R() < .5 ? -1 : 1); }
-  function oneMoves() {   // 한 번에 한 마리. 방금 움직인 넷은 쉰다
-    if (story) return; var all = REST.concat(HOST), d; if (all.some(function (q) { return q.act || q.roll > 0; })) return; d = all.filter(function (q) { return lastMv.indexOf(q) < 0; }); d = d[Math.floor(R() * d.length)]; lastMv.push(d); if (lastMv.length > 4) lastMv.shift();
+  function oneMoves() {   // 한 번에 한 마리. 방금 움직인 둘은 쉰다
+    if (story) return; var all = REST.concat(HOST), d; if (all.some(function (q) { return q.act || q.roll > 0; })) return; d = all.filter(function (q) { return lastMv.indexOf(q) < 0; }); d = d[Math.floor(R() * d.length)]; lastMv.push(d); if (lastMv.length > 2) lastMv.shift();
     var k = d.ps[d.i]; if (d.ps.length > 1 && R() < .22) { d.i = 1 - d.i; d.pop = 1; } else if (k === 'sleep' && d !== HOST && R() < .14) { d.force = 'lie'; d.pop = 1; later(4, function () { if (d.force === 'lie') { d.force = ''; d.pop = 1; } }); } else act(d, k === 'belly' ? 'rock' : k === 'sniff' ? 'nose' : HABIT[d.b][k === 'sleep' ? 1 : 0]); moveT = rr(3.5, 7);
   }
   function heardBell() { if (calm) return; REST.concat(HOST).filter(function (d) { var k = restNow(d); return (k === 'sit' || k === 'lie') && !(d.roll > 0) && !d.go; }).sort(function () { return R() - .5; }).slice(0, 2).forEach(function (d, i) { act(d, 'look', d.flip ? 1 : -1); d.at = -.35 * (i + 1); }); moveT = 5; }
@@ -330,18 +331,24 @@
     g.beginPath(); g.ellipse(15, -10, 7, 6, 0, 0, TAU); g.stroke(); rrect(g, -14, -21, 28, 23, 6); g.fill(); g.stroke(); g.fillStyle = fill > .12 ? '#fffaf0' : '#c9ab8c'; g.beginPath(); g.ellipse(0, -21, 14, 5.5, 0, 0, TAU); g.fill(); g.stroke(); if (!straws && fill > .12) { g.beginPath(); g.ellipse(0, -21, 11.5, 11 * fill, 0, Math.PI, 0); g.fill(); g.stroke(); g.beginPath(); g.ellipse(0, -20.5, 10.4, 4, 0, 0, TAU); g.fill(); } if (!straws && fill > .3) for (var m = 0; m < 2; m++) { var a = (T * .28 + m * .5) % 1; g.globalAlpha = .4 * Math.sin(a * Math.PI); g.fillStyle = '#fff4e2'; g.beginPath(); g.ellipse(Math.sin(a * 5) * 5, -28 - a * 40, 5 + a * 6, 8 + a * 6, 0, 0, TAU); g.fill(); } g.restore();
   }
   function foamOn(F, src) { var n = NOSE[src], x = n[0] - F.c.width / 2, y = n[1] + 8 - F.c.height; g.fillStyle = '#fffdf6'; g.strokeStyle = 'rgba(120,84,62,.75)'; g.lineWidth = 1.4; [[-9, 2, 7], [8, 3, 7], [-2, -5, 9], [3, 5, 7], [0, 0, 9]].forEach(function (q, i) { var k = q[2] * clamp(foam * 1.5 - i * .09, 0, 1); if (k < .6) return; g.beginPath(); g.arc(x + q[0], y + q[1], k, 0, TAU); g.stroke(); }); [[-9, 2, 7], [8, 3, 7], [-2, -5, 9], [3, 5, 7], [0, 0, 9]].forEach(function (q, i) { var k = q[2] * clamp(foam * 1.5 - i * .09, 0, 1); if (k < .6) return; g.beginPath(); g.arc(x + q[0], y + q[1], k, 0, TAU); g.fill(); }); }
+  function lapOn(F, src, t) {   // 혀가 입에서 코 위로 쓱
+    var n = NOSE[src], x = n[0] - F.c.width / 2, y = n[1] + 8 - F.c.height, k = Math.pow(Math.sin(t / .75 * Math.PI), 2), w = 6.5, up = 4 + 15 * k; if (k < .08) return; g.fillStyle = '#f07f88'; g.strokeStyle = OUT; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - w, y + 13); g.bezierCurveTo(x - w - 1, y + 13 - up, x - 4, y + 12 - up, x, y + 12 - up); g.bezierCurveTo(x + 4, y + 12 - up, x + w + 1, y + 13 - up, x + w, y + 13); g.quadraticCurveTo(x, y + 17, x - w, y + 13); g.fill(); g.stroke();
+  }
   function call() { return own || { beagle: '비글', corgi: '코기', maltese: '말티즈' }[who]; }
   function speak(d, tx, t) { bub = { d: d, tx: tx, t: t }; }
   function bubble(V) { if (!bub) return; var k = V.w / 390, d = bub.d, x = d.x, y = d.y - d.h - 10 * k; g.save(); g.globalAlpha = clamp(bub.t * 3, 0, 1); g.font = '800 ' + 15 * k + 'px Pretendard, sans-serif'; g.textAlign = 'center'; var w = g.measureText(bub.tx).width + 24 * k, l = clamp(x - w / 2, V.x + 8 * k, V.x + V.w - w - 8 * k); g.fillStyle = '#fff8ec'; g.strokeStyle = OUT; g.lineWidth = 1.6 * k; g.beginPath(); g.moveTo(x - 6 * k, y - 8 * k); g.lineTo(x, y + 4 * k); g.lineTo(x + 6 * k, y - 8 * k); g.closePath(); g.stroke(); rrect(g, l, y - 38 * k, w, 31 * k, 15 * k); g.stroke(); g.fill(); g.beginPath(); g.moveTo(x - 6 * k, y - 9 * k); g.lineTo(x, y + 3 * k); g.lineTo(x + 6 * k, y - 9 * k); g.closePath(); g.fill(); g.fillStyle = '#3b211a'; g.fillText(bub.tx, l + w / 2, y - 17 * k); g.restore(); }
   function ding() { if (ac && ac.state === 'running') [0, .16].forEach(function (at, n) { var t = ac.currentTime + at, o = ac.createOscillator(), a = ac.createGain(); o.frequency.value = n ? 1318 : 1760; a.gain.setValueAtTime(.0001, t); a.gain.exponentialRampToValueAtTime(.05, t + .008); a.gain.exponentialRampToValueAtTime(.0001, t + .7); o.connect(a); a.connect(bus); o.start(t); o.stop(t + .8); }); }
   function put(x, y, k, secs) { var m = { mug: 1, x: x, y: y, k: k, t: 40, fill: 1, drain: secs || 0 }; mugs.push(m); if (mugs.length > 5) mugs.shift(); return m; }
   function sips(d, n) { for (var i = 0; i < n; i++) later(.3 + i * .6, function () { if (DOG) DOG.play('lick', { v: .18, r: rr(.95, 1.1) }); }); }
-  // 손님 심부름 — 시바가 일어나 받아 와서 먹고 도로 잔다
+  // 손님 심부름 — 셋이 돌아가며(방금 먹은 개는 쉰다). 일어나 받아 와서 먹고 제자리로 가 도로 잔다
+  var EATAT = { shiba: [[330, 872], [40, 1006]], golden: [[452, 900]], pom: [[330, 872], [20, 866]] }, lastEat = '';
   function errand() {
-    var d = REST.filter(function (q) { return q.b === 'shiba'; })[0]; story = 'npc'; d.act = ''; d.roll = 0; d.force = 'stand'; d.pop = 1;
-    later(1.2, function () { send(d, [[330, 872], GAP, COUNTER], function () {
-      d.force = 'stand'; d.flip = 0; act(HOST, 'nod'); later(2.6, function () { d.carry = true; act(HOST, 'nod'); send(d, [GAP, [330, 872], [d.hx, d.hy]], function () {
-        d.carry = false; d.flip = 0; d.h = 240; d.force = 'sniff'; put(d.x + 84, d.y + 12, 1.2, 4.6); sips(d, 7); later(5, function () { d.force = ''; d.pop = 1; story = ''; }); }); }); }); });
+    var d = REST.filter(function (q) { return q.b !== lastEat && EATAT[q.b]; }); d = d[Math.floor(R() * d.length)]; if (!d) return; lastEat = d.b; story = 'npc'; d.act = ''; d.roll = 0; d.force = 'stand'; d.pop = 1;
+    var k0 = [d.x, d.y, d.z, d.h, d.flip], go = EATAT[d.b], back = go.slice(0, -1).reverse();
+    later(1.2, function () { d.y = d.z; send(d, (d.b === 'shiba' ? [] : [go[go.length - 1]]).concat(back, [GAP, COUNTER]), function () {
+      d.force = 'stand'; d.flip = 0; act(HOST, 'nod'); later(2.6, function () { d.carry = true; act(HOST, 'nod'); send(d, [GAP].concat(go), function () {
+        var c = D.breeds[d.b].cuts.sniff; d.carry = false; d.flip = 0; d.force = 'sniff'; put(d.x + c[2] * .36 * d.h / 206, d.y + 12, 1.2, 4.6); sips(d, 7);
+        later(5, function () { var done = function () { d.x = k0[0]; d.y = k0[1]; d.z = k0[2]; d.h = k0[3]; d.flip = k0[4]; d.force = ''; d.pop = 1; story = ''; }; if (d.b === 'shiba') done(); else { d.force = 'stand'; send(d, [[k0[0], k0[2]]], done); } }); }); }); }); });
   }
   function sweet() { story = 'pair'; PAIR.to = 1; later(6.5, function () { PAIR.to = 0; }); later(8, function () { story = ''; }); }
   // 내 주문
@@ -370,7 +377,18 @@
     later(9.2, function () { me.lick = 0; me.show = 'stand'; });
     later(10, function () { me.show = ''; foam = 1; foamT = 30; me.act = ''; turn(me, 99); say('코에 크림이 묻었어요. 손으로 닦아 주세요', 9); });
   }
-  function wipe(v) { foam -= v; poke(); snap(.03, .1, 1900); if (foam <= 0) { me.pop = 1; say('말끔해졌어요', 3); clean(2.2); } }
+  function wipe(v) { foam -= v; poke(); snap(.03, .1, 1900); if (foam <= 0) thanks(); }
+  // 닦아 준 뒤 — 혀로 코를 쓱, 그리고 셋 중 하나(지난번과 다르게): 손에 코를 톡 · 신나서 폴짝 · 발라당
+  var lastTh = -1;
+  function thanks() {
+    foam = 0; foamT = 0; me.pop = 1; me.lap = 1.5; say('말끔해졌어요', 1.8); if (DOG) DOG.play('lick', { v: .22 });
+    var n = Math.floor(R() * 2); n = lastTh < 0 ? Math.floor(R() * 3) : (lastTh + 1 + n) % 3; if (Q.get('th')) n = +Q.get('th') % 3; lastTh = n;
+    later(1.7, function () {
+      if (n === 0) { me.boop = 1.8; say('고맙다고 손에 코를 톡 댔어요', 3.4); later(.75, function () { me.pop = .5; try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* 진동이 없는 기기 */ } }); later(2.2, function () { clean(.6); }); }
+      else if (n === 1) { me.show = 'bow'; me.pop = 1; say('신나서 엉덩이가 들썩들썩', 3.2); if (DOG) DOG.play('yap1', { v: .2 }); [.6, 1.2, 1.8].forEach(function (t) { later(t, function () { me.pop = 1; }); }); later(2.8, function () { me.show = ''; clean(.6); }); }
+      else { me.show = 'belly'; me.pop = 1; say('발라당 누워서 배도 내밀어요', 3.6); [.9, 1.9].forEach(function (t) { later(t, function () { me.pop = .7; }); }); later(3.4, function () { me.show = ''; me.pop = 1; clean(.6); }); }
+    });
+  }
   function clean(f) {   // 닦고 나면 제자리로 가서 계속 멍
     foam = 0; me.turnIn = 0; me.face = f; later(f - .3, function () { goTo(me, home[0], home[1]); me.cb = function () { settle(); me.act = ''; me.wait = 5; say('다시 불멍', 4); story = ''; ord = ''; giftT = WK ? 0 : 50; storyT = 20; foot(); }; });
   }
@@ -387,7 +405,7 @@
     if (bub) { bub.t -= dt; if (bub.t <= 0) bub = null; } mugs = mugs.filter(function (m) { m.t -= dt; if (m.drain && !m.hold) m.fill = Math.max(.05, m.fill - dt / m.drain); return m.t > 0; }); HOST.low = (HOST.low || 0) + ((HOST.hide ? 1 : 0) - (HOST.low || 0)) * Math.min(1, dt * 7);
     PAIR.forEach(function (d, i) { d.t += dt; var k = PAIR.to || 0, s = i ? -1 : 1, e = Math.min(1, dt * 1.6); d.lean += (s * 1.25 * k - d.lean) * e; d.tilt += (1.1 * k - d.tilt) * e; d.nod += (.25 * k - d.nod) * e; d.x = d.bx + s * 13 * Math.abs(d.lean) / 1.25; });
     if (foam > 0) { foamT -= dt; if (foamT < 0) { if (DOG) DOG.play('lick', { v: .2 }); say('혀로 쓱 핥았어요', 4); clean(1.2); } } if (giftT > 0) { giftT -= dt; if (giftT <= 0) foot(); }
-    if (!story && !calm && !ord) { storyT -= dt; if (storyT < 0) { storyT = rr(24, 36); if (turnN++ % 2) sweet(); else errand(); } }
+    if (!story && !calm && !ord) { storyT -= dt; if (storyT < 0) { storyT = rr(40, 65); if (PAIR.length && turnN++ % 2) sweet(); else errand(); } }
   }
   $('buy').addEventListener('click', function () { poke(); if (zoomTo === 1 && giftT > 0 && near()) { giftT = 0; ord = 'gift'; foot(); say('옆자리로 한 잔 보냈어요', 4); gift(); } else order(); });
   var HOST = { b: 'schnauzer', x: 534, y: 492, z: 0, h: 128, ps: ['sit'], i: 0, flip: 0, ph: 2, t: 0, pop: 0, roll: 0 };   // 계산대 뒤
@@ -412,7 +430,7 @@
   function makeMe() { me = dog(who, ME); me.wait = 7; if (who !== 'beagle') me.x = me.tx = me.bx = 134; }   // 코기·말티즈 그림은 옆으로 넓어 조금 비켜 앉는다
   function line() { return ['corgi', 'maltese', 'beagle'].filter(function (k) { return k !== who; }).concat(['brown', 'gray', who]); }
   function come(now) {
-    var i = folk.length; if (i >= SPOTS.length) return; var s = SPOTS[i];
+    var i = folk.length; if (i >= (CAFE ? 2 : SPOTS.length)) return; var s = SPOTS[i];
     if (Math.abs(s.y - me.y) < 42 && Math.abs(s.x - me.x) < .31 * (s.h + me.h) - 30 && Math.hypot(me.x - ME.x, me.y - ME.y) > 70) s = { x: ME.x, y: 722, h: 196, from: s.from };   // 우리 개가 그 자리에 가 있으면 비어 있는 앞자리로
     var d = dog(line()[i], s); if (!i && who !== 'beagle' && s === SPOTS[0]) d.x = d.tx = d.bx = 284;
     if (!now) { d.st = 'walk'; d.wx = d.from < 0 ? -70 : VW + 70; d.wy = d.y; if (CAFE) { d.sh = d.h; d.wx = DOOR.x; d.wy = DOOR.y; } }
@@ -437,7 +455,7 @@
   function turn(d, secs, after) { if (d.st !== 'sit') return; if (d.show === 'sleep') { d.show = ''; d.nap = 0; d.pop = 1; } d.turnS = secs; d.turnIn = after || .01; d.flat = 0; }
   var sitters = function () { return folk.concat(me ? [me] : []).filter(function (d) { return d.st === 'sit'; }); };
   function live(d, dt) {
-    if (d.hold) return; d.t += dt; if (d.bow > 0) d.bow -= dt; d.perk = Math.max(0, d.perk - dt); d.pop = Math.max(0, d.pop - dt * 2.4);
+    if (d.hold) return; d.t += dt; if (d.bow > 0) d.bow -= dt; if (d.lap > 0) d.lap -= dt; if (d.boop > 0) d.boop -= dt; d.perk = Math.max(0, d.perk - dt); d.pop = Math.max(0, d.pop - dt * 2.4);
     if (d.st === 'walk') {
       var ex = d.x - d.wx, ey = d.y - d.wy, L = Math.hypot(ex, ey), go = d.h * (d === me || d.id && d.arr ? .62 : .42) * (d.run || 1) * dt; if (Math.abs(ex) > 1) d.dir = Math.sign(ex); if (d === me || d.id || d.moved || d.sh) d.h = hAt(d.wy); if (d.sh) go *= 1.9;
       if (L > go) { d.wx += ex / L * go; d.wy += ey / L * go; return; }
@@ -483,8 +501,8 @@
       if (d.carry) basketAt(sp.c); if (d.lick) { var ln = LICK[KIND[d.k].src], lx = ln[0] - sp.c.width / 2 - 5, ly = ln[1] + 8 - sp.c.height + 8; var tl = 7 + lk * 13; g.fillStyle = '#f07f88'; g.strokeStyle = OUT; g.lineWidth = 1.8; g.beginPath(); g.moveTo(lx - 7, ly - 4); g.bezierCurveTo(lx - 7, ly + tl * .6, lx - 1, ly + tl, lx + 6, ly + tl); g.bezierCurveTo(lx + 14, ly + tl, lx + 11, ly + tl * .4, lx + 5, ly - 4); g.closePath(); g.fill(); g.stroke(); } g.restore(); return;
     }
     if (d.face > 0) {   // 나를 돌아본다 — 광장의 정면 앉은 그림
-      var F = bakeFront(d.k); if (!F) { g.restore(); return; } var fs = d.h / 206, mu = d.munch > 0 ? Math.abs(Math.sin(d.munch * 11)) * .035 : 0, sf = Math.sin(d.pop * Math.PI * 2) * .05 * d.pop; g.translate(x, y); g.scale((d.flip ? -1 : 1) * fs * (1 + sf + mu), fs * (1 - sf - mu + Math.sin(T * 1.7 + d.ph) * .006));
-      var bw = d.bow > 0 ? Math.pow(Math.sin(clamp((3 - d.bow) / 1.1, 0, 1) * Math.PI), 2) * 24 : 0; if (F.nx == null) F.nx = neck(F.c); bend(F, 'c', 0, 0, bw); if (d === me && foam > 0) foamOn(F, KIND[d.k].src); g.globalCompositeOperation = 'lighter'; g.globalAlpha = clamp(.5 * glow, 0, 1); bend(F, 'r', 0, 0, bw); g.restore(); return;
+      var F = bakeFront(d.k); if (!F) { g.restore(); return; } var fs = d.h / 206 * (1 + (d.boop > 0 ? .2 * Math.pow(Math.sin(clamp((1.8 - d.boop) / 1.5, 0, 1) * Math.PI), 2) : 0)), mu = d.munch > 0 ? Math.abs(Math.sin(d.munch * 11)) * .035 : 0, sf = Math.sin(d.pop * Math.PI * 2) * .05 * d.pop; g.translate(x, y); g.scale((d.flip ? -1 : 1) * fs * (1 + sf + mu), fs * (1 - sf - mu + Math.sin(T * 1.7 + d.ph) * .006));
+      var bw = d.bow > 0 ? Math.pow(Math.sin(clamp((3 - d.bow) / 1.1, 0, 1) * Math.PI), 2) * 24 : 0; if (F.nx == null) F.nx = neck(F.c); bend(F, 'c', 0, 0, bw); if (d === me && foam > 0) foamOn(F, KIND[d.k].src); if (d.lap > 0) lapOn(F, KIND[d.k].src, d.lap); g.globalCompositeOperation = 'lighter'; g.globalAlpha = clamp(.5 * glow, 0, 1); bend(F, 'r', 0, 0, bw); g.restore(); return;
     }
     var flat = d === me && d.k === 'beagle' && d.flat > 0, B = bake(flat ? 'beagle_flat' : d.k); if (!B) { g.restore(); return; }
     var q = d.h / B.ih * (flat ? .86 : 1), br = Math.sin(T * 1.7 + d.ph) * .008, sq = Math.sin(d.pop * Math.PI * 2) * .05 * d.pop;

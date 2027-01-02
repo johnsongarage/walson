@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>첫 방 — 강아지 먼저</title>
+<link rel="stylesheet" href="vendor/pretendard/pretendard.css?v=2">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poor+Story&display=swap">
+<style>
+  /* 1/2 가르시아 "휴지 불멍 다 좋은데 앱 퀄리티를 올린상태에서 해야겟어" → "첫 방 시안 만들기".
+     처음 들어온 사람이 보는 첫 방이 거의 빈 방 + 아주 작은 강아지라 심심하다 — 가구를 더 채우지 않고(산책하면 채워지는 방 그대로, 첫날 할 일도 그대로 상자 셋)
+     강아지와 이사 상자로 살린다. 지금 / ① 강아지 먼저 / ② 상자도 방에 를 같은 화면에서 견줌. 그림은 모두 앱에 있는 것. 저장·전송 없음.
+     방은 미리 찍은 그림(icons/first-star/room_real.webp)이라 당겼을 때 앱보다 흐리다 — 앱에 넣으면 원본으로 그려 또렷함. */
+  :root { --bg: #fcf9f2; --edge: #e2d8c5; --ink: #2c2018; --soft: #6b5a46; --main: #f2b52f; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--ink); font: 400 16px/1.45 WalsonSans, -apple-system, 'Noto Sans KR', sans-serif; word-break: keep-all; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #6e2f38; outline-offset: 2px; }
+  .app { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 480px; height: 100dvh; margin: 0 auto; overflow: hidden; background: var(--bg); }
+  .pick { flex: none; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; }
+  .seg { display: flex; gap: 6px; }
+  .seg button { flex: 1; min-height: 44px; padding: 0 4px; border: 1px solid var(--edge); border-radius: 8px; background: #fff; font-weight: 600; }
+  .seg button[aria-pressed="true"] { background: var(--main); border-color: var(--ink); }
+  #stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: linear-gradient(#8fb3c9, #d8eaee 42%, #c3dba0 62%, #b2cf8c); }
+  #cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #say { position: absolute; z-index: 3; left: 0; top: 0; max-width: 86%; padding: 6px 14px 5px; border: 1.5px solid var(--ink); border-radius: 12px; background: #fff; font: 400 21px/1.25 'Poor Story', WalsonSans, sans-serif; white-space: nowrap; pointer-events: none; }
+  #say::after { content: ''; position: absolute; left: var(--t, 50%); bottom: -6px; width: 9px; height: 9px; margin-left: -5px; background: #fff; border: solid var(--ink); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+  #boxbtn { position: absolute; z-index: 4; padding: 0; border: 0; border-radius: 16px; background: none; }
+  #tip { position: absolute; z-index: 4; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 10px 18px; border-radius: 12px; background: #fff; font-weight: 600; white-space: nowrap; pointer-events: none; }
+  .line { flex: none; display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--edge); }
+  .line span { flex: 1; } .line small { display: block; font-size: 14px; color: var(--soft); }
+  .line button { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 8px; background: #fff; font-weight: 600; }
+  #veil { position: absolute; inset: 0; z-index: 10; background: rgba(44, 32, 24, .42); display: flex; align-items: center; justify-content: center; padding: 12px; }
+  #veil.low { align-items: flex-end; background: rgba(44, 32, 24, .22); padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+  .card { width: 100%; padding: 18px 14px 14px; border: 1px solid var(--edge); border-radius: 16px; background: #fff; text-align: center; }
+  .card p { margin: 0 0 14px; font-weight: 700; } .card .row { display: flex; gap: 8px; }
+  .card button { flex: 1; min-height: 50px; border: 1px solid var(--edge); border-radius: 14px; background: #fff; font-weight: 700; } .card .main { border: 0; background: var(--main); }
+  #sheet { position: absolute; z-index: 9; left: 0; right: 0; bottom: 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); border: 1px solid var(--edge); border-bottom: 0; border-radius: 16px 16px 0 0; background: var(--bg); transition: transform .28s ease-out, visibility .28s; }
+  #sheet.off { transform: translateY(105%); visibility: hidden; }
+  #sheet small { font-size: 15px; font-weight: 700; color: var(--soft); } #sheet h2 { margin: 2px 0 12px; font-size: 21px; line-height: 1.35; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .three button { display: grid; gap: 6px; justify-items: center; align-content: start; padding: 10px 6px 12px; border: 1px solid var(--edge); border-radius: 16px; background: #fff; font-size: 15px; font-weight: 700; line-height: 1.3; }
+  .three img { width: 100%; height: 78px; object-fit: contain; }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { #sheet { transition: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="pick"><div class="seg" role="group" aria-label="견줘 보기">
+    <button type="button" data-v="now">지금</button><button type="button" data-v="dog">강아지 먼저</button><button type="button" data-v="box">상자도 방에</button>
+  </div></div>
+  <div id="stage"><canvas id="cv" aria-hidden="true"></canvas><div id="say" role="status" hidden></div><button id="boxbtn" type="button" aria-label="이사 상자 열기" hidden></button><div id="tip" hidden>상자를 눌러 보세요</div></div>
+  <div class="line"><span id="lt"></span><button id="again" type="button">다시 보기</button></div>
+  <div id="veil" hidden></div>
+  <div id="sheet" class="off" role="dialog" aria-label="이사 상자"></div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var $ = function (i) { return document.getElementById(i); }, RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function im(s) { var i = new Image(); i.src = s; return i; }
+  var NAME = '보리', D = 'icons/soft/sketch_golden/', ROOM = im('icons/first-star/room_real.webp');
+  // 몸짓마다 방에서의 키(선 키 = 95)
+  var CUT = { sit: [im('icons/soft/dex/sketch_golden.webp'), 104], stand: [im(D + 'pose9/stand.webp'), 97], sniff: [im(D + 'pose9/sniff.webp'), 84], bow: [im(D + 'pose9/bow.webp'), 88], lie: [im(D + 'pose9/lie.webp'), 80], belly: [im(D + 'pose9/belly.webp'), 86], beg: [im(D + 'pose9/beg.webp'), 108] };
+  for (var k = 0; k < 6; k++) CUT['w' + k] = [im(D + 'walk6/' + k + '.webp'), 92];
+  var BOXP = [0, 1, 2].map(function (n) { return im('icons/mungmaeul/box_' + n + '.webp'); });
+  var S = 'icons/soft/';
+  // 상자 셋 — 앱과 같은 물음·소품. at = 놓이는 자리(바닥 한가운데), w = 너비, use = 강아지가 써 보는 몸짓
+  var BOX = [
+    { q: '어디에 앉힐까요?', at: [480, 652], use: 'lie', say: '푹신해!', up: 10, o: [['파란 줄무늬 방석', S + 'fix/cushion_blue.webp', 128], ['도넛 쿠션', S + '2l/donut_cushion.webp', 128], ['복슬 도넛 침대', S + 'new/house_bed_fluffy.webp', 138]] },
+    { q: '뭘 놓을까요?', at: [744, 512], use: 'sniff', say: '간식 올려 둘 자리다!', o: [['작은 테이블', S + 'fix/table_small.webp', 92], ['1단 수납장', S + '1b/shelf_cubby.webp', 92], ['사다리 선반', S + 'new/shelf_ladder.webp', 84]] },
+    { q: '바닥엔 뭘 깔까요?', at: [300, 590], use: 'belly', say: '뒹굴뒹굴!', flat: 1, up: 0, o: [['러그', S + '2l/rug_pattern.webp', 196], ['노르딕 러그', S + 'new/cozy_rug.webp', 196], ['피크닉 매트', S + '2a/picnic_mat.webp', 190]] }
+  ];
+  BOX.forEach(function (b) { b.o.forEach(function (o) { o[3] = im(o[1]); }); });
+
+  var v = 'box', seq = 0, fast = false, intro = false;
+  var dog, cam, things, boxes, saying = '';
+  var DOOR = [176, 482], WHOLE = [443, 372, 1];
+  function reset() {
+    seq++; fast = false; dog = { x: DOOR[0], y: DOOR[1], h: 0, cut: 'stand', flip: 0, a: 0, on: 0 }; things = []; boxes = [];
+    cam = { x: 443, y: 372, z: 1, tx: 443, ty: 372, tz: 1, follow: 0, sp: 3 };
+    say(''); $('veil').hidden = true; $('veil').className = ''; $('sheet').classList.add('off'); $('boxbtn').hidden = $('tip').hidden = true;
+  }
+  function look(x, y, z, cut) { cam.follow = 0; cam.tx = x; cam.ty = y; cam.tz = z; if (cut || RM) { cam.x = x; cam.y = y; cam.z = z; } }
+
+  // ── 시간 ── 장면을 바꾸면 앞 장면은 멈춘다. 첫 장면은 화면을 누르면 빨라진다
+  function dead(my) { return my !== seq; }
+  function run(T, f) { var my = seq, p = 0, last = performance.now(); return new Promise(function (ok) { (function st(now) { if (dead(my)) return; now = now || performance.now(); p += (now - last) * (fast ? 5 : 1); last = now; var q = Math.min(1, p / T); if (f) f(q); if (q < 1) requestAnimationFrame(st); else ok(); })(); }); }
+  async function walk(x, y, sp) { var x0 = dog.x, y0 = dog.y, L = Math.hypot(x - x0, y - y0), t0 = performance.now(); if (L < 4) return; dog.flip = x < x0 ? 1 : 0; dog.on = 0; await run(L / (sp || 170) * 1000, function (p) { dog.x = x0 + (x - x0) * p; dog.y = y0 + (y - y0) * p; dog.cut = 'w' + Math.floor((performance.now() - t0) / (sp > 220 ? 70 : 105)) % 6; }); dog.cut = 'stand'; }
+  async function hop(x, y, hi) { var x0 = dog.x, y0 = dog.y; if (x != null && Math.abs(x - x0) > 3) dog.flip = x < x0 ? 1 : 0; await run(360, function (p) { if (x != null) { dog.x = x0 + (x - x0) * p; dog.y = y0 + (y - y0) * p; } if (!RM) dog.h = Math.sin(p * Math.PI) * (hi || 26); }); dog.h = 0; }
+  function say(t) { saying = t; $('say').textContent = t; $('say').hidden = !t; }
+  async function talk(t, T) { say(t); await run(T || 1700); say(''); }
+
+  // ── 첫 장면 ──
+  async function now() {   // 배포된 앱 그대로 — 문에서 가운데로 걸어와 폴짝, 한마디
+    look.apply(0, WHOLE.concat(1)); dog.a = 1;
+    await run(700); await walk(410, 560); dog.cut = 'beg'; say('여기가 우리 집이야!'); await hop(); await run(2000); say(''); dog.cut = 'sit'; await run(500);
+  }
+  async function enter() {   // ①② 같은 들머리 — 문 앞에서 냄새부터
+    look(DOOR[0] + 40, DOOR[1] - 62, 2.5, 1); dog.cut = 'sniff';
+    await run(450, function (p) { dog.a = p; }); await run(700); dog.cut = 'stand'; await run(250); await talk('킁킁, 여기 어디야?', 1500);
+    cam.follow = 1; cam.tz = 2.1;
+  }
+  async function dogFirst() {
+    await enter();
+    await walk(500, 566, 260); dog.cut = 'bow'; say('공이다!'); await hop(null, null, 14); await run(900); say('');
+    await walk(470, 420, 260); dog.cut = 'stand'; await hop(425, 372, 34); dog.on = 400; dog.y = 372; dog.flip = 0; dog.cut = 'lie'; await run(350);
+    look.apply(0, WHOLE); cam.sp = 1.9; await talk('여기가 우리 집이야!', 2300);
+  }
+  async function boxIn() {
+    boxes = [{ x: 650, y: 508, s: 0 }, { x: 540, y: 478, s: 0 }, { x: 596, y: 432, s: 0, z: 511 }];
+    await enter();
+    await walk(452, 540, 270); dog.flip = 0; dog.cut = 'sniff'; look(545, 452, 1.75); await run(1000);
+    dog.cut = 'bow'; say('이게 다 내 거야?'); await hop(null, null, 16); await run(1300); say('');
+    dog.cut = 'sit'; $('tip').hidden = $('boxbtn').hidden = false; $('boxbtn').focus({ preventScroll: true });
+  }
+
+  // ── 상자 ──
+  function card(t, btns, low) {
+    var vl = $('veil'), c = document.createElement('div'), r = document.createElement('div'), p = document.createElement('p'); vl.textContent = ''; vl.className = low ? 'low' : ''; c.className = 'card'; c.setAttribute('role', 'dialog'); p.textContent = t; r.className = 'row'; c.append(p, r); vl.append(c);
+    btns.forEach(function (b, i) { var e = document.createElement('button'); e.type = 'button'; e.textContent = b[0]; if (!i) e.className = 'main'; e.onclick = function () { vl.hidden = true; b[1](); }; r.append(e); }); vl.hidden = false; r.firstChild.focus({ preventScroll: true });
+  }
+  function choose(i) {
+    var B = BOX[i], s = $('sheet'); s.innerHTML = '<small>이사 상자 ' + (i + 1) + ' / 3</small><h2></h2><div class="three"></div>'; s.children[1].textContent = B.q;
+    return new Promise(function (ok) {
+      var my = seq, done = false;
+      B.o.forEach(function (o) { var b = document.createElement('button'), g = document.createElement('img'); b.type = 'button'; g.src = o[1]; g.alt = ''; b.append(g, o[0]); b.onclick = function () { if (done || dead(my)) return; done = true; ok(o); }; s.children[2].append(b); });
+      s.classList.remove('off');
+    });
+  }
+  function put(B, o) { var t = { img: o[3], x: B.at[0], y: B.at[1], w: o[2], flat: B.flat, k: 0 }; things.push(t); return run(420, function (p) { t.k = RM ? 1 : p < .6 ? p / .6 * 1.12 : 1.12 - (p - .6) / .4 * .12; }); }
+  async function picksNow() { var got = []; for (var i = 0; i < 3; i++) got.push(await choose(i)); $('sheet').classList.add('off'); await Promise.all(got.map(function (o, j) { return put(BOX[j], o); })); await run(300); dog.cut = 'sit'; await talk('산책 갔다가 여기로 오면 되지?', 1800); end(); }
+  async function picksBox() {
+    $('tip').hidden = $('boxbtn').hidden = true;
+    var order = [2, 0, 1];   // 오른쪽 상자를 먼저 — 그 옆에 테이블이 놓여서
+    for (var i = 0; i < 3; i++) {
+      var b = boxes.filter(function (x) { return x.n === order[i]; })[0], B = BOX[i];
+      look(b.x, b.y + 62, 1.55); if (i) { await walk(b.x - (order[i] === 0 ? 92 : 88), b.y + (order[i] === 2 ? 108 : 52), 270); dog.flip = 0; }
+      dog.cut = 'stand'; b.s = 1; await run(260); b.s = 2; dog.cut = 'beg'; await hop(null, null, 14);
+      var o = await choose(i); $('sheet').classList.add('off');
+      look(B.at[0], B.at[1] - 36, 1.8); await Promise.all([put(B, o), run(300, function (p) { b.a = 1 - p; })]); boxes.splice(boxes.indexOf(b), 1);
+      var side = B.at[0] > 600 ? -74 : 0;   // 테이블은 옆에서 킁킁, 방석·깔개는 그 위로
+      if (side) { await walk(B.at[0] + side, B.at[1] + 24, 300); dog.flip = 0; dog.cut = B.use; }
+      else { await walk(B.at[0] + (dog.x > B.at[0] ? 84 : -84), B.at[1] - 10, 300); await hop(B.at[0], B.at[1] + 6 - (B.up || 0), 30); dog.on = B.at[1] + 1; dog.cut = B.use; }
+      await talk(B.say, 1500);
+    }
+    look.apply(0, WHOLE); cam.sp = 2; await run(500); await talk('산책 갔다가 여기로 오면 되지?', 1900); end();
+  }
+  function end() { card('산책을 다녀오면 선물 상자가 도착해요', [['첫 산책 나가기', function () { }], ['다음 산책 때', function () { }]], true); }
+  $('boxbtn').onclick = function () { if (boxes.length === 3) picksBox(); };
+
+  async function play(n) {
+    v = n; reset(); document.querySelectorAll('.seg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === v)); });
+    $('lt').innerHTML = { now: '지금 앱이에요<small>강아지가 작고, 상자는 안내 창으로 알려요</small>', dog: '강아지 가까이에서 시작해요<small>구경이 끝나면 방 전체가 보여요</small>', box: '이사 상자가 방 안에 있어요<small>고르면 강아지가 바로 써 봐요</small>' }[v];
+    intro = true;
+    await (v === 'now' ? now() : v === 'dog' ? dogFirst() : boxIn());
+    intro = fast = false;
+    if (v !== 'box') card('이사 상자 3개가 와 있어요', [['상자 열어 보기', picksNow]]);
+  }
+  $('stage').addEventListener('click', function (e) { if (intro && e.target !== $('boxbtn')) fast = true; });
+  document.querySelector('.seg').onclick = function (e) { var b = e.target.closest('button'); if (b) play(b.dataset.v); };
+  $('again').onclick = function () { play(v); };
+
+  // ── 그리기 ──
+  var cv = $('cv'), g = cv.getContext('2d'), W = 0, H = 0, R = 1, lastT = performance.now();
+  function fit() { var s = $('stage'); W = s.clientWidth; H = s.clientHeight; R = Math.min(3, devicePixelRatio || 1); cv.width = Math.round(W * R); cv.height = Math.round(H * R); }
+  addEventListener('resize', fit); fit();
+  function ok(i) { return i.complete && i.naturalWidth; }
+  function foot(i, x, y, w, k) { if (!ok(i)) return; var h = w * i.naturalHeight / i.naturalWidth; g.drawImage(i, x - w * k / 2, y - h * k, w * k, h * k); }
+  function shade(x, y, rx, a) { g.fillStyle = 'rgba(70,45,25,' + a + ')'; g.beginPath(); g.ellipse(x, y, rx, rx * .3, 0, 0, 7); g.fill(); }
+  function drawDog(t) {
+    var c = CUT[dog.cut]; if (!ok(c[0]) || !dog.a) return; var h = c[1], w = h * c[0].naturalWidth / c[0].naturalHeight, br = RM || /^w/.test(dog.cut) ? 1 : 1 + Math.sin(t * 2.6) * .014;
+    g.globalAlpha = dog.a; if (!dog.on) shade(dog.x, dog.y - 2, w * .4 * (1 - dog.h / 90), .16);
+    g.save(); g.translate(dog.x, dog.y - dog.h); if (dog.flip) g.scale(-1, 1);
+    if (!RM && dog.cut === 'sniff') g.rotate(Math.sin(t * 15) * .012); if (!RM && dog.cut === 'bow') g.rotate(Math.sin(t * 13) * .03);
+    g.drawImage(c[0], -w / 2, -h * br, w, h * br); g.restore(); g.globalAlpha = 1;
+  }
+  function frame(now) {
+    var dt = Math.min(.05, (now - lastT) / 1000) * (fast ? 4 : 1), t = now / 1000; lastT = now;
+    var base = Math.min(W / 872, H / 800), z;
+    if (cam.follow) { cam.tx = dog.x; cam.ty = dog.y - 50; }
+    var e = RM ? 1 : 1 - Math.exp(-dt * cam.sp); cam.x += (cam.tx - cam.x) * e; cam.y += (cam.ty - cam.y) * e; cam.z += (cam.tz - cam.z) * e; z = base * cam.z;
+    // 고르는 판이 올라와 있으면 그 위 칸 가운데로
+    var sh = $('sheet').classList.contains('off') ? 0 : $('sheet').offsetHeight - 76; frame.sh = (frame.sh || 0) + (sh - (frame.sh || 0)) * e;
+    var ox = W / 2 - cam.x * z, oy = (H - frame.sh) / 2 - cam.y * z;
+    g.setTransform(R, 0, 0, R, 0, 0); g.clearRect(0, 0, W, H); g.setTransform(R * z, 0, 0, R * z, R * ox, R * oy); g.imageSmoothingQuality = 'high';
+    if (ok(ROOM)) g.drawImage(ROOM, 0, 0);
+    things.forEach(function (o) { if (o.flat && ok(o.img)) { var h = o.w * o.img.naturalHeight / o.img.naturalWidth; g.drawImage(o.img, o.x - o.w * o.k / 2, o.y - h * o.k / 2, o.w * o.k, h * o.k); } });
+    var L = things.filter(function (o) { return !o.flat; }).map(function (o) { var h = o.w * (o.img.naturalHeight || 1) / (o.img.naturalWidth || 1), up = o.w > 100 ? h * .5 : h * .15; return { z: o.y, f: function () { foot(o.img, o.x, o.y + up, o.w, o.k); } }; });
+    boxes.forEach(function (b, i) { if (b.n == null) b.n = i; L.push({ z: b.z || b.y, f: function () { g.globalAlpha = b.a == null ? 1 : b.a; if (!b.z) shade(b.x, b.y + 4, 52, .16); foot(BOXP[b.s], b.x, b.y + 16 + (!RM && !$('tip').hidden && b.n === 2 ? -Math.abs(Math.sin(t * 4)) * 5 : 0), 150, 1); g.globalAlpha = 1; } }); });
+    L.push({ z: dog.on || dog.y, f: function () { drawDog(t); } });
+    L.sort(function (a, b) { return a.z - b.z; }).forEach(function (o) { o.f(); });
+    if (saying) { var s = $('say'), w = s.offsetWidth, cx = ox + dog.x * z, sx = Math.max(8, Math.min(W - w - 8, cx - w / 2)), sy = Math.max(8, oy + (dog.y - dog.h - CUT[dog.cut][1] - 8) * z - s.offsetHeight - 6); s.style.transform = 'translate(' + sx + 'px,' + sy + 'px)'; s.style.setProperty('--t', Math.max(16, Math.min(w - 16, cx - sx)) + 'px'); }
+    if (!$('boxbtn').hidden) { var bb = $('boxbtn').style; bb.left = ox + 475 * z + 'px'; bb.top = oy + 320 * z + 'px'; bb.width = 245 * z + 'px'; bb.height = 205 * z + 'px'; }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  window.__fr = { st: function () { return { v: v, dog: dog, cam: cam, things: things.length, boxes: boxes.length, tip: !$('tip').hidden }; } };   // 점검용
+  play('box');
+})();
+</script>
+</body>
+</html>
