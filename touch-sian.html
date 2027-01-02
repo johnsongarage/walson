@@ -16,6 +16,7 @@
        꾹 누르면(0.5초, 앱의 꾹 눌러 쓰다듬기 자리) 가까이 가서 그 손 그대로 쓰다듬고, 재우면 방으로 돌아와도 그 자리에서 잔다. 바깥을 누르거나 [방으로]면 돌아온다. 방은 그림이라 소품·걷기는 안 된다. 시간·배율·글은 Claude 안.
        같은 날 가르시아 "쓰다듬으면 잠든다는게 맞으려나 … 오히려 더 만져달라고 보채는게 강아지들의 습성" → "보채는 비글로 시안 바꿔줘": ?azit=1에서만 — 손을 멈추면 빤히 → 코로 툭 → 앞발 → 놀자 자세로 세 번 보채고, 그래도 안 만지면 만족해서 엎드린다(서운한 얼굴 없음). 다시 만지면 더 좋아하고 오래 쓸면 배를 보인다.
        잠은 [산책한 날]에만, 천천히 오래 쓸 때. 시간·차례는 Claude 안.
+       "보챌때 엉덩이를 치켜들엇다가 자세를 바로 바꾸는게 어색해": 놀자 그림을 좌우로 뒤집어 앉은·엎드린 그림과 방향을 맞추고, 엉덩이가 올라갔다(rump) 내려오며 그대로 엎드린다. 자세가 바뀔 땐 겹쳐 넘긴다.
      점검: window.__tc -->
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -122,7 +123,11 @@
   // 보채기 — 손을 멈춘 뒤 흐른 시간(b)대로. 세 번까지만, 그다음엔 만족해서 엎드린다
   var BEG = [[1.7, function () { B.hy.s += 150; B.nod.s += 12; kick(1.2); snd('sniff1', .3); buzz(10); }], [2.5, function () { if (tired) return; B.hy.s += 190; B.nod.s += 14; B.tilt.s += 4; kick(1.6); snd('sniff2', .3); buzz(14); }],
     [4.5, function () { if (tired) { snd('yawn1', .25); setPose('lie'); petT = 0; return; } snd('whine1', .14, 1.1); }], [5.5, function () { buzz(10); }],
-    [8.2, function () { snd('yap1', .22); wag = 1; setPose('bow'); later(1.7, function () { if (pose === 'bow') setPose('sit'); }); }], [11.6, function () { setPose('lie'); petT = 0; }]];   // 헥헥 소리는 방에선 안 낸다(가르시아 "집에서 핵핵댈일이 없거든")
+    [8.2, function () { snd('yap1', .22); wag = 1; playBow(); }]];   // 헥헥 소리는 방에선 안 낸다(가르시아 "집에서 핵핵댈일이 없거든")
+  function playBow() {   // 앞으로 숙이며 엉덩이가 스르르 올라가고, 살랑살랑하다 그대로 내려와 엎드린다
+    setPose('bow'); B.rump.v = 1; B.rump.s = 0; B.rump.to = 0; var mine = T;
+    later(2.9, function () { if (pose === 'bow' && lastHand < mine) B.rump.to = 1; }); later(3.45, function () { if (pose === 'bow' && lastHand < mine) { setPose('lie'); petT = 0; } });
+  }
   function beg(t, b) {
     if (petT < .8) return; var side = clamp((tc.x - BX) * .05, -12, 12);
     while (begI < BEG.length && b > BEG[begI][0]) { var q = BEG[begI++]; if (b - q[0] < .5 || begI === BEG.length) q[1](); } if (pose !== 'sit') return;
@@ -132,6 +137,7 @@
   }
   function petted(dt) {   // 쓰는 동안 — 보채던 중이면 반기고, 다시 처음부터
     petT += dt; begI = 0; if (begged) { begged = false; kick(3); wag = 1; B.hy.s -= 60; calmT += 2; } B.paw.to = 0;
+    if (pose === 'bow' && tc.love > .5) { B.rump.to = 1; if (B.rump.v > .8) setPose('sit'); }
     if (pose === 'lie' && !tired && tc.love > .7) setPose('sit');   // 엎드렸다가도 만져 주면 벌떡
   }
   function setDay(v) { tired = v; $('day').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(!!+b.dataset.d === v)); }); after = []; calmT = petT = 0; begged = false; eyeTo = 0; if (pose !== 'sit') setPose('sit'); if (v) { snd('yawn1', .22); eyeTo = 1; later(1.2, function () { eyeTo = 0; }); } say(v ? '산책하고 와서 나른해요' : '강아지를 꾹 눌러 보세요'); }
@@ -139,13 +145,14 @@
 
   // ── 몸 ── 값마다 용수철: [지금, 속도, 목표, 세기, 잦아듦]
   function spr(k, c) { return { v: 0, s: 0, to: 0, k: k, c: c }; }
-  var B = { tilt: spr(60, 9), hx: spr(60, 10), hy: spr(60, 10), turn: spr(50, 11), nod: spr(60, 11), earL: spr(90, 8), earR: spr(90, 8), lean: spr(40, 9), paw: spr(140, 15), paw2: spr(140, 15), sq: spr(190, 11), px: spr(120, 12), py: spr(120, 12), lick: spr(90, 15), boop: spr(150, 13) }, wag = 0, wagTo = .15, wagP = 0, eye = 0, eyeTo = 0, blink = 0, blinkIn = 3, T = 0;
+  var B = { tilt: spr(60, 9), hx: spr(60, 10), hy: spr(60, 10), turn: spr(50, 11), nod: spr(60, 11), earL: spr(90, 8), earR: spr(90, 8), lean: spr(40, 9), paw: spr(140, 15), paw2: spr(140, 15), sq: spr(190, 11), px: spr(120, 12), py: spr(120, 12), lick: spr(90, 15), boop: spr(150, 13), rump: spr(70, 13) }, wag = 0, wagTo = .15, wagP = 0, eye = 0, eyeTo = 0, blink = 0, blinkIn = 3, T = 0;
   function kick(v) { B.sq.s += v; }
   var pose = 'sit', old = '', mixT = 1, poseT = 0;
-  function setPose(p) { if (pose === p) return; B.boop.to = 0; B.paw.to = 0; old = pose; pose = p; mixT = 0; poseT = 0; kick(calm ? 0 : 1.6); tc.love = 0; B.px.to = B.py.to = 0; if (p === 'sit') calmT = 0; }
+  function setPose(p) { if (pose === p) return; B.boop.to = 0; B.paw.to = 0; old = pose; pose = p; mixT = 0; poseT = 0; kick(calm ? 0 : AZ ? .7 : 1.6); tc.love = 0; B.px.to = B.py.to = 0; if (p === 'sit') calmT = 0; }
   // 살(등·엉덩이·배·가슴)만 손을 따라 밀리고, 머리뼈와 발은 안 늘어난다. 자는 자세는 통째로 그대로
   function skull(x, y) { return ss(238, 302, x) * ss(4, 58, y + (x < 330 ? (330 - x) * .2 : 0)); }   // 자는 머리 — 등만 말랑하고 머리는 통째로 살짝만 따라온다
   function soft(n, x, y) { return n === 'sleep' ? 1 - .92 * skull(x, y) : n === 'sit' ? ss(400, 500, y) * ss(690, 610, y) * .75 : n === 'lie' ? Math.max(ss(285, 330, x), ss(205, 260, y)) * ss(375, 320, y) : n === 'belly' ? Math.max(ss(345, 300, x), ss(150, 190, y)) : .3; }
+  var HP = { sit: [-67, -610], bow: [-166, -312], lie: [-96, -361], sleep: [206, -134], belly: [184, -360] };   // 머리 자리(개 자리 기준)
   function bend(u, w, name) {
     var im = P[name], px = u * im.w, py = w * im.h, x = px, y = py, s = im.s;
     var fx = px - tc.ix, fy = py - tc.iy, f = Math.exp(-(fx * fx + fy * fy) / (2 * 78 * 78 / (s * s))) * soft(name, px, py); x += B.px.v * f / s; y += B.py.v * f / s;
@@ -166,10 +173,15 @@
       var b2 = Math.sin(T * (name === 'sleep' ? 1.3 : 2.2)); y -= b2 * im.h * (name === 'sleep' ? .022 : .01) * (1 - w);
       if (name === 'sleep') { var hk = skull(px, py) * ss(250, 320, tc.ix); x += B.px.v * .2 * hk / s; y += B.py.v * (B.py.v > 0 ? .05 : .13) * hk / s; }
       if (name === 'belly') { a = (Math.sin(T * 15) * .05 * tc.tick + B.lean.v * .1); dx = x - im.w * .48; dy = y - im.h * .7; x += -dy * a * .9; y += dx * a * .8; var leg = ss(im.w * .3, 0, px) * ss(im.h * .95, im.h * .4, py); y += Math.sin(T * 17) * 13 * tc.tick * leg; }
-      if (name === 'bow') { var t2 = ss(im.w * .2, 0, px) * ss(im.h * .4, 0, py); x += Math.sin(T * 15) * 22 * t2; }
+      if (name === 'bow' && !AZ) { var t2 = ss(im.w * .2, 0, px) * ss(im.h * .4, 0, py); x += Math.sin(T * 15) * 22 * t2; }
+      if (name === 'bow' && AZ) { var rp = ss(im.w * .3, im.w * .72, px); x += Math.sin(T * 10) * (1 - clamp(B.rump.v, 0, 1)) * (7 * rp * ss(im.h, im.h * .5, py) + 16 * ss(im.w * .8, im.w, px) * ss(im.h * .4, 0, py)); y = im.h - (im.h - y) * (1 - .36 * B.rump.v * rp); }
       if (name === 'lie') { y += B.nod.v * 16 * ss(im.h * .6, im.h * .2, py); }
     }
-    var ox = im.ox, sq = B.sq.v; return [BX + (x - ox) * K * s * (1 - sq * .1), BY + (y - im.h) * K * s * (1 + sq * .1)];
+    var ox = im.ox, sq = B.sq.v, X = (x - ox) * s, Y = (y - im.h) * s;
+    if (AZ && mixT < 1 && old) {   // 자세가 바뀌는 동안 — 머리가 앞 그림 자리에서 뒤 그림 자리로 미끄러진다(얼굴이 둘로 보이지 않게)
+      var me = HP[name], ot = HP[name === pose ? old : pose], m = ss(0, 1, mixT), e = name === pose ? 1 - m : m; X += (ot[0] - me[0]) * e * clamp(Y / me[1], 0, 1.4); Y *= 1 + (ot[1] / me[1] - 1) * e;
+    }
+    return [BX + X * K * (1 - sq * .1), BY + Y * K * (1 + sq * .1)];
   }
   function mesh(name, al, tx) {
     var i = 0, q; for (var y = 0; y <= NY; y++) for (var x = 0; x <= NX; x++) { q = bend(x / NX, y / NY, name); pos[i++] = q[0] / W * 2 - 1; pos[i++] = 1 - q[1] / H * 2; }
@@ -246,7 +258,7 @@
       else if (calmT > 9 && L > .6 && z !== 'chest') { eyeTo = 1; calmT = 0; setPose('lie'); later(.8, function () { snd('yawn1', .25); }); later(3.4, function () { if (pose === 'lie') setPose('sleep'); }); }   // 오래 쓸면 잠든다
     }
     if (AZ && tired && pose === 'lie' && after.length === 0 && calmT > 6) { calmT = 0; setPose('sleep'); }   // 나른한 날엔 엎드린 채 천천히 쓸어도 잠든다
-    if (pose === 'belly' && !on && T - lastPet > 2.6 && poseT > 3) { setPose('bow'); later(1.5, function () { setPose('sit'); }); }   // 놀자!
+    if (pose === 'belly' && !on && T - lastPet > 2.6 && poseT > 3) { if (AZ) { setPose('lie'); later(1.3, function () { if (pose === 'lie') setPose('sit'); }); } else { setPose('bow'); later(1.5, function () { setPose('sit'); }); } }   // 놀자!
     if (!AZ && pose === 'sleep' && poseT > 20 && T - lastPet > 20 && !on) setPose('sit');
   }
   var gaze = { x: 0, y: 0, in: 2 };
@@ -310,11 +322,11 @@
     T += dt; poseT += dt; var due = []; after = after.filter(function (q) { q.t -= dt; if (q.t <= 0) { due.push(q); return false; } return true; }); due.forEach(function (q) { q.f(); });
     camStep(dt); idle(dt); feel(dt); hand(dt); sounds();
     Object.keys(B).forEach(function (k) { var b = B[k], n = 2, h = dt / n; while (n--) { b.s += ((b.to - b.v) * b.k - b.s * b.c) * h; b.v += b.s * h; } });
-    eye += (eyeTo - eye) * Math.min(1, dt * 7); wag += (wagTo - wag) * Math.min(1, dt * 4); wagP += dt * (5 + wag * 11) * (calm ? .5 : 1); mixT = Math.min(1, mixT + dt * 5.5);
+    eye += (eyeTo - eye) * Math.min(1, dt * 7); wag += (wagTo - wag) * Math.min(1, dt * 4); wagP += dt * (5 + wag * 11) * (calm ? .5 : 1); mixT = Math.min(1, mixT + dt * (AZ ? 3.4 : 5.5));
   }
   function draw() {
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); x2.setTransform(D, 0, 0, D, 0, 0); x2.clearRect(0, 0, W, H); if (!P.sit) return;
-    x2.globalCompositeOperation = 'source-over'; if (old && mixT < .5) mesh(old, 1, texOf(old)); else mesh(pose, 1, texOf(pose));
+    x2.globalCompositeOperation = 'source-over'; if (AZ) { var mx = old && mixT < 1; if (mx) mesh(old, 1 - ss(.4, .56, mixT), texOf(old)); mesh(pose, mx ? ss(.32, .48, mixT) : 1, texOf(pose)); } else if (old && mixT < .5) mesh(old, 1, texOf(old)); else mesh(pose, 1, texOf(pose));
     if (pose === 'sit' && mixT > .5 && B.lick.v > .05) {   // 혀
       var m = bend(242 / 701, 302 / 800, 'sit'), t = 13 + B.lick.v * 34, c = K * 1.15; x2.save(); x2.translate(m[0], m[1]); x2.rotate(B.tilt.v * .2); x2.scale(c, c); x2.fillStyle = '#f0808a'; x2.strokeStyle = '#4a2416'; x2.lineWidth = 5; x2.lineJoin = 'round'; x2.beginPath(); x2.moveTo(-22, 2); x2.bezierCurveTo(-25, t, -14, t + 14, 0, t + 14); x2.bezierCurveTo(14, t + 14, 25, t, 22, 2); x2.quadraticCurveTo(0, -5, -22, 2); x2.fill(); x2.stroke(); x2.strokeStyle = '#d4606e'; x2.lineWidth = 3; x2.beginPath(); x2.moveTo(0, 8); x2.lineTo(0, t); x2.stroke(); x2.restore();
     }
@@ -327,11 +339,11 @@
   }
   var last = 0; function frame(n) { var dt = Math.min(.05, (n - last) / 1000 || 0); last = n; if (P.sit) step(dt); draw(); requestAnimationFrame(frame); }
   Object.keys(PICS).forEach(function (k) {
-    var im = new Image(); im.onload = function () { var c = lids(im, 0), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, al = new Uint8Array(d.length / 4); for (var i = 0; i < al.length; i++) al[i] = d[i * 4 + 3]; P[k] = { w: c.width, h: c.height, s: PICS[k][1], ox: k === 'sit' ? 312 : c.width * .5 - 24 / PICS[k][1], al: al, t: k === 'sit' ? [tex(c), tex(lids(im, .45)), tex(lids(im, 1))] : [tex(c)] }; }; im.src = PICS[k][0];
+    var im = new Image(); im.onload = function () { var c = lids(im, 0); if (AZ && k === 'bow') { var fl = document.createElement('canvas'), fg; fl.width = c.width; fl.height = c.height; fg = fl.getContext('2d'); fg.translate(c.width, 0); fg.scale(-1, 1); fg.drawImage(c, 0, 0); c = fl; } var d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, al = new Uint8Array(d.length / 4); for (var i = 0; i < al.length; i++) al[i] = d[i * 4 + 3]; P[k] = { w: c.width, h: c.height, s: PICS[k][1], ox: k === 'sit' ? 312 : c.width * .5 - 24 / PICS[k][1], al: al, t: k === 'sit' ? [tex(c), tex(lids(im, .45)), tex(lids(im, 1))] : [tex(c)] }; }; im.src = PICS[k][0];
   });
   fit(); if (AZ) { document.title = '시안 — 아지트에서 보채는 비글'; $('day').hidden = false; $('day').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (DS) DS.unlock(['yawn1']); setDay(b.dataset.d === '1'); }); $('stage').classList.add('az'); $('far').src = 'icons/azit-pet/room.webp'; $('near').src = 'icons/azit-pet/room_near.webp'; $('cap').textContent = '강아지를 꾹 눌러 보세요'; $('out').hidden = false; $('out').addEventListener('click', goOut); cv.setAttribute('aria-label', '아지트 방에 앉은 비글. 꾹 누르면 가까이 가서 쓰다듬어요'); near1(); lens(); }
   requestAnimationFrame(frame);
-  window.__tc = { hand: function () { return +HD.a.toFixed(2); }, at: function (x, y) { var q = bend(x / P[pose].w, y / P[pose].h, pose); return [q[0] + cv.getBoundingClientRect().left, q[1]]; }, state: function () { return { pose: pose, zone: tc.zone, love: +tc.love.toFixed(2), eye: +eye.toFixed(2), calm: +calmT.toFixed(1), sulk: +sulk.toFixed(1), lick: +B.lick.v.toFixed(2), done: Object.keys(done).join() }; }, ready: function () { return Object.keys(P).length === 5; }, calm: function (v) { calmT = v; }, beg: function () { return { i: begI, pet: +petT.toFixed(1), b: +(T - lastHand).toFixed(1), paw: +B.paw.v.toFixed(2), sp: Math.round(spd), tired: tired }; }, cam: function () { return { c: +cam.c.toFixed(2), to: cam.to, x: BX, y: BY, k: +K.toFixed(3) }; } };
+  window.__tc = { hand: function () { return +HD.a.toFixed(2); }, at: function (x, y) { var q = bend(x / P[pose].w, y / P[pose].h, pose); return [q[0] + cv.getBoundingClientRect().left, q[1]]; }, state: function () { return { pose: pose, zone: tc.zone, love: +tc.love.toFixed(2), eye: +eye.toFixed(2), calm: +calmT.toFixed(1), sulk: +sulk.toFixed(1), lick: +B.lick.v.toFixed(2), done: Object.keys(done).join() }; }, ready: function () { return Object.keys(P).length === 5; }, calm: function (v) { calmT = v; }, beg: function () { return { rump: +B.rump.v.toFixed(2), i: begI, pet: +petT.toFixed(1), b: +(T - lastHand).toFixed(1), paw: +B.paw.v.toFixed(2), sp: Math.round(spd), tired: tired }; }, cam: function () { return { c: +cam.c.toFixed(2), to: cam.to, x: BX, y: BY, k: +K.toFixed(3) }; } };
 })();
 </script>
 </body>
