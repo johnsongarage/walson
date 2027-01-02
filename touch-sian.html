@@ -10,7 +10,7 @@
      [산책] 탭의 우리 개는 "쓰담쓰담 해 줘!"라고 말하지만 쓸어도 반응이 없다(톡 누를 때만 폴짝 + 말). 그 그림(icons/soft/dex/beagle.webp) 한 장을 그물로 잡아당겨 만지는 자리마다 다르게 반응하게 했다.
      글·점수·안내 없음(첫 한 줄만). 저장 없음. 반응·시간은 Claude 안. 아래 버튼은 지금 앱의 반응과 견주기.
      자리: 이마 · 귀 · 턱 · 가슴(오래 쓸면 배 보이기) · 등 · 코(톡=킁킁, 세 번째=재채기, 쓸면 핥기) · 발(쏙 뺀다, 자꾸 하면 고개 돌림) · 꼬리(휙). 오래 쓸면 잠든다. 눈감음·혀는 코드로 그린 임시.
-     1/2 가르시아가 만져 보고: 엎드려 자는 몸·배는 "정말 괜찮아", 앉은 얼굴은 "죽죽 늘어나서 어색", 머리·귀는 "짓눌리는게 아쉬웠어", "손을 직접 그려주는건 어떨지" → "얼굴 고치고 임시 손 넣어서" → "손잇는게 좋고 머리 쓰다듬는손 턱만지는손이 달라야해": 머리는 한 덩어리로만 움직이고(살만 밀린다),
+     1/2 가르시아가 만져 보고: 엎드려 자는 몸·배는 "정말 괜찮아", 앉은 얼굴은 "죽죽 늘어나서 어색", 머리·귀는 "짓눌리는게 아쉬웠어", "손을 직접 그려주는건 어떨지" → "얼굴 고치고 임시 손 넣어서" → "손잇는게 좋고 머리 쓰다듬는손 턱만지는손이 달라야해" → "손만 좀더 다듬어서 사람들에게 보여주게"([손 없이] 견주기 뺌): 머리는 한 덩어리로만 움직이고(살만 밀린다),
        앉은 개를 조금 쓸면 금방 엎드려 잠든다. 손은 코드로 그린 임시(쓸기·긁기·펴서 문지르기, 코는 손가락 하나), 만질 때만 보인다. 버튼은 [손 없이]와 견주기로 바꿈('지금 앱' 견주기는 뺌).
      점검: window.__tc -->
 <style>
@@ -24,16 +24,13 @@
   .chip { pointer-events: auto; height: 44px; padding: 0 15px; border-radius: 22px; background: rgba(255, 250, 242, .88); font-size: 14px; font-weight: 700; color: #33201a; display: flex; align-items: center; text-decoration: none; }
   #cap { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 78px); transform: translateX(-50%); width: max-content; max-width: 88%; padding: 9px 18px; border-radius: 20px; background: rgba(255, 250, 242, .92); font-size: 17px; font-weight: 800; text-align: center; transition: opacity .6s; pointer-events: none; }
   #cap.off { opacity: 0; }
-  #sw { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); display: flex; justify-content: center; gap: 6px; pointer-events: none; }
-  #sw button { pointer-events: auto; height: 46px; padding: 0 20px; border-radius: 23px; background: rgba(255, 250, 242, .88); font-size: 15px; font-weight: 700; } #sw button[aria-pressed="true"] { background: #33201a; color: #fff6e8; }
 </style>
 </head>
 <body>
 <div id="stage">
   <div id="bg"></div><canvas id="gl" role="img" aria-label="앉아서 나를 보는 비글. 만지는 자리마다 다르게 반응해요"></canvas><canvas id="ov"></canvas>
-  <div id="bar"><a class="chip" href="sian.html">‹ 시안</a><button class="chip" id="snd" type="button">소리 켬</button></div>
+  <div id="bar"><a class="chip" id="back" href="sian.html">‹ 시안</a><button class="chip" id="snd" type="button">소리 켬</button></div>
   <div id="cap">어디를 좋아할까요?</div>
-  <div id="sw" role="group" aria-label="견주기"><button type="button" data-m="bare" aria-pressed="false">손 없이</button><button type="button" data-m="hand" aria-pressed="true">손 있게</button></div>
 </div>
 <script src="dog-sound.js?v=7"></script>
 <script>
@@ -42,6 +39,7 @@
   var $ = function (i) { return document.getElementById(i); }, clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); }, R = Math.random, rr = function (a, b) { return a + R() * (b - a); };
   var ss = function (a, b, v) { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
   var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, DS = window.DogSound || null, cv = $('gl'), ov = $('ov'), x2 = ov.getContext('2d'), gl = cv.getContext('webgl', { premultipliedAlpha: true, antialias: true, alpha: true });
+  if (!/sian\.html/.test(document.referrer)) $('back').style.visibility = 'hidden';   // 주소로 바로 들어온 사람에겐 시안 목록을 안 보인다
   function snd(n, v, r) { if (DS) DS.play(n, { v: v, r: r || 1 }); }
   function buzz(n) { if (navigator.vibrate) try { navigator.vibrate(n); } catch (e) { /* 없어도 됨 */ } }
 
@@ -77,7 +75,7 @@
   function spr(k, c) { return { v: 0, s: 0, to: 0, k: k, c: c }; }
   var B = { tilt: spr(60, 9), hx: spr(60, 10), hy: spr(60, 10), turn: spr(50, 11), nod: spr(60, 11), earL: spr(90, 8), earR: spr(90, 8), lean: spr(40, 9), paw: spr(140, 15), paw2: spr(140, 15), sq: spr(190, 11), px: spr(120, 12), py: spr(120, 12), lick: spr(90, 15) }, wag = 0, wagTo = .15, wagP = 0, eye = 0, eyeTo = 0, blink = 0, blinkIn = 3, T = 0;
   function kick(v) { B.sq.s += v; }
-  var pose = 'sit', old = '', mixT = 1, mode = 'hand', poseT = 0;
+  var pose = 'sit', old = '', mixT = 1, poseT = 0;
   function setPose(p) { if (pose === p) return; old = pose; pose = p; mixT = 0; poseT = 0; kick(calm ? 0 : 1.6); tc.love = 0; B.px.to = B.py.to = 0; if (p === 'sit') calmT = 0; }
   // 살(등·엉덩이·배·가슴)만 손을 따라 밀리고, 머리뼈와 발은 안 늘어난다. 자는 자세는 통째로 그대로
   function soft(n, x, y) { return n === 'sleep' ? 1 : n === 'sit' ? ss(400, 500, y) * ss(690, 610, y) * .75 : n === 'lie' ? Math.max(ss(285, 330, x), ss(205, 260, y)) * ss(375, 320, y) : n === 'belly' ? Math.max(ss(345, 300, x), ss(150, 190, y)) : .3; }
@@ -181,49 +179,56 @@
   var gaze = { x: 0, y: 0, in: 2 };
   function idle(dt) { gaze.in -= dt; if (gaze.in < 0) { gaze.in = rr(2.5, 6); if (gaze.x || gaze.y) { gaze.x = gaze.y = 0; } else { gaze.x = rr(-.8, .8); gaze.y = rr(-.3, .35); if (R() < .4) B[R() < .5 ? 'earL' : 'earR'].s += 4; } } blinkIn -= dt; if (blinkIn < 0) { blinkIn = rr(2.4, 5.5); blink = 1; } blink = Math.max(0, blink - dt * 6.5); }
 
-  $('sw').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; mode = b.dataset.m; $('sw').querySelectorAll('button').forEach(function (q) { q.setAttribute('aria-pressed', String(q === b)); }); });
   // ── 손(코드로 그린 임시) ── 머리는 위에서 내려와 덮어 쓸기(pat), 턱은 아래에서 손바닥을 위로 받쳐 손끝으로 긁기(chin), 나머지(몸·귀·배·코)는 arm. 손이 바뀔 땐 얼른 사라졌다 나타난다
-  var HD = { x: 0, y: 0, a: 0, r: -.3, curl: 0, open: 0, pt: 0, sc: .9, dy: 0, kind: 'arm' };
+  var HD = { x: 0, y: 0, a: 0, r: -.3, curl: 0, open: 0, pt: 0, sc: .9, dy: 0, kind: 'arm', lx: 0, ly: 0, press: 0 };
+  function near(r) { var i; if (solid(pose, inv(tc.x, tc.y, pose))) return true; for (i = 0; r && i < 8; i++) if (solid(pose, inv(tc.x + Math.cos(i * .785) * r, tc.y + Math.sin(i * .785) * r, pose))) return true; return false; }   // 쓰는 중엔 몸을 조금 벗어나도 손이 안 꺼진다
   function hand(dt) {
-    var show = mode === 'hand' && tc.on && solid(pose, inv(tc.x, tc.y, pose)), z = tc.zone, k = Math.min(1, dt * 22), m = Math.min(1, dt * 10), q = inv(tc.x, tc.y, pose);
+    var show = tc.on && near(HD.a > .2 ? 62 : 0), z = tc.zone, k = Math.min(1, dt * 15), m = Math.min(1, dt * 10), q = inv(tc.x, tc.y, pose);
     var kd = pose === 'sit' ? (z === 'head' ? 'pat' : z === 'chin' ? 'chin' : 'arm') : (pose === 'sleep' && q[0] > 255) || (pose === 'lie' && q[0] < 300 && q[1] < 200) ? 'pat' : 'arm';
+    if ((pose === 'sleep' || pose === 'lie') && HD.a > .05 && HD.kind !== 'chin') kd = HD.kind;   // 누워 있을 땐 머리에서 등까지 한 손으로 쭉
     if (show && kd !== HD.kind) { if (HD.a > .05) { HD.a = Math.max(0, HD.a - dt * 14); return; } HD.kind = kd; HD.a = 0; HD.r = 0; }
     if (show && HD.a < .03) { HD.x = tc.x; HD.y = tc.y + 10; }
+    // 무게 — 손은 손가락보다 조금 늦게 오고, 멈추면 지그시 눌린다
+    HD.lx += (clamp((HD.x - tc.x) * .45, -7, 7) * (show ? 1 : 0) - HD.lx) * m; HD.ly += (clamp((HD.y - tc.y) * .45, -6, 6) * (show ? 1 : 0) - HD.ly) * m; HD.press += ((show ? 1 - .6 * clamp(tc.v, 0, 1) : 0) - HD.press) * Math.min(1, dt * 5);
     if (show) { HD.x += (tc.x - HD.x) * k; HD.y += (tc.y - HD.y) * k; } else HD.y += dt * 46; HD.a = clamp(HD.a + dt * (show ? 9 : -5), 0, 1); if (!show && HD.a > 0) return;
     var face = pose === 'sit' && z !== 'back' && z !== 'chest', sc = z === 'earL' || z === 'earR';
     HD.curl += ((sc ? 1 : 0) - HD.curl) * m; HD.open += ((pose === 'belly' ? 1 : 0) - HD.open) * m; HD.pt += ((z === 'nose' ? 1 : 0) - HD.pt) * m; HD.sc += ((face ? .78 : .9) - HD.sc) * m; HD.dy += ((z === 'nose' ? 30 : 0) - HD.dy) * m; HD.r += (HD.kind === 'pat' ? clamp((q[0] - (pose === 'sit' ? 245 : pose === 'sleep' ? 370 : 190)) * .0028, -.4, .4) + B.px.v * .004 - HD.r : HD.kind === 'chin' ? clamp((245 - q[0]) * .002, -.25, .25) - HD.r : (clamp(-.28 + (tc.x - W / 2) / W * .9, -.75, .35)) + B.px.v * .006 - HD.r) * m;
   }
   function drawHand() {
-    if (HD.a < .02) return; if (HD.kind !== 'arm') { drawCup(HD.kind === 'pat'); return; } var F = [[-17, -40, -.16], [-6, -51, -.04], [6, -49, .05], [17, -38, .17]], rub = tc.on ? tc.v : 0, tip = F.map(function (f, i) {
-      var len = f[1], ang = f[2] * (1 + HD.open * 2.2), c = HD.curl * (15 + Math.sin(T * 17 + i * 1.1) * 7 * rub) + (i === 1 ? 0 : HD.pt * 30); len = Math.min(-9, len + c); return [f[0], 6, f[0] + Math.sin(ang) * -len, len + Math.abs(ang) * 6]; }), th = [-20, 30, -36 - HD.open * 7 + HD.pt * 12, 8 + HD.curl * 4];
-    var part = function (w, col) { x2.strokeStyle = x2.fillStyle = col; x2.lineWidth = w + 1; x2.beginPath(); x2.moveTo(th[0], th[1]); x2.quadraticCurveTo(-33, 24, th[2], th[3]); x2.stroke(); x2.lineWidth = w; tip.forEach(function (t) { x2.beginPath(); x2.moveTo(t[0], t[1]); x2.lineTo(t[2], t[3]); x2.stroke(); }); var o = (w - 12) / 2; x2.beginPath(); x2.moveTo(-23 - o, 4); x2.bezierCurveTo(-27 - o, 24, -23 - o, 42, -14 - o, 62); x2.lineTo(15 + o, 62); x2.bezierCurveTo(23 + o, 42, 26 + o, 22, 23 + o, 2); x2.quadraticCurveTo(0, -10 - o, -23 - o, 4); x2.fill(); };
-    x2.save(); x2.globalAlpha = HD.a; x2.translate(HD.x, HD.y + HD.dy); x2.rotate(HD.r); var q = HD.sc * (1.06 - .06 * HD.a) * clamp(W / 390, .9, 1.2); x2.scale(q, q); x2.lineCap = x2.lineJoin = 'round';
-    x2.save(); x2.globalAlpha = HD.a * .16; x2.translate(5, 8); part(13, '#2a120a'); x2.restore();
-    part(17.5, '#4a2a1b'); part(12.5, '#f6cfac');
-    x2.strokeStyle = 'rgba(122,70,44,.55)'; x2.lineWidth = 1.8; [[-11.5, 1], [0, -2], [11.5, 0]].forEach(function (l) { x2.beginPath(); x2.moveTo(l[0], l[1] - 9 + HD.curl * 2); x2.lineTo(l[0], l[1] + 6); x2.stroke(); });   // 손가락 사이
-    x2.fillStyle = 'rgba(255,240,224,.75)'; tip.forEach(function (t, i) { if (HD.pt > .5 && i !== 1) return; x2.beginPath(); x2.ellipse(t[2], t[3] - 1, 3.4, 4.2, F[i][2], 0, 7); x2.fill(); });   // 손톱
-    cuff();
-    x2.restore();
+    if (HD.a < .02) return; var kd = HD.kind, pat = kd === 'pat', chin = kd === 'chin', rub = tc.on ? tc.v : 0, op = HD.open, cu = HD.curl, pt = HD.pt;
+    // f: [뿌리, 휘는 점, 손끝] — 손가락 넷, 먼 쪽부터
+    var F = pat ? [[6, -30, -18, -34, -36, -13], [11, -21, -14, -25, -37, 2], [17, -12, -8, -15, -31, 14], [23, -3, 0, -5, -19, 22]]
+      : chin ? [[-13, 36, -40, 28, -33, 2], [-6, 36, -28, 22, -19, -5], [3, 36, -12, 20, -4, -6], [12, 37, 5, 22, 11, -2]]
+      : [[-15, 8, -22 - op * 5, -14, -27 - op * 13, -29], [-5, 5, -8 - op * 2, -24, -15 - op * 5, -42], [6, 5, 7 + op * 2, -24, 1 + op * 6, -44], [16, 9, 20 + op * 5, -12, 17 + op * 14, -32]];
+    F = F.map(function (f, i) {
+      var g = f.slice(), w = Math.sin(T * (chin || cu > .5 ? 17 : 6) + i * (chin ? 1.2 : .6)) * (chin ? 4.5 : pat ? 1 : .8 + cu * 5) * rub; g[5] += w; if (chin) { g[2] -= w * .5; g[4] += w * .35; }
+      if (kd === 'arm') { var s = cu * 15 + (i === 1 ? 0 : pt * 30); g[5] = Math.min(-6, g[5] + s); g[3] = Math.min(-2, g[3] + s * .7); if (i === 1) { g[4] += pt * 9; g[2] += pt * 4; } }
+      var c = Math.cos(-HD.r), n = Math.sin(-HD.r), lx = HD.lx * c - HD.ly * n, ly = HD.lx * n + HD.ly * c; g[4] += lx; g[5] += ly; g[2] += lx * .3; g[3] += ly * .3; return g; });   // 손끝은 손등보다 조금 늦게 끌려온다
+    var th = pat ? [42, -14, 42, 10, 24, 20] : chin ? [23, 48, 47, 34, 37, 8] : [-17, 36, -36 - op * 4, 26, -34 - op * 8 + pt * 11, 5 + cu * 4], tw = chin ? 12.5 : 13;
+    var palm = function (g) { x2.beginPath(); if (pat) { x2.moveTo(2 - g, -34 - g); x2.quadraticCurveTo(22, -50 - g, 42, -60 - g); x2.lineTo(62 + g, -38 + g); x2.quadraticCurveTo(44 + g, -14, 31 + g, 3 + g); x2.quadraticCurveTo(8, -6, 2 - g, -34 - g); } else if (chin) { x2.moveTo(-20 - g, 32 - g); x2.quadraticCurveTo(4, 24 - g, 28 + g, 32 - g); x2.quadraticCurveTo(30 + g, 56, 20 + g, 74); x2.lineTo(-10 - g, 74); x2.quadraticCurveTo(-22 - g, 56, -20 - g, 32 - g); } else { x2.moveTo(-22 - g, 7); x2.bezierCurveTo(-26 - g, 26, -22 - g, 42, -13 - g, 62); x2.lineTo(14 + g, 62); x2.bezierCurveTo(22 + g, 42, 25 + g, 24, 23 + g, 7); x2.quadraticCurveTo(0, -6 - g, -22 - g, 7); } x2.fill(); };
+    var ln = function (f, w, col) { x2.strokeStyle = col; x2.lineWidth = w; x2.beginPath(); x2.moveTo(f[0], f[1]); x2.quadraticCurveTo(f[2], f[3], f[4], f[5]); x2.stroke(); };
+    var dot = function (x, y, r, a) { var g = x2.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(64,26,10,' + a + ')'); g.addColorStop(1, 'rgba(64,26,10,0)'); x2.fillStyle = g; x2.fillRect(x - r, y - r, r * 2, r * 2); };
+    x2.save(); x2.globalAlpha = HD.a; x2.translate(HD.x, HD.y + HD.dy + (pat ? (pose === 'lie' ? -24 : -4) : chin ? 2 : 0)); x2.rotate(HD.r);
+    var q = (pat ? (pose === 'lie' ? .72 : .88) : chin ? .84 : HD.sc) * (1.07 - .07 * HD.a - .035 * HD.press) * clamp(W / 390, .9, 1.2); x2.scale(q, q); x2.lineCap = x2.lineJoin = 'round';
+    // 닿은 자리 그늘 — 지그시 누를수록 진하고 좁다
+    var sh = .2 + .14 * HD.press, sr = 20 - 4 * HD.press; F.forEach(function (f, i) { if (pt > .5 && i !== 1) return; dot(f[4] + (pat ? -2 : 2), f[5] + 4, sr, sh); dot((f[2] + f[4]) / 2 + 2, (f[3] + f[5]) / 2 + 6, sr, sh * .7); }); dot(pat ? 20 : 4, pat ? 2 : 34, 34, sh * .8);
+    var O = '#4a2a1b', I = '#b87450', C = x2.createLinearGradient(pat ? -20 : -26, pat ? -40 : 0, pat ? 30 : 28, pat ? 18 : 40); C.addColorStop(0, '#fde0c6'); C.addColorStop(1, '#f0bd97');
+    var fin = function (f, w) { ln(f, w + 2.2, I); ln(f, w, C); var h = f.slice(); h[0] -= 1.6; h[2] -= 1.8; h[4] -= 1.4; h[1] -= 1; h[3] -= 1; h[5] += 1; ln(h, w * .3, 'rgba(255,243,228,.55)'); };
+    x2.fillStyle = O; palm(3.2); F.concat([th]).forEach(function (f) { ln(f, 19.4, O); });   // 바깥 테
+    if (!pat) fin(th, tw); else ln(th, tw, C);
+    F.forEach(function (f) { fin(f, 13); }); x2.fillStyle = C; palm(pat ? -1 : 0); if (!pat) ln([th[0], th[1], (th[0] + th[2]) / 2, (th[1] + th[3]) / 2, (th[0] + 2 * th[2] + th[4]) / 4, (th[1] + 2 * th[3] + th[5]) / 4], tw - .5, C);
+    var S = 'rgba(160,92,58,.5)';
+    if (chin) { ln([-11, 49, 2, 41, 17, 46], 1.7, S); ln([14, 40, 5, 52, 11, 66], 1.7, S); F.forEach(function (f) { ln([f[4] - 4, f[5] + 8, f[4], f[5] + 10, f[4] + 4, f[5] + 8], 1.4, 'rgba(160,92,58,.35)'); }); }
+    else {
+      (pat ? [[9, -26, 12, -25, 14, -21], [15, -17, 18, -16, 20, -12], [21, -8, 24, -7, 26, -4]] : [[-12, 4, -11, 9, -10, 13], [0, 1, 0, 7, 0, 11], [12, 4, 11, 9, 11, 13]]).forEach(function (l) { ln(l, 1.7, S); });
+      F.forEach(function (f, i) { if (pt > .5 && i !== 1) return; var a = Math.atan2(f[5] - f[3], f[4] - f[2]), x = f[4] - Math.cos(a), y = f[5] - Math.sin(a); x2.fillStyle = '#fbe6da'; x2.strokeStyle = 'rgba(190,110,80,.55)'; x2.lineWidth = 1.1; x2.beginPath(); x2.ellipse(x, y, 4.6, 3.5, a, 0, 7); x2.fill(); x2.stroke(); });   // 손톱
+    }
+    if (pat) { x2.translate(51, -48); x2.rotate(-2.4); x2.translate(0, -56); } else if (chin) { x2.translate(4, 70); x2.rotate(-.12); x2.translate(0, -56); }
+    cuff(); x2.restore();
   }
   function cuff() {
     var sl = function (a, b) { var gr = x2.createLinearGradient(0, 84, 0, 138); gr.addColorStop(0, 'rgba(' + a + ',1)'); gr.addColorStop(1, 'rgba(' + a + ',0)'); x2.fillStyle = gr; x2.beginPath(); x2.moveTo(-21 - b, 78); x2.lineTo(-27 - b, 138); x2.lineTo(28 + b, 138); x2.lineTo(22 + b, 78); x2.fill(); }; sl('74,42,27', 2.5); sl('233,180,76', 0);   // 소매 — 아래로 사라진다
     x2.fillStyle = '#4a2a1b'; rr2(-24, 54, 49, 33, 10); x2.fillStyle = '#f0c063'; rr2(-21.5, 56.5, 44, 28, 8); x2.strokeStyle = 'rgba(150,98,24,.5)'; x2.lineWidth = 2; for (var i = -14; i < 20; i += 7) { x2.beginPath(); x2.moveTo(i, 61); x2.lineTo(i, 80); x2.stroke(); }
-  }
-  // 머리·턱 손 — 손가락 넷을 먼 쪽부터 하나씩 겹쳐 그린다. f: [뿌리, 휘는 점, 손끝]
-  function drawCup(pat) {
-    var rub = tc.on ? tc.v : 0, O = '#4a2a1b', C = '#f6cfac', ln = function (f, w, col) { x2.strokeStyle = col; x2.lineWidth = w; x2.beginPath(); x2.moveTo(f[0], f[1]); x2.quadraticCurveTo(f[2], f[3], f[4], f[5]); x2.stroke(); }, both = function (f, w) { ln(f, w + 5, O); ln(f, w, C); };
-    var F = pat ? [[6, -30, -18, -34, -36, -13], [11, -21, -14, -25, -36, 1], [17, -12, -8, -15, -30, 13], [23, -3, 0, -5, -19, 22]]
-      : [[-13, 36, -40, 28, -33, 2], [-6, 36, -28, 22, -19, -5], [3, 36, -12, 20, -4, -6], [12, 37, 5, 22, 11, -2]];
-    F = F.map(function (f, i) { var w = Math.sin(T * (pat ? 6 : 17) + i * (pat ? .5 : 1.2)) * (pat ? 1.2 : 4.5) * rub, g = f.slice(); g[5] += w; if (!pat) { g[2] -= w * .5; g[4] += w * .35; } return g; });
-    var palm = function (g, col) { x2.fillStyle = col; x2.beginPath(); if (pat) { x2.moveTo(2 - g, -34 - g); x2.quadraticCurveTo(22, -50 - g, 42, -60 - g); x2.lineTo(62 + g, -38 + g); x2.quadraticCurveTo(44 + g, -14, 31 + g, 3 + g); x2.quadraticCurveTo(8, -6, 2 - g, -34 - g); } else { x2.moveTo(-20 - g, 32 - g); x2.quadraticCurveTo(4, 24 - g, 28 + g, 32 - g); x2.quadraticCurveTo(30 + g, 56, 20 + g, 74); x2.lineTo(-10 - g, 74); x2.quadraticCurveTo(-22 - g, 56, -20 - g, 32 - g); } x2.fill(); };
-    var th = pat ? [42, -14, 42, 10, 24, 20] : [23, 48, 47, 34, 37, 8];
-    x2.save(); x2.globalAlpha = HD.a; x2.translate(HD.x, HD.y + (pat ? (pose === 'lie' ? -24 : -4) : 2)); x2.rotate(HD.r); var q = (pat ? (pose === 'lie' ? .72 : .88) : .84) * (1.06 - .06 * HD.a) * clamp(W / 390, .9, 1.2); x2.scale(q, q); x2.lineCap = x2.lineJoin = 'round';
-    x2.save(); x2.globalAlpha = HD.a * .15; x2.translate(pat ? -2 : 4, 7); palm(2, O); F.concat([th]).forEach(function (f) { ln(f, 16, O); }); x2.restore();
-    if (pat) { both(th, 13); palm(2.5, O); F.forEach(function (f) { both(f, 13); }); palm(-1, C); }
-    else { both(th, 13); palm(2.5, O); F.forEach(function (f) { both(f, 12.5); }); palm(0, C); ln(th, 12, C); ln([-10, 50, 2, 42, 17, 46], 1.8, 'rgba(122,70,44,.45)'); ln([14, 40, 6, 52, 12, 66], 1.8, 'rgba(122,70,44,.45)'); }
-    if (pat) { x2.fillStyle = 'rgba(255,240,224,.8)'; F.forEach(function (f) { x2.beginPath(); x2.ellipse(f[4] + 1, f[5] - 1, 3.2, 4, .6, 0, 7); x2.fill(); }); [[9, -25, 12, -24, 14, -20], [15, -16, 18, -15, 20, -11]].forEach(function (l) { ln(l, 1.8, 'rgba(122,70,44,.5)'); }); }
-    if (pat) { x2.translate(51, -48); x2.rotate(-2.4); x2.translate(0, -56); } else { x2.translate(4, 70); x2.rotate(-.12); x2.translate(0, -56); }
-    cuff(); x2.restore();
   }
   function rr2(x, y, w, h, r) { x2.beginPath(); x2.moveTo(x + r, y); x2.arcTo(x + w, y, x + w, y + h, r); x2.arcTo(x + w, y + h, x, y + h, r); x2.arcTo(x, y + h, x, y, r); x2.arcTo(x, y, x + w, y, r); x2.fill(); }
   function lab() { $('snd').textContent = DS && DS.mute() ? '소리 끔' : '소리 켬'; } $('snd').addEventListener('click', function () { if (DS) DS.mute(!DS.mute()); lab(); }); lab();
@@ -247,7 +252,7 @@
     var im = new Image(); im.onload = function () { var c = lids(im, 0), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, al = new Uint8Array(d.length / 4); for (var i = 0; i < al.length; i++) al[i] = d[i * 4 + 3]; P[k] = { w: c.width, h: c.height, s: PICS[k][1], ox: k === 'sit' ? 312 : c.width * .5 - 24 / PICS[k][1], al: al, t: k === 'sit' ? [tex(c), tex(lids(im, .45)), tex(lids(im, 1))] : [tex(c)] }; }; im.src = PICS[k][0];
   });
   fit(); requestAnimationFrame(frame);
-  window.__tc = { at: function (x, y) { var q = bend(x / P[pose].w, y / P[pose].h, pose); return [q[0] + cv.getBoundingClientRect().left, q[1]]; }, state: function () { return { pose: pose, zone: tc.zone, love: +tc.love.toFixed(2), eye: +eye.toFixed(2), calm: +calmT.toFixed(1), sulk: +sulk.toFixed(1), lick: +B.lick.v.toFixed(2), done: Object.keys(done).join() }; }, ready: function () { return Object.keys(P).length === 5; }, calm: function (v) { calmT = v; } };
+  window.__tc = { hand: function () { return +HD.a.toFixed(2); }, at: function (x, y) { var q = bend(x / P[pose].w, y / P[pose].h, pose); return [q[0] + cv.getBoundingClientRect().left, q[1]]; }, state: function () { return { pose: pose, zone: tc.zone, love: +tc.love.toFixed(2), eye: +eye.toFixed(2), calm: +calmT.toFixed(1), sulk: +sulk.toFixed(1), lick: +B.lick.v.toFixed(2), done: Object.keys(done).join() }; }, ready: function () { return Object.keys(P).length === 5; }, calm: function (v) { calmT = v; } };
 })();
 </script>
 </body>
