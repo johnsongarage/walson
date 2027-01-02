@@ -43,8 +43,7 @@ CUTS = [
     ('bird6',  'birds-19624',                   66.84,  70.14, -8, 'highpass=f=1200'),
     ('yawn1',  'a-yawn-7011',                   2.0,   2.85, -6, 'aresample=44100,asetrate=44100*1.5,aresample=44100,atempo=0.7,highpass=f=150', 1.5 * 0.7),    # 하품 — 올라갔다 내려오는 높은 소리(1.5배 높게)
     ('yawn2',  'male-yawn-effect-376879',       0.2,   1.5,  -6, 'aresample=44100,asetrate=44100*1.9,aresample=44100,atempo=0.8,highpass=f=150', 1.9 * 0.8),    # 하품 둘 — 내려가는 소리(1.9배 높게)
-    # 1/2 만지기 시안(touch-sian.html) — 가르시아가 더 받은 Pixabay 셋. 쓰는 소리는 붓질 녹음, 코 고는 숨은 한 번씩 잘라 배가 부풀 때 낸다
-    ('stroke', 'slowpaintstrokes_1-2-91568',    0.1,    3.66, -8, 'highpass=f=180,lowpass=f=6500'),
+    # 1/2 만지기 시안(touch-sian.html) — 가르시아가 더 받은 Pixabay 둘(붓질 녹음을 털 쓰는 소리로 썼다가 어색해 뺌). 코 고는 숨은 한 번씩 잘라 배가 부풀 때 낸다
     ('snore1', 'sleeping-dog-2-19073',         16.3,   17.65, -8, 'highpass=f=110'),
     ('snore2', 'sleeping-dog-2-19073',         19.55,  20.95, -8, 'highpass=f=110'),
     ('snore3', 'sleeping-dog-2-19073',         23.1,   24.55, -8, 'highpass=f=110'),
