@@ -12,7 +12,7 @@
      전봇대에서 마지막에 떠오른 코기가 카페 창 안에 먼저 와 있다 → 문을 열면 불개멍(bulmeong-sian.html?cafe=1&dog=beagle&auto=1). 불개멍 파일은 안 고쳤다 — 거기 첫 손님이 바뀌면 여기 코기도 맞춘다.
      원본과 시험판은 그대로다. 원본을 고쳐도 여기엔 안 따라온다. 몸짓·장면의 내력은 원본 머리글에. 새 대사·차례·시간은 Claude 안, 카페 바깥은 코드로 그린 임시.
      1/2 가르시아 "옆에 강아지가 걸어오기만하다가 사라지는거 외에 다른 또다른 추가적인 랜덤 뭔가있으면 해" → 나란히 걷다가 셋 중 하나(달리기 시합 · 같은 자리 냄새 · 놀자) 뒤에 헤어진다. 산책마다 한 번, 다섯 가지 일 사이에 뜻밖의 일(울타리 위 고양이 — 카페 벽난로 위의 그 고양이 · 굴러온 공).
-       "엎드린 자세가 … 앞다리가 너무 벌어져" → 앞발을 몸 밑에 넣은 그림. 이어서 "뒷발도 엉덩이 밑으로" → 뒷발도 넣음. 점검: ?only=along&with=race|mark|play · ?only=cat · ?only=ball
+       "엎드린 자세가 … 앞다리가 너무 벌어져" → 앞발을 몸 밑에 넣은 그림. 이어서 "뒷발도 엉덩이 밑으로" → "엉덩이 어색하네 아예 새로 프롬프트로 받자" → 새로 받은 그림(beagle_lie, 턱을 바닥에). 점검: ?only=along&with=race|mark|play · ?only=cat · ?only=ball
      점검: ?auto=1 · ?only=home(카페 앞부터) · ?only=pole · ?len=1 · ?stay=1(카페로 안 넘어감) · ?seed=숫자 */
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #2c2018; word-break: keep-all; }
@@ -129,7 +129,7 @@
   var dogIm = function (id) { return img('icons/plaza/' + id + '.webp?v=2'); };
   var gmIm = function (id) { return img('icons/gaemeong/' + id + '.webp?v=1'); };
   // 덧붙인 판들(12/29) — 뒤에서 본 걷기·돌아보기·끌기 / 산책 중 몸짓 / 기분별 뒷모습 걸음
-  var FLAT2 = { c: [0, 0, 162, 200], im: img('icons/gaemeong/beagle_flat2.webp?v=1') };
+  var FLAT2 = { c: [0, 0, 162, 200], im: img('icons/gaemeong/beagle_lie.webp?v=1') };
   var GB = GM.back || {}, XS = [['back', '_back'], ['act', '_act'], ['mood', '_mood'], ['run', '_run']], CX = GM.cx || {};
   function gx(d, cut) { if (cut === 'flat' && d.id === 'beagle') return FLAT2; for (var i = 0; i < XS.length; i++) { var e = (GM[XS[i][0]] || {})[d.id]; if (e && e.cuts[cut]) return { c: e.cuts[cut], im: img('icons/gaemeong/' + d.id + XS[i][1] + '.webp?v=4') }; } return null; }
   Object.keys(GM.breeds).forEach(gmIm); XS.forEach(function (x) { Object.keys(GM[x[0]] || {}).forEach(function (id) { img('icons/gaemeong/' + id + x[1] + '.webp?v=3'); }); });
@@ -870,7 +870,7 @@
   }
 
   // ── 한 장면 ──
-  var NECK = GM.neck || {};
+  var NECK = GM.neck || {}; if (NECK.beagle) NECK.beagle.flat = [0, 0.62];   // 새로 받은 엎드린 그림(beagle_lie)의 목 자리
   // 목줄 자리 잡기 시안(gaemeong-neck-sian.html)에서 이 기기에 찍어 둔 자리가 있으면 그걸 쓴다 — 고치면서 바로 볼 수 있게
   try { var nfix = JSON.parse(localStorage.getItem('walson_gaemeong_neck') || '{}') || {}; Object.keys(nfix).forEach(function (b) { NECK[b] = NECK[b] || {}; Object.keys(nfix[b]).forEach(function (c) { NECK[b][c] = nfix[b][c]; }); }); } catch (er) { /* 없거나 못 읽으면 처음 값 */ }
   function neckAt(d) { var cu = live(d), n = (NECK[d.id] || {})[cu] || [0.16, 0.66]; return { x: d.face * (n[0] - ((CX[d.id] || {})[cu] || 0)), y: n[1] }; }   // 컷 너비·키에 대한 비율(몸 가운데 기준)
@@ -1025,7 +1025,7 @@
   function drawDog(d, again) {
     var p = pj(d.X, d.z); if (!p) return;
     var cu = live(d), m = dims(d), c = rect(d), im = d.b.cuts[cu] ? d.im : gm(d, cu) ? gmIm(d.id) : (gx(d, cu) || {}).im || d.im, ox = ((CX[d.id] || {})[cu] || 0) * m.w * p.s, w = m.w * p.s, h = m.h * p.s, X = p.x + d.jit, Yv = p.y - (d.hop + d.bob) * p.s;
-    if (!again) shadow(cu === 'flat' ? { x: p.x, y: p.y - h * 0.215, s: p.s } : p, m.w * (cu === 'flat' ? 0.86 : 0.72));   // 엎드리면 꼬리가 아래로 나와 그림자는 엉덩이 밑
+    if (!again) shadow(cu === 'flat' ? { x: p.x, y: p.y - h * 0.09, s: p.s } : p, m.w * (cu === 'flat' ? 0.66 : 0.72));   // 엎드리면 꼬리가 아래로 나와 그림자는 엉덩이 밑
     d.hit = { x: X, y: Yv - h * 0.5, r: Math.max(w, h) * 0.55 };
     if (!im.rdy) return;
     var huff = d.cut === 'pant' ? 26 : d === dog && d.cut === 'lie' ? 18.5 : 0;   // 헥헥 — 소리의 박자(헥헥 0.24초 · 엎드린 숨 0.34초)에 맞춰 몸이 들썩인다
