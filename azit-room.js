@@ -1408,6 +1408,13 @@
   }
   // 이사 상자·집들이 할 일(12/23 — azit-movein.js)에서 고른 소품을 가진 것으로. 받은 목록(petwalk_gift_v1 got)에 남아 카카오 저장에도 실림
   function giveItem(id) { if (!byId(ITEMS, id)) return; var g = giftState(); if (g.got.indexOf(id) < 0) { g.got.push(id); giftSave(g); } }
+  // 준 것을 도로 — 이사 상자 [다시 고르기](1/2). 방에 한 번 놓이면 받은 목록(KEPT_KEY)에도 적히니 둘 다에서 지워야 방과 카드가 처음대로 돌아온다
+  function takeItem(id) {
+    var g = giftState(); if (g.got.indexOf(id) >= 0) { g.got = g.got.filter(function (x) { return x !== id; }); giftSave(g); }
+    var k = keptItems(); if (k.indexOf(id) < 0) return;
+    keptCache = k.filter(function (x) { return x !== id; });
+    try { if (WalsonStore.setJSON) WalsonStore.setJSON(KEPT_KEY, keptCache); else localStorage.setItem(KEPT_KEY, JSON.stringify(keptCache)); } catch (e) {}
+  }
   function giftLeft(p) { return ITEMS.filter(function (it) { return isGiftItem(it) && !owns(it, p); }); }
   // 아직 안 연 상자(산책 열쇠 목록). 소품 상자는 받을 소품이 남아 있을 때 — 다 떨어지면 덤 카드로.
   // 덤 카드 상자는 사흘 안 산책만(예전 산책이 한꺼번에 몰려오지 않게)
@@ -1567,7 +1574,7 @@
     SHOWROOMS: SHOWROOMS, sampleState: sampleState, copyRoom: copyRoom, undoCopy: undoCopy,
     guessDog: guessDog, dogFromBreed: dogFromBreed, myDog: myDog, starDog: starDog, starter: starter, sketchOf: sketchOf, MIX_FUR: MIX_FUR, mixDog: mixDog, BALLOON_COLORS: BALLOON_COLORS,
     VIBES: VIBES, cleanVibe: cleanVibe, loadState: loadState, saveState: saveState, unlockedItems: unlockedItems, hasItem: hasItem,
-    variantGroup: variantGroup, giftMode: giftMode, isGiftItem: isGiftItem, giftPending: giftPending, giftDeal: giftDeal, giftDraw: giftDraw, giftPick: giftPick, giftBox: giftBox, giftBonus: giftBonus, giftTreat: giftTreat, giftFxToday: giftFxToday, giftBoxesToday: giftBoxesToday, MILESTONES: MILESTONES, nextMile: nextMile, EXPAND: EXPAND, expandOpen: expandOpen, STYLES: STYLES, styleOpen: styleOpen, jarMonths: jarMonths, GIFT_BONUS: GIFT_BONUS, walkThemes: walkThemes, giftLeft: giftLeft, giveItem: giveItem, giftState: giftState, isLive: isLive, placedItems: placedItems, accOn: accOn,
+    variantGroup: variantGroup, giftMode: giftMode, isGiftItem: isGiftItem, giftPending: giftPending, giftDeal: giftDeal, giftDraw: giftDraw, giftPick: giftPick, giftBox: giftBox, giftBonus: giftBonus, giftTreat: giftTreat, giftFxToday: giftFxToday, giftBoxesToday: giftBoxesToday, MILESTONES: MILESTONES, nextMile: nextMile, EXPAND: EXPAND, expandOpen: expandOpen, STYLES: STYLES, styleOpen: styleOpen, jarMonths: jarMonths, GIFT_BONUS: GIFT_BONUS, walkThemes: walkThemes, giftLeft: giftLeft, giveItem: giveItem, takeItem: takeItem, giftState: giftState, isLive: isLive, placedItems: placedItems, accOn: accOn,
     snapshot: snapshot, mySnapshot: mySnapshot, parseRoom: parseRoom, todayKey: todayKey,
     linkEncode: linkEncode, linkRoom: linkRoom, addLinkRoom: addLinkRoom,   // 12/17 방 구경 링크
     // 12/11 가르시아 "도트를 카툰으로 대체하고 도트를 앱에서 제거" — 견종 그림은 모두 카툰 앉은 그림(icons/soft/dex). 예전 도트(icons/dot-dogs)는 안 받음.
