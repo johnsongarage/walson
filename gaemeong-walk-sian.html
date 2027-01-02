@@ -11,6 +11,8 @@
      시험판 산책(gaemeong-back-sian.html?try=1)의 사본 — 산책마다 다섯 가지 일(전봇대 + 내 개의 일 둘 + 마주치는 일 둘)이 섞여 나오고, 걷는 사이 저물고, 첫눈이 오고, 집 대신 멍카페에 닿는다.
      전봇대에서 마지막에 떠오른 코기가 카페 창 안에 먼저 와 있다 → 문을 열면 불개멍(bulmeong-sian.html?cafe=1&dog=beagle&auto=1). 불개멍 파일은 안 고쳤다 — 거기 첫 손님이 바뀌면 여기 코기도 맞춘다.
      원본과 시험판은 그대로다. 원본을 고쳐도 여기엔 안 따라온다. 몸짓·장면의 내력은 원본 머리글에. 새 대사·차례·시간은 Claude 안, 카페 바깥은 코드로 그린 임시.
+     1/2 가르시아 "옆에 강아지가 걸어오기만하다가 사라지는거 외에 다른 또다른 추가적인 랜덤 뭔가있으면 해" → 나란히 걷다가 셋 중 하나(달리기 시합 · 같은 자리 냄새 · 놀자) 뒤에 헤어진다. 산책마다 한 번, 다섯 가지 일 사이에 뜻밖의 일(울타리 위 고양이 — 카페 벽난로 위의 그 고양이 · 굴러온 공).
+       "엎드린 자세가 … 앞다리가 너무 벌어져" → 앞발을 몸 밑에 넣은 그림. 점검: ?only=along&with=race|mark|play · ?only=cat · ?only=ball
      점검: ?auto=1 · ?only=home(카페 앞부터) · ?only=pole · ?len=1 · ?stay=1(카페로 안 넘어감) · ?seed=숫자 */
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #2c2018; word-break: keep-all; }
@@ -122,12 +124,14 @@
     'zelkova', 'ginkgo', 'sapling', 'shrub', 'pampas', 'cosmos', 'house', 'shop', 'pavilion', 'basin', 'tap', 'leaves', 'fence', 'bin', 'wave0', 'wave1', 'ohand_navy', 'ohand_gray', 'legs0', 'legs1', 'legs2', 'legs3', 'legs4', 'legs5'].forEach(function (n) { SRC[n] = 'icons/gaemeong/' + n + '.webp?v=' + (/^hand_/.test(n) ? 2 : 1); });
   // 키(m)
   var OBJH = { zelkova: 5.4, ginkgo: 5, sapling: 3, shrub: 0.95, pampas: 1.5, cosmos: 0.7, house: 6.2, shop: 4.4, pavilion: 3.6, basin: 0.25, tap: 0.243, leaves: 0.6, fence: 0.95, bin: 0.98, ptree: 4.6, bench: 1.3, lamp: 3.3, bush: 0.85, flowers: 0.5, pole: 5, cart: 2.2, sign: 0.95, trash: 0.62, tree: 3.4, pots: 0.62, bike: 1.75, kid: 1.3, delivery: 1.65, pigeon: 0.3, pigeon_fly: 0.46, poop: 0.2 };
+  SRC.cat = 'icons/walk-scene/prop/cat.webp'; SRC.ball = 'icons/azit-hd/ball_tennis.webp'; OBJH.cat = 0.66; OBJH.ball = 0.12;
   Object.keys(SRC).forEach(function (k) { img(SRC[k]); });
   var dogIm = function (id) { return img('icons/plaza/' + id + '.webp?v=2'); };
   var gmIm = function (id) { return img('icons/gaemeong/' + id + '.webp?v=1'); };
   // 덧붙인 판들(12/29) — 뒤에서 본 걷기·돌아보기·끌기 / 산책 중 몸짓 / 기분별 뒷모습 걸음
+  var FLAT2 = { c: [0, 0, 162, 200], im: img('icons/gaemeong/beagle_flat2.webp?v=1') };
   var GB = GM.back || {}, XS = [['back', '_back'], ['act', '_act'], ['mood', '_mood'], ['run', '_run']], CX = GM.cx || {};
-  function gx(d, cut) { for (var i = 0; i < XS.length; i++) { var e = (GM[XS[i][0]] || {})[d.id]; if (e && e.cuts[cut]) return { c: e.cuts[cut], im: img('icons/gaemeong/' + d.id + XS[i][1] + '.webp?v=4') }; } return null; }
+  function gx(d, cut) { if (cut === 'flat' && d.id === 'beagle') return FLAT2; for (var i = 0; i < XS.length; i++) { var e = (GM[XS[i][0]] || {})[d.id]; if (e && e.cuts[cut]) return { c: e.cuts[cut], im: img('icons/gaemeong/' + d.id + XS[i][1] + '.webp?v=4') }; } return null; }
   Object.keys(GM.breeds).forEach(gmIm); XS.forEach(function (x) { Object.keys(GM[x[0]] || {}).forEach(function (id) { img('icons/gaemeong/' + id + x[1] + '.webp?v=3'); }); });
 
   function fit() {
@@ -450,6 +454,22 @@
       document.getElementById('fade').classList.add('on'); setTimeout(function () { location.href = NEXT; }, 900); for (;;) yield;
     },
 
+    // 뜻밖의 일 — 산책마다 한 번, 다섯 가지 일 사이 어딘가에서
+    cat: function* () {   // 울타리 위 고양이. 카페 벽난로 위에서 자는 그 고양이다
+      var d = dog, s = R() < 0.5 ? -1 : 1, z = d.z + 7.5; cap(''); [-0.8, 0.8].forEach(function (q) { put('fence', s * (PW + 1.15) + q, z); }); var o = put('cat', s * (PW + 0.95), z - 0.05); o.alt = 0.7; o.face = s;
+      yield* walkTo(d, 0, z - 3.2, 1.05); focus = o; d.face = s; yield* spotted(d, 0.9); yield* walkTo(d, s * 0.45, z - 0.35, 1.5); d.face = s;
+      if (R() < 0.5) { d.cut = pick(d, 'alert', 'stand'); yield* hold(d, 1.6); bubble('먼저 눈 돌리면 지는 거야.'); yield* hold(d, 3); bubble(''); d.face = -s; d.cut = pick(d, 'look', 'sit'); yield* hold(d, 0.9); bubble('나비 본 거야. 안 졌어.'); yield* hold(d, 2.4); }
+      else { d.cut = 'bow'; hop(d, 1.4); ds('yap1', { v: 0.3 }); yield* hold(d, 1); o.face = -s; yield* hold(d, 1.3); d.cut = pick(d, 'tilt', 'sit'); bubble('인사했는데 고개를 돌렸어.'); yield* hold(d, 2.8); }
+      bubble(''); focus = null; d.face = 1; d.cut = 'stand'; yield* hold(d, 0.3);
+    },
+    ball: function* () {   // 어디선가 굴러온 공
+      var d = dog, s = R() < 0.5 ? -1 : 1, z = d.z + 4.6, o = put('ball', s * 5, z); o.a = 1; o.roll = 0; cap(''); d.cut = pick(d, 'alert', 'stand'); d.face = s; focus = { X: 0, z: z };
+      while (o.X * s > -0.25) { o.X -= s * 2.6 * d.dt; if (o.X * s < 3 && !o.hi) { o.hi = 1; say(d, '!', 0.7); hop(d, 1.5); ds('yap1', { v: 0.3 }); } yield; }
+      yield* walkTo(d, o.X - 0.45, z + 0.05, 2.6); d.face = 1; d.cut = 'sniff'; yield* hold(d, 0.9); bubble('이거 누구 거야?'); yield* hold(d, 1.9); bubble('');
+      hop(d, 1.2); d.cut = 'sniff'; snd('thud', { v: 0.2 }); var v = 2.2; while (v > 0.1) { o.X += v * d.dt * 0.35; o.z += v * d.dt; v -= 1.15 * d.dt; if (v < 1.9) { walkTo(d, o.X - 0.4, o.z - 0.1, 2).next(); } yield; }
+      yield* walkTo(d, o.X - 0.42, o.z + 0.05, 2); d.face = 1; d.cut = pick(d, 'look', 'sit'); d.wag = 1; bubble('주인 찾을 때까지 내 거.'); yield* hold(d, 2.4); bubble(''); d.wag = 0; focus = null; d.cut = 'stand';
+    },
+
     stroll: function* () {
       cap('');
       if (poopBag && !binO) { binO = put('bin', (R() < 0.5 ? -1 : 1) * (PW + 0.42), dog.z + 8); binO.ask = true; }   // 봉투를 들고 있으면 앞에 쓰레기통이 나온다
@@ -629,8 +649,23 @@
         if (side.greeted && !ext) { ext = true; end += 5; parts.push({ k: 'text', s: '♥', X: dog.X - 0.4, z: dog.z, up: 0.8, vX: 0, vUp: 0.2, t: 0, life: 1.4 }); }   // 인사를 나눴으면 조금 더 같이 간다
         yield;
       }
-      done = true; side.ask = false; side.want = 0; npc.run = (function* () { yield* walkTo(npc, -7, npc.z + 4.5, 1.25); npc.gone = true; })();
-      cap('헤어졌습니다'); tally.friend++; showTally(); yield* walkTo(dog, rr(-0.2, 0.2), dog.z + 2.6, 1.05);
+      // 나란히 걷기만 하다 가지 않는다 — 셋 중 하나
+      done = true; side.ask = false; cap(''); npc.mv = false; var wv = ['race', 'mark', 'play'], w = Q.get('with') || wv[Math.floor(R() * 3)], t2 = 0; told = true;
+      if (w === 'race') {   // 눈이 맞으면 달린다. 누가 이길지는 그때그때
+        dog.cut = pick(dog, 'alert', 'stand'); dog.face = -1; npc.cut = 'stand'; npc.face = 1; bubble('저기까지 누가 빨라?'); yield* hold(dog, 1.9); bubble(''); hop(dog, 1.5); hop(npc, 1.5); ds('yap1', { v: 0.35 }); yield* hold(dog, 0.3);
+        var win = R() < 0.5, fz = dog.z + 9; npc.run = walkTo(npc, -0.35, fz + 0.1, win ? 2.45 : 2.95); yield* walkTo(dog, 0.5, fz, win ? 2.95 : 2.45); while (npc.mv && (t2 += dog.dt) < 4) yield;
+        npc.cut = 'stand'; npc.face = 1; dog.face = -1; dog.cut = pick(dog, 'pant', 'sit'); dog.wag = 1; yield* hold(dog, 1.4); bubble(win ? '내가 이겼다!' : '발이 미끄러졌어.'); yield* hold(dog, 2.2);
+      } else if (w === 'mark') {   // 친구가 맡은 자리를 나도
+        var mX = -PW - 0.15, mz2 = npc.z + 1.6, bu = put('shrub', -PW - 0.75, mz2 + 0.5); yield* hold(dog, 0.2); npc.run = (function* () { yield* walkTo(npc, mX + 0.3, mz2, 1.05); npc.face = -1; npc.cut = 'sniff'; while (!npc.off) yield; yield* walkTo(npc, -7, mz2 + 4, 1.25); npc.gone = true; })();
+        yield* walkTo(dog, 0.45, mz2 - 0.3, 0.9); dog.face = -1; dog.cut = pick(dog, 'alert', 'stand'); yield* hold(dog, 1.6); bubble('뭐 있어? 나도 맡아 볼래.'); yield* hold(dog, 1.6); npc.off = 1; side.want = 0; yield* hold(dog, 1.3); bubble(''); yield* walkTo(dog, mX + 0.3, mz2, 1.05); dog.face = -1; yield* sniff(dog, 2.2); dog.face = 1; yield* pee(dog, mX - 0.1, mz2 + 0.05); yield* kick(dog); dog.face = 1; dog.cut = 'stand'; bubble('나도 다녀갔다고 적어 뒀어.'); yield* hold(dog, 2.2);
+      } else {   // 놀자 — 서로 엎드렸다 폴짝
+        dog.face = -1; npc.face = 1; npc.cut = 'stand'; dog.cut = 'bow'; hop(dog, 1.4); ds('yap1', { v: 0.35 }); bubble('나 잡아 봐!'); yield* hold(dog, 1.3); npc.cut = 'bow'; hop(npc, 1.4); ds('bark2', { v: 0.25, pan: -0.5, r: 1.08 }); yield* hold(dog, 0.8); bubble('');
+        var cz0 = dog.z + 0.7; npc.run = (function* () { for (var q = 0; q < 2; q++) { yield* walkTo(npc, 0.55, cz0 + 0.5, 2.1); yield* walkTo(npc, -0.7, cz0 - 0.1, 2.1); } npc.face = 1; npc.cut = 'bow'; for (;;) yield; })();
+        for (var q2 = 0; q2 < 2; q2++) { yield* walkTo(dog, -0.55, cz0 + 0.2, 2.3); yield* walkTo(dog, 0.6, cz0 - 0.2, 2.3); } dog.face = -1; dog.cut = 'bow'; dog.wag = 1; yield* hold(dog, 1.3); dog.cut = pick(dog, 'pant', 'sit'); bubble('오늘은 내가 안 잡혔다.'); yield* hold(dog, 2.2);
+      }
+      bubble(''); dog.wag = 0; dog.cut = pick(dog, 'alert', 'stand'); dog.face = -1;
+      if (side) side.want = 0; if (npc && !npc.off) npc.run = (function* () { yield* walkTo(npc, -7, npc.z + 4.5, 1.25); npc.gone = true; })();
+      cap('헤어졌습니다'); tally.friend++; showTally(); yield* hold(dog, 1.3); yield* walkTo(dog, rr(-0.2, 0.2), dog.z + 2.6, 1.05);
     },
 
     // 비둘기 — 살금살금 다가가다 덮침, 다 날아감
@@ -738,7 +773,7 @@
   function bubble(w) { talkOn = !!w; if (w) talkEl.textContent = w; talkEl.classList.toggle('on', talkOn); }
   function* talkAct(k) {
     var d = dog, w = SAY[k]; if (!w) { told = false; return; } if (Array.isArray(w)) w = w[Math.floor(R() * w.length)];   // 말이 여럿이면 그때그때 하나
-    if ((k === 'leaves' || k === 'refuse' || k === 'pole') && told) { told = false; return; }   // 그 자리에서 이미 말했다
+    if ((k === 'leaves' || k === 'refuse' || k === 'pole' || k === 'along') && told) { told = false; return; }   // 그 자리에서 이미 말했다
     if (k === 'water' && !tally.water) w = '물은 다음에 마실게.';
     cap(''); d.jit = 0; d.bob = 0; d.tilt = 0; d.face = 1; yield* walkTo(d, clamp(d.X, -0.5, 0.5), d.z + 0.3, 1.05);
     d.cut = 'sit'; yield* wait(d, 0.35); d.cut = pick(d, 'tilt', 'sit'); d.wag = 1; talkEl.textContent = w; talkOn = true; talkEl.classList.add('on'); snd('jingle', { v: 0.2 });
@@ -775,8 +810,9 @@
       if (day[0] === 'rest' && day.length > 1) { day[0] = day[1]; day[1] = 'rest'; }
       order = day.concat(kinds.slice(n0 - 1));
     }
+    var extraAt = only ? -1 : 1 + Math.floor(R() * 3), extra = R() < 0.5 ? 'cat' : 'ball';
     out: for (;;) {
-      for (var i = 0; i < order.length; i++) { if (order[i] === 'home' || (LEN && done >= LEN)) break out; todW = [0, .4, .85, 1.1, 1.5][Math.min(done, 4)]; done++; dog.mood = order[i] === 'rest' ? 'tired' : carry; scene = 'stroll'; yield* ACT.stroll(); scene = order[i]; yield* ACT[order[i]](); if (TRY) { log.push(order[i]); if (done % 2) yield* talkAct(order[i]); } scene = ''; focus = null; sitWant = 0; carry = AFTER[order[i]] || ''; }
+      for (var i = 0; i < order.length; i++) { if (order[i] === 'home' || (LEN && done >= LEN)) break out; todW = [0, .4, .85, 1.1, 1.5][Math.min(done, 4)]; done++; dog.mood = order[i] === 'rest' ? 'tired' : carry; scene = 'stroll'; yield* ACT.stroll(); scene = order[i]; yield* ACT[order[i]](); if (TRY) { log.push(order[i]); if (done % 2) yield* talkAct(order[i]); else told = false; if (i === extraAt && done <= LEN) { scene = extra; focus = null; yield* ACT[extra](); } } scene = ''; focus = null; sitWant = 0; carry = AFTER[order[i]] || ''; }
       if (!only) { var last = order[order.length - 1]; do { order.sort(function () { return R() - 0.5; }); } while (order[0] === last); }
     }
     dog.mood = 'tired'; if (!TRY) { scene = 'stroll'; yield* ACT.stroll(); } scene = 'home'; yield* ACT.home();
