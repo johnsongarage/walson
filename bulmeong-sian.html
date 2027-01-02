@@ -149,7 +149,7 @@
   var sitIm = function (b) { return img('icons/bulmeong/' + (b === 'beagle_flat' ? 'beagle_lie' : b) + '.webp?v=1'); }, walkIm = function (b) { return img('icons/plaza/' + b + '.webp?v=2'); };
   ['beagle', 'corgi', 'maltese', 'beagle_flat'].forEach(sitIm); ['beagle', 'corgi', 'maltese'].forEach(walkIm);
   // 멍카페 그림 — 방은 받기 전까지 기다리고, 못 받으면 코드로 그린 방
-  var PIC = {}, noRoom = false; if (CAFE) { ['room', 'room_near', 'cat', 'barista', 'cup', 'cup0', 'logs', 'yams', 'basket', 'pendant', 'log', 'ember', 'pile', 'foil', 'h_raw', 'h_good', 'h_crust', 'h_coal', 'bite'].forEach(function (k) { PIC[k] = img('icons/bulmeong/' + k + '.webp?v=2'); }); ['room', 'room_near'].forEach(function (k) { PIC[k].addEventListener('load', function () { if (art('room')) fit(); }); }); PIC.room.onerror = function () { noRoom = true; fit(); }; }
+  var PIC = {}, noRoom = false; if (CAFE) { ['room', 'room_near', 'cat', 'barista', 'cup', 'cup0', 'logs', 'yams', 'basket', 'pendant', 'log', 'ember', 'pile', 'foil', 'h_raw', 'h_good', 'h_crust', 'h_coal', 'bite', 'flame'].forEach(function (k) { PIC[k] = img('icons/bulmeong/' + k + '.webp?v=2'); }); ['room', 'room_near'].forEach(function (k) { PIC[k].addEventListener('load', function () { if (art('room')) fit(); }); }); PIC.room.onerror = function () { noRoom = true; fit(); }; }
   function art(k) { return PIC[k] && PIC[k].rdy ? PIC[k] : null; }
   function can(w, h) { var c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; }
   function shadeIn(c, fill) { var x = c.getContext('2d'), keep = can(c.width, c.height); keep.getContext('2d').drawImage(c, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = fill; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(keep, 0, 0); x.globalCompositeOperation = 'source-over'; }
@@ -261,7 +261,7 @@
     // 앞쪽 작은 러그와 방석
     [[474, 1066, 178, 58, '#56664f', '#c9b88c'], [40, 1000, 126, 36, '#a9634a', '#e0b98a']].forEach(function (q) { x.fillStyle = q[4]; x.beginPath(); x.ellipse(q[0], q[1], q[2], q[3], 0, 0, TAU); x.fill(); x.stroke(); x.strokeStyle = q[5]; x.lineWidth = 5; x.beginPath(); x.ellipse(q[0], q[1], q[2] - 16, q[3] - 8, 0, 0, TAU); x.stroke(); x.strokeStyle = OUT; x.lineWidth = 2.4; });
   }
-  var PROP = { chair: 'soft/plain/plain_armchair', sofa: 'soft/new/house_sofa', plant: 'soft/new/house_plant', table: 'azit-hd/hotel_table', bag: 'soft/plain/plain_beanbag', lamp: 'bulmeong/lamp', bone: 'azit-hd/toy_bone', chick: 'azit-hd/toy_chicken', ball: 'azit-hd/ball_tennis', stool: 'soft/plain/plain_stool' }, props = {}, poses = {};
+  var PROP = { chair: 'bulmeong/chair', sofa: 'bulmeong/sofa', plant: 'soft/new/house_plant', table: 'azit-hd/hotel_table', bag: 'soft/plain/plain_beanbag', lamp: 'bulmeong/lamp', bone: 'azit-hd/toy_bone', chick: 'azit-hd/toy_chicken', ball: 'azit-hd/ball_tennis', stool: 'soft/plain/plain_stool' }, props = {}, poses = {};
   function prop(k) { var p = props[k]; if (!p) { p = props[k] = { im: new Image() }; p.im.onload = function () { var q = Math.min(1, 620 / p.im.width), c = can(p.im.width * q, p.im.height * q); c.getContext('2d').drawImage(p.im, 0, 0, c.width, c.height); if (k !== 'lamp') shadeIn(c, k === 'plant' ? '#8a7a72' : '#c49a82'); p.c = c; }; p.im.src = 'icons/' + PROP[k] + '.webp'; } return p.c; }
   var BANG = { beagle: 28, corgi: 33, shiba: 31, golden: 38, pom: 37, dachs: 32, bichon: 46, bordercollie: 30, chihuahua: 50, jindo: 31, poodle: 31, frenchie: 42, shihtzu: 18, husky: 30, yorkie: 39, spitz: 36, cocker: 15, minpin: 24, sheltie: 28, maltipoo: 39, greyhound: 28, chihuahua_long: 53, bedlington: 25, schnauzer: 37 };   // 배 보이는 그림이 들려 있는 각도
   function level(c, b) {   // 그만큼 돌려 등이 바닥에 닿게, 빈 둘레는 잘라 낸다
@@ -273,19 +273,19 @@
   function poseK(k, n) { var id = 'k ' + k + n; if (poses[id]) return poses[id]; var K = KIND[k], im = walkIm(K.src); if (!im.rdy) return null; var q = D.breeds[K.src].cuts[n], c = can(q[2], q[3] + 8); c.getContext('2d').drawImage(im, q[0], q[1], q[2], q[3], 0, 8, q[2], q[3]); if (n === 'belly') c = level(c, K.src); if (K.tint) shadeIn(c, K.tint); shadeIn(c, '#cfa18a'); return (poses[id] = { c: c, r: rimOf(c) }); }
   function neck(c) { var w = c.width, h = Math.round(c.height * .34), a = c.getContext('2d').getImageData(0, 0, w, h).data, sx = 0, n = 0; for (var y = 0; y < h; y += 3) for (var x = 0; x < w; x += 3) if (a[(y * w + x) * 4 + 3] > 120) { sx += x; n++; } return n ? sx / n : w / 2; }   // 머리 가운데
   // 가구 [무엇, 가운데 x, 바닥 y, 폭, 뒤집기] · 개 {종, x, 바닥 y, 앞뒤 차례, 키, 자세들}
-  var FURN = [['chair', -88, 776, 172], ['lamp', 586, 650, 74], ['sofa', 520, 818, 256], ['table', 474, 1014, 150, 'two'], ['table', 84, 1262, 158], ['stool', 200, 1292, 84], ['plant', -128, 1352, 210], ['bag', 566, 1352, 214]];
+  var FURN = [['chair', -72, 852, 232], ['lamp', 586, 650, 74], ['sofa', 489, 852, 280], ['table', 474, 1014, 150, 'two'], ['table', 84, 1262, 158], ['stool', 200, 1292, 84], ['plant', -128, 1352, 210], ['bag', 566, 1352, 214]];
   // 손님 — 올 때마다 다르다. CROWD 0 한산 · 1 보통 · 2 북적
   var FROM = CAFE && Q.get('from') === 'walk', CROWD = Q.get('crowd') ? clamp(+Q.get('crowd') || 0, 0, 2) : [0, 0, 0, 1, 1, 1, 1, 2, 2, 2][Math.floor(Math.random() * 10)];
   var FIREN = [1, 2, 2][CROWD], LIM = [[1, 2], [2, 4], [3, 5]][CROWD];   // 불 앞 손님 수, 둘레 손님의 가장 적을 때·많을 때
   // 자리 — at [x, 바닥 y, 앞뒤 차례, 키, 뒤집기], f 내려서는 곳, eat 먹는 곳, via 거쳐 가는 곳, on 가구 위
   var PLACES = [
-    { n: 'fire', at: [48, 714, 714, 206, 0], f: [20, 866], eat: [20, 866], ps: ['sleep'] },
-    { n: 'sofa', at: [508, 752, 819, 204, 1], f: [462, 900], eat: [452, 900], on: 1, right: 1 },
+    { n: 'fire', at: [44, 716, 716, 200, 0], f: [20, 866], eat: [20, 866], ps: ['sleep'] },
+    { n: 'sofa', at: [492, 784, 853, 196, 1], f: [440, 910], eat: [430, 910], on: 1, right: 1 },
     { n: 'rug', at: [40, 1006, 1006, 240, 0], f: [40, 1006], eat: [40, 1006] },
-    { n: 'chair', at: [-84, 728, 777, 184, 0], f: [-60, 880], eat: [-40, 880], on: 1 },
+    { n: 'chair', at: [-78, 780, 853, 184, 0], f: [-40, 910], eat: [-20, 910], on: 1 },
     { n: 'mid', at: [236, 1150, 1150, 246, 0], f: [236, 1150], eat: [236, 1150], right: 1 },
     { n: 'bag', at: [566, 1292, 1353, 246, 1], f: [420, 1240], eat: [400, 1240], via: [[290, 1120]], on: 1, right: 1 }
-  ], HUB = [330, 872], LHUB = [-24, 880], DIN = [-40, 650];
+  ], HUB = [330, 872], LHUB = [30, 890], DIN = [20, 640], AISLE = [78, 762];   // AISLE 의자 오른쪽으로 돌아가는 길
   var POOL = Object.keys(D.breeds).filter(function (b) { return ['beagle', 'corgi', 'maltese', 'schnauzer', 'sketch'].indexOf(b) < 0; });   // 불 앞 개들·바리스타와 겹치지 않게
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var k = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[k]; a[k] = t; } return a; }
   var SIDEB = ['shiba', 'dachs', 'jindo', 'husky', 'spitz', 'minpin', 'greyhound', 'bedlington'];   // 서고 걷는 그림이 옆을 보는 견종
@@ -355,7 +355,7 @@
     g.save(); g.translate(KT.k === 3 ? 330 : 314, MY - 11); g.scale(q, q); g.save(); g.scale(1 + sq, 1 + b - sq); g.drawImage(c, sx, 0, 420, L + 4, -210, -L, 420, L + 4); g.restore(); for (i = 0; i < 24; i++) { var u = i / 24, h = 96 / 24; g.drawImage(c, sx, L + 4 + i * h, 420, h + 1, -210 + sw * 3 * u * u, 4 + i * h, 420, h + 1); } g.restore();
   }
   function drawFurn(f) {
-    var c = prop(f[0]); if (!c) return; var h = f[3] * c.height / c.width; g.fillStyle = 'rgba(28,12,12,.34)'; g.beginPath(); g.ellipse(f[1], f[2] - f[3] * .07, f[3] * .46, f[3] * .13, 0, 0, TAU); g.fill(); g.drawImage(c, f[1] - f[3] / 2, f[2] - h, f[3], h);
+    var c = prop(f[0]); if (!c) return; var h = f[3] * c.height / c.width; g.fillStyle = 'rgba(28,12,12,.34)'; g.beginPath(); if (f[0] === 'chair' || f[0] === 'sofa') g.ellipse(f[1] + (f[0] === 'sofa' ? 22 : -22), f[2] - 20, f[3] * .47, 26, 0, 0, TAU); else g.ellipse(f[1], f[2] - f[3] * .07, f[3] * .46, f[3] * .13, 0, 0, TAU); g.fill(); g.drawImage(c, f[1] - f[3] / 2, f[2] - h, f[3], h);
     if (f[4] === 'two' && PAIR.length) mug(f[1], f[2] - h + 30, 1.15, 2);
   }
   function glowAt(x, y, rad, a) { var q = g.createRadialGradient(x, y, 2, x, y, rad); q.addColorStop(0, 'rgba(255,196,110,' + a + ')'); q.addColorStop(1, 'rgba(255,170,80,0)'); g.fillStyle = q; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
@@ -403,7 +403,7 @@
   function put(x, y, k, secs) { var m = { mug: 1, x: x, y: y, k: k, t: 40, fill: 1, drain: secs || 0 }; mugs.push(m); if (mugs.length > 5) mugs.shift(); return m; }
   function sips(d, n) { for (var i = 0; i < n; i++) later(.3 + i * .6, function () { if (DOG) DOG.play('lick', { v: .18, r: rr(.95, 1.1) }); }); }
   // 손님들의 일 — 한 번에 하나. 일어나면 바닥으로 내려서고(getUp), 끝나면 제자리로(back)
-  function outOf(s, door) { var v = (s.via || []).slice().reverse(); return [s.f].concat(v, door ? (s.right ? [HUB, [150, 890], LHUB] : s.n === 'rug' ? [LHUB] : []) .concat([DIN, [DOOR.x, DOOR.y]]) : [HUB]); }
+  function outOf(s, door) { var v = (s.via || []).slice().reverse(); return [s.f].concat(v, door ? (s.right ? [HUB, [150, 890], LHUB] : s.n === 'rug' ? [LHUB] : []) .concat([AISLE, DIN, [DOOR.x, DOOR.y]]) : [HUB]); }
   function into(s, door) { return outOf(s, door).reverse(); }
   function getUp(d, f) { d.act = ''; d.roll = 0; d.force = 'stand'; d.pop = 1; later(1.2, function () { d.y = d.z; f(); }); }
   function fin(d) { home1(d); story = ''; }
@@ -628,11 +628,17 @@
   var TONGUE = [[-38, 36, 52, 1.7], [36, 38, 58, 2.3], [-17, 46, 86, 1.3], [18, 44, 76, 1.9], [0, 52, 104, 1.05]];
   function wood(x, y, l, r, a) { g.save(); g.translate(x, y); g.rotate(a); g.strokeStyle = OUT; g.lineWidth = 2.2; g.fillStyle = '#6b3d29'; rrect(g, -l / 2, -r, l, r * 2, r); g.fill(); g.stroke(); g.fillStyle = '#d39a66'; g.beginPath(); g.ellipse(l / 2 - r * .6, 0, r * .62, r * .84, 0, 0, TAU); g.fill(); g.lineWidth = 1.4; g.stroke(); g.restore(); }
   function billet(x, y, l, r0, a) { if (art('log')) stick('log', '#e6c3a6', x, y, l * 1.06, a); else wood(x, y, l, r0, a); }
+  var fcv = null, FR = 400;
+  function blaze(hh) {   // 불꽃 그림 여섯 장면을 차례로 겹치고, 위로 갈수록 좌우로 흔들리게 가로로 얇게 나눠 그린다
+    if (!fcv) fcv = can(FR, FR); var x = fcv.getContext('2d'), im = art('flame'), p = T * (calm ? .7 : 4.6) + Math.sin(T * .9) * .5, i = Math.floor(p), u = ease(p - i), a = ((i % 6) + 6) % 6, b = (a + 1) % 6, k = calm ? .25 : 1;
+    x.clearRect(0, 0, FR, FR); [[a, 1 - u], [b, u]].forEach(function (q, n) { x.globalCompositeOperation = n ? 'lighter' : 'source-over'; x.globalAlpha = q[1]; for (var y = 0; y < FR; y += 4) { var up = Math.max(0, 1 - y / 360), dx = (Math.sin(T * 5.3 + y * .019) * 11 + Math.sin(T * 8.1 + y * .034) * 4) * Math.pow(up, 1.3) * k; x.drawImage(im, q[0] * FR, y, FR, 4, dx, y, FR, 4); } });
+    var w = 182, h = 182 * hh; g.drawImage(fcv, FX - w / 2, FY + 2 - h * .9, w, h);
+  }
   function fire() {
     g.save(); hole(g); g.clip(); var hh = clamp(heat, .8, 1.5), m = calm ? .35 : 1;
     g.globalCompositeOperation = 'lighter'; var gl = g.createRadialGradient(FX, FY - 40, 4, FX, FY - 40, 120); gl.addColorStop(0, 'rgba(255,140,50,' + .55 * flick + ')'); gl.addColorStop(1, 'rgba(255,90,20,0)'); g.fillStyle = gl; g.fillRect(OP.x0, OP.top, 160, 180); g.globalCompositeOperation = 'source-over';
     if (!art('pile')) { wood(FX - 12, FY + 1, 92, 8, -.16); wood(FX + 14, FY + 1, 90, 8, Math.PI + .2); }
-    [['#e2562a', 1, 1], ['#f98a2c', .8, .8], ['#ffc04a', .58, .6], ['#fff0b0', .34, .36]].forEach(function (c, ci) {
+    if (art('flame')) blaze(hh); else [['#e2562a', 1, 1], ['#f98a2c', .8, .8], ['#ffc04a', .58, .6], ['#fff0b0', .34, .36]].forEach(function (c, ci) {
       g.fillStyle = c[0]; TONGUE.forEach(function (t, i) { var n = Math.sin(T * (5.1 * t[3]) + i * 2.1) * .5 + Math.sin(T * (8.3 * t[3]) + i * 4.7) * .3; flame(FX + t[0] * (1 - ci * .06), FY + 2, t[1] * c[1], t[2] * c[2] * hh * (1 + n * .2 * m), (Math.sin(T * 2.6 * t[3] + i * 1.9) * 10 + n * 5) * m * c[2]); });
     });
     if (art('pile')) stick('pile', '#f0c8a8', FX, FY - 11, 112, 0); else wood(FX, FY + 8, 104, 9, .03);

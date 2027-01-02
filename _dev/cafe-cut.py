@@ -105,3 +105,25 @@ for i, k in enumerate(['log', 'ember', 'pile', 'foil', 'h_raw', 'h_good', 'h_cru
     c, r = i % 3, i // 3
     x0, y0 = round(c * 2000 / 3), round(r * 2000 / 3)
     save(cell(a, c, r, 3, 3), k, {'bite': 90}.get(k, 220), (x0 + 60, y0 + 150, x0 + 612, y0 + 525) if k[:2] == 'h_' else None)
+# 의자·소파(프롬프트 ㉖) — 오른쪽 앞다리에 겹친 생성기 표시 ✦ 는 왼쪽 앞다리로 바꿔 넣는다
+a = key('sofa')
+print('sofa src', a.shape)
+a[1192:, 1800:] = 0
+leg = a[1192:1250, 1330:1402].copy()
+a[1192:1250, 1853:1925] = leg
+for k, c in (('chair', 0), ('sofa', 1)):
+    save(cell(a, c, 0, 2, 1), k, 460 if k == 'chair' else 560)
+# 불꽃 여섯 장면(프롬프트 ㉙) — 검은 바탕은 밝기로 투명하게. 한 칸 400, 바닥선과 가운데는 칸마다 같다
+f = np.asarray(Image.open(os.path.join(SRC, 'flame.webp')).convert('RGB')).astype(float)
+yy, xx = np.mgrid[:f.shape[0], :f.shape[1]]
+f[(xx > 1866) & (yy > 1196) & (f.max(2) - f.min(2) < 90)] = 0
+al = np.clip((f.max(2) - 14) / 190, 0, 1)
+rgb = np.clip(f / np.maximum(al, .05)[..., None], 0, 255)
+rgb = np.where(al[..., None] >= 1, f, rgb)
+f = np.dstack([rgb, al * 255])
+sheet = Image.new('RGBA', (2400, 400))
+for i in range(6):
+    x0, y0 = i % 3 * f.shape[1] / 3, i // 3 * f.shape[0] / 2
+    im = Image.fromarray(f.round().astype('uint8'), 'RGBA').crop((round(x0), round(y0), round(x0) + 666, round(y0) + 666))
+    sheet.paste(im.resize((400, 400), Image.LANCZOS), (i * 400, 0))
+sheet.save(os.path.join(OUT, 'flame.webp'), quality=90, method=6)
