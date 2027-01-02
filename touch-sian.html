@@ -122,7 +122,7 @@
   // 보채기 — 손을 멈춘 뒤 흐른 시간(b)대로. 세 번까지만, 그다음엔 만족해서 엎드린다
   var BEG = [[1.7, function () { B.hy.s += 150; B.nod.s += 12; kick(1.2); snd('sniff1', .3); buzz(10); }], [2.5, function () { if (tired) return; B.hy.s += 190; B.nod.s += 14; B.tilt.s += 4; kick(1.6); snd('sniff2', .3); buzz(14); }],
     [4.5, function () { if (tired) { snd('yawn1', .25); setPose('lie'); petT = 0; return; } snd('whine1', .14, 1.1); }], [5.5, function () { buzz(10); }],
-    [8.2, function () { snd('yap1', .22); wag = 1; setPose('bow'); later(1.7, function () { if (pose === 'bow') setPose('sit'); }); }], [11.6, function () { setPose('lie'); petT = 0; snd('breath', .2); }]];
+    [8.2, function () { snd('yap1', .22); wag = 1; setPose('bow'); later(1.7, function () { if (pose === 'bow') setPose('sit'); }); }], [11.6, function () { setPose('lie'); petT = 0; }]];   // 헥헥 소리는 방에선 안 낸다(가르시아 "집에서 핵핵댈일이 없거든")
   function beg(t, b) {
     if (petT < .8) return; var side = clamp((tc.x - BX) * .05, -12, 12);
     while (begI < BEG.length && b > BEG[begI][0]) { var q = BEG[begI++]; if (b - q[0] < .5 || begI === BEG.length) q[1](); } if (pose !== 'sit') return;
@@ -131,7 +131,7 @@
     else if (b < 7) { var w = Math.max(0, Math.sin((b - 4.4) * 4.8)); B.paw.to = 1.1 * w; t.tilt = -.7; t.nod = -.3 + .5 * w; t.hy = 6 * w; t.lean = -.12 * w; wagTo = .8; } else { t.tilt = .6; t.nod = -.2; wagTo = .9; }
   }
   function petted(dt) {   // 쓰는 동안 — 보채던 중이면 반기고, 다시 처음부터
-    petT += dt; begI = 0; if (begged) { begged = false; kick(3); wag = 1; B.hy.s -= 60; calmT += 2; snd('pant', .16); } B.paw.to = 0;
+    petT += dt; begI = 0; if (begged) { begged = false; kick(3); wag = 1; B.hy.s -= 60; calmT += 2; } B.paw.to = 0;
     if (pose === 'lie' && !tired && tc.love > .7) setPose('sit');   // 엎드렸다가도 만져 주면 벌떡
   }
   function setDay(v) { tired = v; $('day').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(!!+b.dataset.d === v)); }); after = []; calmT = petT = 0; begged = false; eyeTo = 0; if (pose !== 'sit') setPose('sit'); if (v) { snd('yawn1', .22); eyeTo = 1; later(1.2, function () { eyeTo = 0; }); } say(v ? '산책하고 와서 나른해요' : '강아지를 꾹 눌러 보세요'); }
@@ -241,8 +241,8 @@
       if (sulk > 0) { t.turn = -1.5; t.tilt = -.6; t.nod = -.2; t.hx = -10; eyeTo = .55; wagTo = 0; }
       if (z !== 'earR' || !on) { if (B.paw2.to < .5) B.paw2.to = 0; }
       Object.keys(t).forEach(function (k) { B[k].to = t[k]; });
-      if (z === 'chest' && tc.love > 3.4) { snd('pant', .2); setPose('belly'); later(.1, function () { }); }   // 가슴을 오래 쓸면 배를 보인다
-      else if (AZ && !tired) { if (calmT > 7 && L > .6) { calmT = 0; snd('pant', .2); setPose('belly'); } }   // 오래 만져 주면 발라당 — 잠들지 않는다
+      if (z === 'chest' && tc.love > 3.4) { if (!AZ) snd('pant', .2); setPose('belly'); later(.1, function () { }); }   // 가슴을 오래 쓸면 배를 보인다
+      else if (AZ && !tired) { if (calmT > 7 && L > .6) { calmT = 0; setPose('belly'); } }   // 오래 만져 주면 발라당 — 잠들지 않는다
       else if (calmT > 9 && L > .6 && z !== 'chest') { eyeTo = 1; calmT = 0; setPose('lie'); later(.8, function () { snd('yawn1', .25); }); later(3.4, function () { if (pose === 'lie') setPose('sleep'); }); }   // 오래 쓸면 잠든다
     }
     if (AZ && tired && pose === 'lie' && after.length === 0 && calmT > 6) { calmT = 0; setPose('sleep'); }   // 나른한 날엔 엎드린 채 천천히 쓸어도 잠든다
