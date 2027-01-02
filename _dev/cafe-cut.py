@@ -92,7 +92,7 @@ m = np.clip(nd.gaussian_filter(m, 5) * 1.4, 0, 1)[..., None]
 src = np.roll(r, 95, 0)
 r = r * (1 - m) + src * m
 Image.fromarray(r.round().astype('uint8')).save(os.path.join(OUT, 'room.webp'), quality=88, method=6)
-# 불 앞 확대용 방(같은 그림을 1.49배로 받은 것) — 가장자리만 투명하게 풀어 방 위에 겹친다. 방에서의 자리는 bulmeong-sian.html roomPic
+# 불 앞 확대용 방(같은 그림을 1.46배로 받은 것) — 가장자리만 투명하게 풀어 방 위에 겹친다. 방에서의 자리는 bulmeong-sian.html roomPic
 n = np.asarray(Image.open(os.path.join(SRC, 'room_near.webp')).convert('RGB'))
 H, W = n.shape[:2]
 yy, xx = np.mgrid[:H, :W]
