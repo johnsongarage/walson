@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>본능 직업 시안 — 개가 원래 하는 짓에 직함 붙이기</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<meta name="theme-color" content="#f6efe6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Poor+Story&display=swap">
+<style>
+  /* 본능 직업 시안(2027-01-02 가르시아 "저거 외에 아예 새로운 역할극과 액션을 만들어서 … 개 특성을 살리고 사용자도 돈을 쓰고 싶은 욕구가 생기게끔" → "본능 직업 시안 만들기").
+     사람 직업을 입히는 대신 개가 원래 하는 짓 하나에 직함을 붙인다(묻기=보물 은행원, 킁킁=탐정, 파기=발굴 반장 …). 규칙은 role-instinct-engine.js, 셈은 node _dev/role-play2-sim.mjs.
+     이 화면: 왈슨(첫 직함 하나는 그냥 받음) + 다른 개 셋이 산책로에 있다. 가만히 둬도 저마다 하고, 아래 버튼으로 왈슨에게 시키거나 길을 눌러 보낸다.
+       [+ 겸직]에서 직함을 하나 더 골라 해 본다 → 마음에 들면 한 벌 그려 받기(값은 임시 숫자, 결제 없음).
+     돈 쓰는 자리에 운·뽑기·벌 없음. 개가 사 달라고 말하지 않는다. 해 보는 동안 할 수 있는 일은 산 뒤와 같다.
+     흉내인 것: 다른 개 셋은 규칙대로 도는 개(택배 기사·탐정·가수로 고정 — 은행원을 겸직하면 잘 이어지는 짝). 직함 옷 그림은 아직 없어 개는 맨몸(있는 카툰 자세 그림)이고 이름표만 단다.
+     물건·구덩이·깃발은 그림이 없어 도형으로 그림. 저장·보내기 없음. */
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body { font-family: 'Gowun Dodum', system-ui, sans-serif; font-size: 16px; line-height: 1.5; background: #f6efe6; color: #3a2e2a; }
+  button, select { font: inherit; color: inherit; cursor: pointer; }
+  .app { max-width: 480px; margin: 0 auto; min-height: 100vh; padding-bottom: 40px; }
+  .top { display: flex; align-items: center; gap: 4px; padding: 6px 8px 4px; }
+  .top a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: #6a574d; text-decoration: none; }
+  .top h1 { margin: 0; font-size: 20px; flex: 1; }
+  .top .cnt { margin-right: 10px; font-size: 14px; color: #6a574d; white-space: nowrap; }
+  .top .cnt b { color: #3a2e2a; font-size: 17px; }
+
+  .view { position: relative; margin: 0 12px; height: 330px; border-radius: 22px; overflow: hidden; background: #cfe6f1; touch-action: manipulation; }
+  .world { position: absolute; left: 0; top: 0; width: 820px; height: 330px; background: url(icons/gaemeong/bg-street.webp) 0 -10px / 820px 352px no-repeat; transition: transform .25s linear; will-change: transform; }
+  .world > * { position: absolute; }
+  .prop { bottom: 62px; transform: translateX(-50%); pointer-events: none; }
+  .dog { bottom: 40px; width: 0; transition: left .1s linear; pointer-events: none; z-index: 3; }
+  .dog img { position: absolute; left: 0; bottom: 0; translate: -50% 0; display: block; }
+  .dog.flip img { scale: -1 1; }
+  .dog .tag { position: absolute; left: 0; bottom: -18px; translate: -50% 0; padding: 0 8px; border-radius: 999px; background: rgba(255, 255, 255, .88); font-size: 12px; white-space: nowrap; }
+  .dog.mine .tag { background: #3a2e2a; color: #fff; }
+  .say { width: max-content; max-width: 180px; translate: -50% 0; padding: 5px 11px 4px; border-radius: 14px; background: #fff; font-family: 'Poor Story', 'Gowun Dodum', cursive; font-size: 17px; line-height: 1.2; text-align: center; word-break: keep-all;
+    box-shadow: 0 2px 0 rgba(90, 60, 40, .14); opacity: 0; transition: opacity .2s, left .1s linear; pointer-events: none; z-index: 5; }
+  .say.on { opacity: 1; }
+  .th { bottom: 46px; translate: -50% 0; transition: left .1s linear; pointer-events: none; z-index: 2; }
+  .th.held { bottom: 74px; z-index: 4; }
+  .th.treat { width: 16px; height: 10px; border-radius: 5px; background: #b9793f; border: 2px solid #6b4423; }
+  .th.ball { width: 16px; height: 16px; border-radius: 50%; background: #e2574c; border: 2px solid #8f2f28; }
+  .th.bone { width: 22px; height: 8px; border-radius: 4px; background: #fffdf6; border: 2px solid #8a766b; }
+  .th.guarded::after { content: ''; position: absolute; inset: -6px; border: 2px dashed #3a2e2a; border-radius: 8px; }
+  .sp { bottom: 42px; translate: -50% 0; pointer-events: none; z-index: 1; }
+  .sp.buried { width: 26px; height: 9px; border-radius: 50% 50% 0 0; background: #a98a63; }
+  .sp.buried.found { outline: 2px solid #d4483b; outline-offset: 3px; }
+  .sp.hole { width: 30px; height: 10px; border-radius: 50%; background: #6b5136; }
+  .sp.mound { width: 30px; height: 15px; border-radius: 50% 50% 0 0; background: #b89a72; }
+  .flag { bottom: 44px; width: 3px; height: 34px; background: #6b4423; pointer-events: none; z-index: 1; }
+  .flag::after { content: ''; position: absolute; left: 3px; top: 0; border: 7px solid transparent; border-left: 12px solid var(--c, #3a2e2a); }
+  .pass { bottom: 58px; transform: translateX(-50%); pointer-events: none; z-index: 1; }
+  .pass img { display: block; height: 96px; }
+  .cap { position: absolute; left: 12px; top: 10px; padding: 3px 11px; border-radius: 999px; background: rgba(255, 255, 255, .9); font-size: 13px; color: #6a574d; opacity: 0; transition: opacity .3s; z-index: 8; }
+  .cap.on { opacity: 1; }
+
+  h2 { margin: 16px 16px 6px; font-size: 17px; }
+  .titles { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 12px; align-items: center; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 14px; background: #fff; border: 2px solid #ead9c4; font-size: 16px; }
+  .chip small { color: #8a766b; font-size: 13px; }
+  .chip select { border: 0; background: transparent; min-height: 40px; font-size: 16px; }
+  .chip.try { border-color: #c98a4b; background: #fff8ee; }
+  .plus { min-height: 44px; padding: 0 16px; border-radius: 14px; border: 2px dashed #c98a4b; background: transparent; color: #8a5a22; }
+  .link { min-height: 44px; padding: 0 6px; border: 0; background: transparent; color: #8a766b; text-decoration: underline; font-size: 14px; }
+  .buy { margin: 8px 12px 0; padding: 10px 14px; border-radius: 16px; background: #fff8ee; border: 1px solid #ead9c4; display: flex; align-items: center; gap: 10px; font-size: 15px; }
+  .buy span { flex: 1; word-break: keep-all; }
+  .buy button, .sheet .main { min-height: 44px; padding: 0 16px; border: 0; border-radius: 14px; background: #c0455e; color: #fff; white-space: nowrap; }
+  .acts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 12px 0; }
+  .act { min-height: 50px; padding: 4px 6px; border: 0; border-radius: 14px; background: #3a2e2a; color: #fff; font-size: 16px; }
+  .hint { margin: 6px 16px 0; font-size: 14px; color: #8a766b; min-height: 21px; }
+  .scenes { margin: 0 12px; display: flex; flex-direction: column; gap: 8px; }
+  .sc { padding: 10px 14px; border-radius: 16px; background: #fff; font-size: 15px; line-height: 1.45; word-break: keep-all; animation: in .3s ease-out; }
+  .sc.mine { background: #fff8ee; border: 1px solid #ead9c4; }
+  .sc .hd { font-size: 13px; color: #8a766b; margin-bottom: 2px; }
+  .sc i { font-style: normal; color: #b9a797; }
+  .empty { margin: 0 16px; font-size: 15px; color: #8a766b; }
+  @keyframes in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  .dim { position: fixed; inset: 0; background: rgba(40, 30, 25, .45); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { width: 100%; max-width: 480px; max-height: 86vh; overflow: auto; padding: 18px 16px 22px; border-radius: 22px 22px 0 0; background: #f6efe6; }
+  .sheet h3 { margin: 0 0 4px; font-size: 19px; }
+  .sheet p { margin: 0 0 10px; font-size: 15px; color: #6a574d; word-break: keep-all; }
+  .pick { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 60px; margin-bottom: 8px; padding: 8px 14px; border: 0; border-radius: 16px; background: #fff; text-align: left; }
+  .pick b { display: block; font-size: 16px; font-weight: 400; }
+  .pick span { display: block; font-size: 13px; color: #8a766b; word-break: keep-all; }
+  .pick em { font-style: normal; color: #8a5a22; }
+  .pick > div { flex: 1; }
+  .pick > u { text-decoration: none; font-size: 14px; color: #8a5a22; white-space: nowrap; }
+  .sheet .row { display: flex; gap: 8px; margin-top: 12px; }
+  .sheet .row button { flex: 1; min-height: 48px; border: 0; border-radius: 14px; background: #fff; }
+  .sheet .row .main { background: #c0455e; color: #fff; }
+
+  details.memo { margin: 22px 12px 0; padding: 10px 14px; border-radius: 14px; background: #efe6da; font-size: 14px; color: #5a4a42; }
+  details.memo summary { cursor: pointer; min-height: 28px; }
+  details.memo ul { margin: 8px 0 6px; padding-left: 18px; }
+  details.memo li { margin-bottom: 5px; word-break: keep-all; }
+  table.sim { width: 100%; border-collapse: collapse; margin: 6px 0 8px; font-size: 13px; }
+  table.sim th, table.sim td { padding: 4px; border-bottom: 1px solid #decfbd; text-align: right; }
+  table.sim th:first-child, table.sim td:first-child { text-align: left; }
+  @media (prefers-reduced-motion: reduce) { .world, .dog, .th, .say, .cap { transition: none; } .sc { animation: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><a href="azit.html" aria-label="아지트로 돌아가기">‹ 아지트</a><h1>본능 직업</h1><span class="cnt">왈슨이 낀 장면 <b id="mineN">0</b></span></div>
+
+  <div class="view" id="view" role="img" aria-label="직함을 단 개 네 마리가 있는 산책로. 길을 누르면 왈슨이 그쪽으로 가요">
+    <div class="world" id="world"></div>
+    <span class="cap" id="cap"></span>
+  </div>
+
+  <h2>왈슨의 직함</h2>
+  <div class="titles" id="titles"></div>
+  <div class="buy" id="buy" hidden><span id="buytxt"></span><button type="button" id="buybtn">그려 받기</button></div>
+  <div class="acts" id="acts"></div>
+  <p class="hint" id="hint" aria-live="polite"></p>
+
+  <h2>방금 생긴 장면</h2>
+  <p class="empty" id="empty">개들이 한 일이 넷 넘게 이어지면 여기에 적혀요.</p>
+  <div class="scenes" id="scenes" aria-live="polite"></div>
+
+  <details class="memo">
+    <summary>시안 메모 · 2,000판 돌려 본 셈</summary>
+    <ul>
+      <li>사람 직업을 입히지 않고, 개가 원래 하는 짓에 직함을 붙였어요. 역할은 열 가지예요.</li>
+      <li>다른 개 셋은 규칙대로 도는 개예요. 택배 기사·탐정·가수로 고정했어요.</li>
+      <li>직함 옷 그림은 아직 없어요. 개는 지금 있는 카툰 자세 그림이고 이름표만 달았어요.</li>
+      <li>값 3,900원은 임시 숫자예요. 결제는 없어요.</li>
+    </ul>
+    <table class="sim">
+      <tr><th>2분 · 개 넷 · 열 역할 중 아무 넷</th><th>장면</th><th>빈 판</th><th>내 개가 낀 장면</th></tr>
+      <tr><td>한 마리 한 역할</td><td>0.84</td><td>55%</td><td>0.61</td></tr>
+      <tr><td>내 개만 역할 둘</td><td>1.33</td><td>36%</td><td>1.14</td></tr>
+      <tr><td>모두 역할 둘</td><td>2.56</td><td>7%</td><td>1.77</td></tr>
+      <tr><td>같은 역할 넷</td><td>0.23</td><td>85%</td><td>0.16</td></tr>
+    </table>
+    <ul>
+      <li>역할을 하나 더 가지면 내 개가 낀 장면이 0.61에서 1.14로 늘어요.</li>
+      <li>한 역할씩이면 절반이 2분 동안 장면이 없어요. 이 화면이 조용하면 그 때문이에요.</li>
+      <li>침대 시험관은 장면에 거의 못 껴요(0.10). 더 다듬어야 해요.</li>
+      <li>이 셈은 장면이 생기는지만 봐요. 돈을 쓰고 싶어질지는 알 수 없어요.</li>
+    </ul>
+  </details>
+</div>
+
+<div class="dim" id="dim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+
+<script src="role-instinct-engine.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var S = window.WalsonRoleInstinct, WW = 820, PRICE = 3900;
+  var ORDER = ['digger', 'banker', 'detective', 'courier', 'guard', 'realtor', 'teacher', 'singer', 'beggar', 'napper'];
+  var OTHERS = [{ name: '콩이', breed: 'beagle', role: 'courier' }, { name: '보리', breed: 'bordercollie', role: 'detective' }, { name: '두부', breed: 'corgi', role: 'singer' }];
+  // 셈에서 잘 이어진 짝(둘 다 있는 판에서 2분에 0.6개 넘게 같이 낌)
+  var PAIR = ['banker+courier', 'banker+detective', 'singer+teacher', 'courier+digger', 'banker+beggar', 'beggar+courier', 'courier+guard', 'detective+realtor'];
+  var POSE_W = { stand: 88, sniff: 96, bow: 90, growl: 94, lie: 90, belly: 88, sleep: 88, beg: 54, walk: 94 };
+  var FLAG_C = ['#3a2e2a', '#2f7fb8', '#3f9a62', '#c0455e'];
+  var G = 'icons/gaemeong/';
+  var st = { first: 'digger', second: '', own: false };   // second = 겸직 직함, own = 그려 받음
+  var game, els, thEls, spEls, flEls, passers, camX, timer, mineN, capT = 0;
+
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function px(x) { return 40 + x / 100 * (WW - 80); }
+  function src(breed, pose, t) { return 'icons/soft/' + breed + (pose === 'walk' ? '/walk6/' + (Math.floor(t * 8) % 6) : '/pose9/' + pose) + '.webp'; }
+  function pairs(a, b) { return PAIR.indexOf(a + '+' + b) >= 0 || PAIR.indexOf(b + '+' + a) >= 0; }
+  function myRoles() { return st.second ? [st.first, st.second] : [st.first]; }
+
+  function start() {
+    clearInterval(timer);
+    var cast = [myRoles()].concat(OTHERS.map(function (o) { return [o.role]; }));
+    game = S.create({ seed: Math.floor(Math.random() * 1e9) + 1, cast: cast, names: ['왈슨'], fx: true });
+    var w = $('world'); w.textContent = ''; els = []; thEls = {}; spEls = {}; flEls = {}; passers = []; camX = -1; mineN = 0;
+    var cart = el('img', 'prop'); cart.src = G + 'cart.webp'; cart.alt = ''; cart.style.left = px(game.W.cart + 6) + 'px'; cart.style.height = '96px'; w.appendChild(cart);
+    game.W.dogs.forEach(function (d, i) {
+      var breed = i ? OTHERS[i - 1].breed : 'pom', box = el('div', 'dog' + (i ? '' : ' mine')), im = el('img'); im.alt = ''; box.appendChild(im);
+      box.appendChild(el('span', 'tag', (i ? OTHERS[i - 1].name : '왈슨') + ' · ' + d.roles.map(function (r) { return S.ROLES[r].short; }).join('·')));
+      box.style.bottom = (38 + (i % 2) * 12) + 'px'; box.style.zIndex = String(4 - (i % 2));
+      var say = el('div', 'say'); say.style.bottom = (140 + i * 26) + 'px'; w.appendChild(box); w.appendChild(say);
+      els.push({ box: box, im: im, say: say, breed: breed, cur: '', t: 0 });
+      ['stand', 'sniff', 'bow', 'growl', 'lie', 'belly', 'sleep', 'beg'].forEach(function (p) { new Image().src = src(breed, p, 0); });
+      for (var k = 0; k < 6; k++) new Image().src = 'icons/soft/' + breed + '/walk6/' + k + '.webp';
+    });
+    $('mineN').textContent = '0'; $('scenes').textContent = ''; $('empty').hidden = false; $('hint').textContent = '';
+    panel(); timer = setInterval(tick, 100);
+  }
+
+  // 직함 줄 · 하는 일 버튼 · 그려 받기 줄
+  function panel() {
+    var t = $('titles'); t.textContent = '';
+    var c1 = el('label', 'chip'), sel = el('select'); sel.setAttribute('aria-label', '첫 직함');
+    ORDER.forEach(function (r) { if (r === st.second) return; var o = el('option', '', S.ROLES[r].name); o.value = r; sel.appendChild(o); });
+    sel.value = st.first; sel.addEventListener('change', function () { st.first = sel.value; start(); });
+    c1.appendChild(sel); c1.appendChild(el('small', '', '첫 직함')); t.appendChild(c1);
+    if (st.second) {
+      var c2 = el('span', 'chip' + (st.own ? '' : ' try'), S.ROLES[st.second].name); c2.appendChild(el('small', '', st.own ? '겸직' : '해 보는 중')); t.appendChild(c2);
+      var ch = el('button', 'link', st.own ? '' : '다른 직함 해 보기'); ch.type = 'button'; ch.addEventListener('click', pickSheet); if (!st.own) t.appendChild(ch);
+    } else { var p = el('button', 'plus', '+ 겸직 해 보기'); p.type = 'button'; p.addEventListener('click', pickSheet); t.appendChild(p); }
+    $('buy').hidden = !(st.second && !st.own);
+    if (st.second && !st.own) $('buytxt').textContent = S.ROLES[st.second].name + ' 한 벌 그려 받기 · ' + PRICE.toLocaleString() + '원';
+    var a = $('acts'); a.textContent = '';
+    myRoles().forEach(function (r) {
+      var b = el('button', 'act', S.ROLES[r].btn); b.type = 'button';
+      b.addEventListener('click', function () { $('hint').textContent = game.command(0, r) ? '' : '지금은 그럴 게 없어요. 물건이나 자리가 생기면 해요.'; });
+      a.appendChild(b);
+    });
+  }
+  function sheet(build) { var s = $('sheet'); s.textContent = ''; build(s); $('dim').hidden = false; var f = s.querySelector('button'); if (f) f.focus(); }
+  function close() { $('dim').hidden = true; }
+  function pickSheet() {
+    sheet(function (s) {
+      s.appendChild(el('h3', '', '겸직 해 보기')); s.appendChild(el('p', '', '직함을 하나 더 달면 왈슨이 할 줄 아는 짓이 하나 늘어요. 먼저 해 보고 정해요.'));
+      ORDER.forEach(function (r) {
+        if (r === st.first) return;
+        var b = el('button', 'pick'), d = el('div'); b.type = 'button'; d.appendChild(el('b', '', S.ROLES[r].name)); d.appendChild(el('span', '', S.ROLES[r].does));
+        var mates = OTHERS.filter(function (o) { return pairs(r, o.role); }).map(function (o) { return o.name + '(' + S.ROLES[o.role].short + ')'; });
+        if (mates.length) { var m = el('span'); m.appendChild(el('em', '', '지금 ' + mates.join(', ') + '와 잘 이어져요')); d.appendChild(m); }
+        b.appendChild(d); b.appendChild(el('u', '', '해 보기'));
+        b.addEventListener('click', function () { st.second = r; st.own = false; close(); start(); });
+        s.appendChild(b);
+      });
+      var row = el('div', 'row'), x = el('button', '', '닫기'); x.type = 'button'; x.addEventListener('click', close); row.appendChild(x); s.appendChild(row);
+    });
+  }
+  function buySheet() {
+    sheet(function (s) {
+      var n = S.ROLES[st.second].name;
+      s.appendChild(el('h3', '', n + ' 한 벌 그려 받기'));
+      s.appendChild(el('p', '', '왈슨을 ' + n + ' 모습으로 아홉 컷 그려요. ' + PRICE.toLocaleString() + '원, 한 번만 내요. 안 닮으면 돈 안 받고 다시 그려요.'));
+      s.appendChild(el('p', '', '시안이라 실제로 돈이 나가지 않아요.'));
+      var row = el('div', 'row'), no = el('button', '', '나중에'), ok = el('button', 'main', '그려 받기'); no.type = ok.type = 'button';
+      no.addEventListener('click', close); ok.addEventListener('click', function () { st.own = true; close(); panel(); $('hint').textContent = n + ' 겸직이 됐어요.'; });
+      row.appendChild(no); row.appendChild(ok); s.appendChild(row);
+    });
+  }
+  $('buybtn').addEventListener('click', buySheet);
+  $('dim').addEventListener('click', function (e) { if (e.target === $('dim')) close(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+
+  function sync(map, list, make, upd) {
+    var seen = {};
+    list.forEach(function (o) { var n = map[o.id]; if (!n) { n = make(o); $('world').appendChild(n); map[o.id] = n; } upd(n, o); seen[o.id] = 1; });
+    Object.keys(map).forEach(function (id) { if (!seen[id]) { map[id].remove(); delete map[id]; } });
+  }
+  function tick() {
+    if (document.hidden) return;
+    game.step(0.1);
+    var W = game.W, w = $('world'), now = Date.now();
+    W.dogs.forEach(function (d, i) {
+      var o = els[i], x = px(d.x), pose = d.goal ? 'walk' : d.pose, s = src(o.breed, pose, W.t);
+      o.box.style.left = x + 'px'; o.say.style.left = x + 'px'; o.box.classList.toggle('flip', d.dir < 0);
+      if (o.cur !== s) { o.cur = s; o.im.src = s; o.im.style.width = POSE_W[pose] + 'px'; }
+      if (o.t && now > o.t) { o.say.classList.remove('on'); o.t = 0; }
+    });
+    sync(thEls, W.items, function (it) { return el('span', 'th ' + it.kind); }, function (n, it) { n.style.left = px(it.x) + 'px'; n.classList.toggle('held', it.held); n.classList.toggle('guarded', it.guard >= 0 && !it.held); });
+    sync(spEls, W.spots.filter(function (s) { return s.type !== 'sleeper'; }), function (s) { return el('span', 'sp ' + s.type); }, function (n, s) { n.style.left = px(s.x) + 'px'; n.classList.toggle('found', !!s.found); });
+    sync(flEls, W.flags, function (f) { var n = el('span', 'flag'); n.style.setProperty('--c', FLAG_C[f.owner]); return n; }, function (n, f) { n.style.left = px(f.x) + 'px'; });
+    passers = passers.filter(function (p) { p.x += 26 * 0.1; p.n.style.left = px(p.x) + 'px'; if (p.x > 112) { p.n.remove(); return false; } return true; });
+    W.fx.splice(0).forEach(function (f) {
+      if (f.type === 'say') { var o = els[f.dog]; o.say.textContent = f.text; o.say.classList.add('on'); o.t = now + 2200; }
+      else if (f.type === 'world') {
+        var e = W.ev[W.ev.length - 1], txt = { cartdrop: '수레에서 간식이 떨어졌어요', ballin: '공이 굴러왔어요', siren: '멀리서 사이렌이 울려요', bike: '자전거가 지나가요', cartgive: '수레에서 간식이 나왔어요' }[f.kind];
+        if (txt) { $('cap').textContent = txt; $('cap').classList.add('on'); capT = now + 2600; }
+        if (f.kind === 'bike') { var n = el('div', 'pass'), im = el('img'); im.src = G + 'bike.webp'; im.alt = ''; n.appendChild(im); w.appendChild(n); passers.push({ n: n, x: -10 }); }
+      } else if (f.type === 'scene') addScene(f.scene);
+    });
+    if (capT && now > capT) { $('cap').classList.remove('on'); capT = 0; }
+    var vw = $('view').clientWidth, tx = Math.max(0, Math.min(WW - vw, px(W.dogs[0].x) - vw / 2));
+    if (Math.abs(tx - camX) > 1) { camX = tx; w.style.transform = 'translateX(' + (-tx) + 'px)'; }
+  }
+  function addScene(sc) {
+    $('empty').hidden = true; if (sc.mine) { mineN++; $('mineN').textContent = String(mineN); }
+    var box = el('div', 'sc' + (sc.mine ? ' mine' : ''));
+    box.appendChild(el('div', 'hd', (sc.mineStart ? '왈슨이 시작한 장면 · ' : sc.mine ? '왈슨이 낀 장면 · ' : '') + sc.dogs + '마리 · ' + sc.depth + '번 이어짐' + (sc.loop ? ' · 돌아옴' : '')));
+    sc.path.forEach(function (p, i) { if (i) box.appendChild(el('i', '', ' → ')); box.appendChild(el('span', '', p.txt)); });
+    var list = $('scenes'); list.insertBefore(box, list.firstChild); while (list.children.length > 6) list.lastChild.remove();
+  }
+  $('view').addEventListener('click', function (e) {
+    var r = $('view').getBoundingClientRect(); game.moveTo(0, Math.max(4, Math.min(96, (e.clientX - r.left + camX - 40) / (WW - 80) * 100)));
+  });
+  window.__instinct = function () { return game; };   // 점검용
+  start();
+})();
+</script>
+</body>
+</html>
