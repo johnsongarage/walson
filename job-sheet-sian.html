@@ -77,6 +77,7 @@
     <div class="panel">
       <div class="row">
         <select id="dog" aria-label="견종"></select>
+        <select id="style" aria-label="그림체"><option value="cartoon">카툰</option><option value="pixel">도트(12월 판)</option></select>
         <button type="button" class="b" id="ref">① 견종 그림 받기</button>
         <button type="button" class="b main" id="copy">② 프롬프트 복사</button>
         <button type="button" class="b" id="savename">저장 이름 복사</button>
@@ -214,15 +215,20 @@
     'Draw the fur with the outline and the shading, not only the color: on a fluffy, long or curly coat the dark outline is never one smooth line - it breaks into small tufts, curls or hanging strands, and little clusters of lighter and darker shades inside the coat show the locks. On a white or cream coat keep those shades very light so the dog still reads as white.';
 
   function build(job, d) {
-    var L = [];
+    var L = [], cartoon = $('style').value === 'cartoon';
     L.push('Use the dog in the FIRST attached image as the only character reference' + (d.en ? ' (breed: ' + d.en + ')' : '') + '.');
     L.push('Draw a sprite sheet of THIS SAME DOG doing one job: 3 columns x 3 rows, nine equal cells, read left to right and top to bottom.');
-    L.push('THE OUTFIT: in all nine cells the dog wears ' + job.outfit + ' (the clothes fit a dog\'s body; the head, face and ears stay the real dog). The outfit is exactly the same in every cell - same colors, same details. Draw the clothes in the same pixel style; they never hide the face or ears.');
+    L.push('THE OUTFIT: in all nine cells the dog wears ' + job.outfit + ' (the clothes fit a dog\'s body; the head, face and ears stay the real dog). The outfit is exactly the same in every cell - same colors, same details. Draw the clothes in the same ' + (cartoon ? 'soft-cartoon' : 'pixel') + ' style as the dog; they never hide the face or ears.');
     L.push('DIRECTION: in all nine cells the body faces RIGHT (side or three-quarter view, nose toward the right edge). The head may turn a little toward the viewer so the face reads. Never mirror a cell.');
     L.push('Keep the face, eyes, coat colors, markings, ear shape and coat texture exactly like the reference in every cell. Legs are as furry as in the reference, with real paws.');
     if (d.coat !== 'short') L.push(FUR_LINES);
     L.push('Never draw a leash, lead or harness; if the reference has one, leave it out and fill in the fur it covered.');
-    L.push('Style: cute pixel art with chunky visible pixels and a dark outline, full body. The dog is the same size in every cell.');
+    if (cartoon) {   // 1/2 가르시아 "카툰으로 직업그림들 다시 받고" — 화풍 줄은 서버 그림 공장(supabase/functions/dog-sheet/index.ts STYLE)과 같은 말
+      L.push('Style: a clean soft-cartoon illustration, like a cozy mobile game character - a drawing, never a photo and never pixel art. A thick, rounded dark-brown outline, the same width all around; the outline touches the green background directly - NO white border, white rim or sticker outline.');
+      L.push('Soft cartoon shading: each color area has its base color plus ONE darker shade tone, blended softly on the underside of the head, the belly side and the back of the legs. White fur gets a soft cool-grey or cream shade so it does not look flat. Shading follows big shapes only - never individual hairs, no brush strokes, no pixels.');
+      L.push('Proportions (chibi), the same as the reference: a big head about 45 to 50 percent of the sitting height, a small round bean-shaped body, short stubby legs, round paws. Very few, big shapes: clothes details are a few bold simple lines and color bands, never fine texture - every cell must still read clearly when shown only 110 pixels tall.');
+      L.push('Full body. The dog is the same size in every cell.');
+    } else L.push('Style: cute pixel art with chunky visible pixels and a dark outline, full body. The dog is the same size in every cell.');
     L.push('Props: only small hand-held things named below, held in the front paws or standing on the ground next to the dog - no furniture, no desk, no counter, no kitchen, no room.');
     L.push('Row 1 - EVERYDAY, IN THE OUTFIT:');
     ROW1.forEach(function (c, i) { L.push('Cell ' + (i + 1) + ' - ' + c[2] + '.'); });
@@ -266,6 +272,7 @@
   });
   DOGS.forEach(function (d) { var o = document.createElement('option'); o.value = d.id; o.textContent = d.ko; $('dog').appendChild(o); });
   $('dog').value = dog.id;
+  $('style').addEventListener('change', function () { draw(); });
   $('dog').addEventListener('change', function () { dog = DOGS.filter(function (d) { return d.id === $('dog').value; })[0]; draw(); });
 
   var NAMES = ['o_sit', 'o_walk', 'o_happy', 'w1', 'w2', 'w3', 'r_proud', 'r_oops', 'r_tired'];
