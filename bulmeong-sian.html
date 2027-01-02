@@ -311,7 +311,7 @@
   function rest(d, dt) { d.t += dt; if (d.go) { stroll(d, dt); return; } d.pop = Math.max(0, d.pop - dt * 2.4); if (d.act) { d.at += dt; if (d.at >= d.len) d.act = ''; } if (d.roll > 0) { d.roll -= dt; if (d.roll <= 0) d.pop = 1; } }
   function restNow(d) { return d.force ? d.force : d.roll > 0 ? (d === HOST || SHUT.indexOf(d.b) >= 0 ? 'belly' : d.ps[d.i]) : d.ps[d.i]; }
   function drawRest(d) {
-    if (d.go) { var wp = pose(d.b, 'w' + Math.floor(d.t * 8) % 6), ws = d.h / 212; if (!wp) return; g.save(); g.translate(d.x, d.y); g.fillStyle = 'rgba(28,12,12,.34)'; g.beginPath(); g.ellipse(0, -3, wp.c.width * ws * .44, d.h * .07, 0, 0, TAU); g.fill(); g.translate(0, -Math.abs(Math.sin(d.t * 12.5)) * 2); g.scale((d.dir < 0 ? -1 : 1) * ws, ws); g.drawImage(wp.c, -wp.c.width / 2, -wp.c.height); if (d.carry) basketAt(wp.c); g.restore(); return; }
+    if (d.go) { var wp = pose(d.b, 'w' + Math.floor(d.t * 8) % 6), ws = d.h / 212; if (!wp) return; g.save(); g.translate(d.x, d.y); g.fillStyle = 'rgba(28,12,12,.34)'; g.beginPath(); g.ellipse(0, -3, wp.c.width * ws * .44, d.h * .07, 0, 0, TAU); g.fill(); g.translate(0, -Math.abs(Math.sin(d.t * 12.5)) * 2); g.scale((d.dir < 0 ? -1 : 1) * ws, ws); g.drawImage(wp.c, -wp.c.width / 2, -wp.c.height); if (d.carry) basketAt(wp.c, d.b, 8); g.restore(); return; }
     var k = restNow(d), P = pose(d.b, k); if (!P) return; var q = d.h / 206, sl = k === 'sleep', br = Math.sin(T * (sl ? 1.2 : 1.7) + d.ph) * (sl ? .018 : .008), sq = Math.sin(d.pop * Math.PI * 2) * .05 * d.pop;
     var a = d.at > 0 ? d.act : '', e = a ? ease(d.at / .6) * ease((d.len - d.at) / .7) : 0, ang = 0, lx = 0, nod = 0, rot = 0, sx = 0, up = 0, u = d.at / d.len;
     if (a === 'tilt') ang = d.side * .15 * e; else if (a === 'look') { lx = d.side * 9 * e; ang = d.side * .05 * e; } else if (a === 'hop') { ang = d.side * .08 * e; up = Math.abs(Math.sin(clamp(d.at - .5, 0, .9) / .9 * TAU)) * 5; }
@@ -368,9 +368,10 @@
   function hC(y) { return y < 740 ? 118 + (y - 594) * .806 : 236 + (y - 740) * .06; }
   function stroll(d, dt) { var q = d.go[0], ex = q[0] - d.x, ey = q[1] - d.y, L = Math.hypot(ex, ey), k = hC(d.y) * .72 * dt; if (Math.abs(ex) > 2) d.dir = ex < 0 ? -1 : 1; if (L > k) { d.x += ex / L * k; d.y += ey / L * k; } else { d.x = q[0]; d.y = q[1]; d.go.shift(); } d.z = d.y; d.h = hC(d.y) * (d.sz || 1); if (!d.go.length) { d.go = null; d.pop = 1; var f = d.cb; d.cb = null; if (f) f(); } }
   function send(d, path, cb) { d.go = path.slice(); d.cb = cb; d.act = ''; d.roll = 0; d.dir = path[0][0] < d.x ? -1 : 1; }
-  function muzzle(c) { if (c.mz) return c.mz; var w = c.width, h = Math.round(c.height * .6), a = c.getContext('2d').getImageData(0, 0, w, h).data; for (var x = w - 1; x > 0; x--) for (var y = 0; y < h; y++) if (a[(y * w + x) * 4 + 3] > 150) return (c.mz = [x, y]); return (c.mz = [w, h / 2]); }
-  function basketAt(c) {   // 입에 문 손잡이 바구니(개 그림 자로 그린다)
-    var m = muzzle(c), x = m[0] - c.width / 2 - 9, y = m[1] - c.height + 13, sw = Math.sin(T * 9) * .05; g.save(); g.translate(x, y); g.rotate(sw); basketPic(1); g.restore();
+  // 입 자리 — 그림 오른쪽 끝에서 왼쪽으로, 머리 꼭대기에서 아래로(견종마다 재서 적음). 걸을 때 [x, y], 서 있을 때 [x, y]
+  var MOUTH = { beagle: [18, 75, 18, 69], corgi: [30, 93, 16, 86], maltese: [30, 80, 14, 71], schnauzer: [28, 81], shiba: [14, 58], dachs: [14, 69], jindo: [14, 76], husky: [13, 94], spitz: [14, 76], minpin: [13, 101], greyhound: [26, 71], bedlington: [15, 71] };
+  function basketAt(c, b, pad, still) {   // 입에 문 손잡이 바구니(개 그림 자로 그린다). 입선 위로 나온 손잡이는 입안이라 가린다
+    var m = MOUTH[b]; if (!m) return; var x = c.width / 2 - m[still ? 2 : 0], y = m[still ? 3 : 1] + pad - c.height; g.save(); g.beginPath(); g.rect(x - 80, y - 1, 160, 160); g.clip(); g.translate(x, y + 1); g.rotate(Math.sin(T * 9) * .05); basketPic(1); g.restore();
   }
   function basketPic(full) {
     if (art('basket') && art('cup')) {   // 바구니 → 컵 → 바구니 앞면을 다시
@@ -462,7 +463,7 @@
   var LICK = { beagle: [251, 153], corgi: [197, 109], maltese: [192, 150] }, home = [158, 728], EAT = [138, 744];
   function eat() {
     me.h = 222; me.flip = false; me.show = 'stand'; var src = KIND[me.k].src, c = D.breeds[src].cuts.sniff, mx = me.x + (LICK[src][0] - c[2] / 2) * me.h / 206, bin, cup;
-    later(.7, function () { me.show = 'sniff'; }); later(1, function () { me.carry = false; bin = { mug: 1, bin: 1, full: 1, x: Math.min(mx + 62, 350), y: me.y + 6, k: 1.1, t: 22 }; mugs.push(bin); snap(.14, .06, 320); });
+    later(.7, function () { me.show = 'sniff'; me.carry = false; bin = { mug: 1, bin: 1, full: 1, x: Math.min(mx + 62, 350), y: me.y + 6, k: 1.1, t: 22 }; mugs.push(bin); snap(.14, .06, 320); });
     later(1.9, function () { me.show = 'stand'; me.pop = .6; bin.full = 0; cup = put(mx + 2, me.y + 20, 1.35, 5.6); cup.hold = 1; cup.z = me.y - 1; snap(.1, .05, 620); say('잘 먹겠습니다', 2.6); });
     later(3.2, function () { me.show = 'sniff'; me.lick = 1; cup.hold = 0; sips(me, 10); });
     later(9.2, function () { me.lick = 0; me.show = 'stand'; });
@@ -586,12 +587,12 @@
     // 불에서 멀어지는 쪽으로 긴 그림자
     g.save(); g.translate(x, y - d.h * .05); g.transform(1, 0, dx * .55, 1, 0, 0); g.translate(0, d.h * .08); g.scale(1, 1.05 + .1 * flick); var sh = g.createRadialGradient(0, 0, d.h * .08, 0, 0, d.h * .36); sh.addColorStop(0, 'rgba(28,12,12,.6)'); sh.addColorStop(.55, 'rgba(28,12,12,.38)'); sh.addColorStop(1, 'rgba(28,12,12,0)'); g.fillStyle = sh; g.fillRect(-d.h * .4, -d.h * .4, d.h * .8, d.h * .8); g.restore();
     if (d.st === 'walk') {
-      var fr = bakeWalk(d.k); if (fr) { var c = fr[Math.floor(d.t * 8) % 6], s = d.h / 212; g.translate(x, y - Math.abs(Math.sin(d.t * 12.5)) * 2); if (d.dir < 0) g.scale(-1, 1); g.drawImage(c, -c.width * s / 2, -c.height * s, c.width * s, c.height * s); if (d.carry) { g.scale(s, s); basketAt(c); } } g.restore(); return;
+      var fr = bakeWalk(d.k); if (fr) { var c = fr[Math.floor(d.t * 8) % 6], s = d.h / 212; g.translate(x, y - Math.abs(Math.sin(d.t * 12.5)) * 2); if (d.dir < 0) g.scale(-1, 1); g.drawImage(c, -c.width * s / 2, -c.height * s, c.width * s, c.height * s); if (d.carry) { g.scale(s, s); basketAt(c, KIND[d.k].src, 0); } } g.restore(); return;
     }
     if (d.show) {
       var sp = poseK(d.k, d.show); if (!sp) { g.restore(); return; } var sq2 = d.h / 206 * (d.show === 'sleep' ? 1.08 : 1), lk = d.lick ? (Math.sin(T * 12) + 1) / 2 : 0, sb = Math.sin(T * (d.show === 'sleep' ? 1.2 : 1.7) + d.ph) * (d.show === 'sleep' ? .02 : .007) - lk * .035 + Math.sin(d.pop * Math.PI * 2) * .04 * d.pop;
       g.translate(x, y); g.scale((d.mir || d.show === 'sleep' && d.flip ? -1 : 1) * sq2, sq2 * (1 + sb)); g.drawImage(sp.c, -sp.c.width / 2, -sp.c.height); g.globalCompositeOperation = 'lighter'; g.globalAlpha = clamp(.45 * glow, 0, 1); g.drawImage(sp.r, -sp.c.width / 2, -sp.c.height); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
-      if (d.carry) basketAt(sp.c); if (d.lick) { var ln = LICK[KIND[d.k].src], lx = ln[0] - sp.c.width / 2 - 5, ly = ln[1] + 8 - sp.c.height + 8; var tl = 7 + lk * 13; g.fillStyle = '#f07f88'; g.strokeStyle = OUT; g.lineWidth = 1.8; g.beginPath(); g.moveTo(lx - 7, ly - 4); g.bezierCurveTo(lx - 7, ly + tl * .6, lx - 1, ly + tl, lx + 6, ly + tl); g.bezierCurveTo(lx + 14, ly + tl, lx + 11, ly + tl * .4, lx + 5, ly - 4); g.closePath(); g.fill(); g.stroke(); } g.restore(); return;
+      if (d.carry) basketAt(sp.c, KIND[d.k].src, 8, 1); if (d.lick) { var ln = LICK[KIND[d.k].src], lx = ln[0] - sp.c.width / 2 - 5, ly = ln[1] + 8 - sp.c.height + 8; var tl = 7 + lk * 13; g.fillStyle = '#f07f88'; g.strokeStyle = OUT; g.lineWidth = 1.8; g.beginPath(); g.moveTo(lx - 7, ly - 4); g.bezierCurveTo(lx - 7, ly + tl * .6, lx - 1, ly + tl, lx + 6, ly + tl); g.bezierCurveTo(lx + 14, ly + tl, lx + 11, ly + tl * .4, lx + 5, ly - 4); g.closePath(); g.fill(); g.stroke(); } g.restore(); return;
     }
     if (d.face > 0) {   // 나를 돌아본다 — 광장의 정면 앉은 그림
       var F = bakeFront(d.k); if (!F) { g.restore(); return; } var fs = d.h / 206 * (1 + (d.boop > 0 ? .2 * Math.pow(Math.sin(clamp((1.8 - d.boop) / 1.5, 0, 1) * Math.PI), 2) : 0)), mu = d.munch > 0 ? Math.abs(Math.sin(d.munch * 11)) * .035 : 0, sf = Math.sin(d.pop * Math.PI * 2) * .05 * d.pop; g.translate(x, y); g.scale((d.flip ? -1 : 1) * fs * (1 + sf + mu), fs * (1 - sf - mu + Math.sin(T * 1.7 + d.ph) * .006));
