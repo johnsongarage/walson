@@ -13,6 +13,7 @@
     { q: '뭘 놓을까요?', o: ['table_small', 'shelf_cubby', 'shelf_ladder', 'basket', 'basket_wicker', 'house_robot'] },
     { q: '바닥엔 뭘 깔까요?', o: ['rug', 'cozy_rug', 'mat', 'house_blanket', 'cozy_blanket'] }
   ];
+  var LAST = '산책 갔다가 여기로 오면 되지?';   // 상자를 다 놓은 뒤 — 바로 이어 첫 산책 카드가 뜬다(1/2 가르시아 "우리집이다 라기보다 좀더 뻔하지 않은 말")
   var TODO = [
     { id: 'move', t: '소품 3개 옮기기', go: '옮기기', gift: ['plant', 'hanging_plant', 'house_lavender', 'house_flowers'] },
     { id: 'wall', t: '벽 색 바꾸기', go: '고르기', gift: ['mirror_wall', 'house_clock', 'house_calendar'] },
@@ -141,7 +142,22 @@
       ids.forEach(function (id) { AZ.giveItem(id); st.box.forEach(function (b) { if (b.p === id) track('box' + (b.k + 1), id); }); });   // 여기서 받음 — 그전엔 다시 고를 수 있음(12/26)
       st.pk = []; save(); if (all) asking = true;
       H.redraw();
-      H.add(ids, function () { H.say(all ? '우리 집이다!' : '우리 집에 어울려!'); if (all) turn('end', 2600, function () { H.boxEnd(); H.redraw(); }); });
+      H.add(ids, function () { H.say(all ? LAST : '우리 집에 어울려!'); if (all) turn('end', 2600, function () { H.boxEnd(); H.redraw(); }); });
+    }
+    // 방 안에 쌓인 상자(1/2 가르시아 "상자도 방에 앱에 넣기", 시안 first-room-sian.html) — 하나 고를 때마다 바로 놓고 우리 개가 써 본 뒤 다음 상자가 이어 열림. 방 쪽 일은 azit.html MB
+    function tryOut(b, id) {
+      var last = !boxes().length;
+      AZ.giveItem(id); if (last) asking = true;
+      H.redraw();
+      H.add([id], function () {
+        H.room.use(id, function () {   // 다시 고르기 — 방금 놓은 것을 도로 넣고 같은 상자를
+          H.take(id); b.p = ''; asking = false; save(); H.redraw(); openBox(id);
+        }, function () {
+          track('box' + (b.k + 1), id);
+          if (!last) return H.room.open(openBox);
+          H.room.end(); H.say(LAST, 3.2); turn('end', 3000, function () { H.boxEnd(); H.redraw(); });
+        });
+      });
     }
     function repick() {   // 바로 앞에 고른 것 하나 무르기 — 잘못 눌러도 되돌릴 수 있게(12/26 비평)
       clearTimeout(pickT);
@@ -149,18 +165,22 @@
       st.box.forEach(function (b) { if (b.p === id) b.p = ''; }); save(); openBox(id);
     }
     function openBox(was) {
+      var room = H.room.on();
       clearTimeout(nextT); clearTimeout(pickT);
       var l = boxes(), b = l[0]; if (!b) return openList();
       var o = b.o.filter(free); if (!o.length) { b.p = '-'; save(); H.redraw(); return boxes().length ? openBox() : close(); }   // 그새 다 가지게 된 상자
       var B = BOX[b.k], s = sheet(B.q); s.m.insertBefore(el('p', 'mi-step', '이사 상자 ' + (st.box.length - l.length + 1) + ' / ' + st.box.length), s.h);
       s.m.appendChild(el('p', 'mi-p', o.length > 1 ? '하나만 골라요. 나머지는 산책하면 또 만날 수 있어요.' : '이걸 방에 놓아 봐요.'));
-      onClose = place;
+      onClose = room ? H.room.close : place;   // 방에서 고르는 중 ×·바깥 누르기 — 남은 상자는 방에 그대로
+      if (room) back.classList.add('see');
       var t0 = Date.now(), c = el('div', 'mi-cards' + (o.length === 2 ? ' two' : ''));
       o.forEach(function (id) {
         var k = el('button', 'mi-card'); k.appendChild(pic(id)); k.appendChild(el('b', '', it(id).name)); if (id === was) k.setAttribute('aria-pressed', 'true');
         k.addEventListener('click', function () {
           if (b.p || Date.now() - t0 < 300) return;   // 앞 상자를 두 번 누른 손가락이 다음 상자를 고르지 않게
-          b.p = id; (st.pk = st.pk || []).push(id); save();   // pk = 골랐지만 아직 방에 안 놓은 것(그새 앱을 닫아도 다음에 놓음)
+          b.p = id;
+          if (room) { save(); k.setAttribute('aria-pressed', 'true'); pickT = setTimeout(function () { if (!back) return; onClose = null; close(); tryOut(b, id); }, 260); return; }
+          (st.pk = st.pk || []).push(id); save();   // pk = 골랐지만 아직 방에 안 놓은 것(그새 앱을 닫아도 다음에 놓음)
           Array.prototype.forEach.call(c.children, function (x) { x.setAttribute('aria-pressed', String(x === k)); });
           var more = boxes().length; if (!more) { re.textContent = '다시 고르기'; re.style.visibility = ''; }   // 마지막 상자는 조금 머물러 무를 틈을 줌
           pickT = setTimeout(function () { if (!back) return; if (more) openBox(); else close(); }, more ? 320 : 1600);
@@ -169,7 +189,7 @@
       });
       s.m.appendChild(c);
       var pk = (st.pk || []).length, re = el('button', 'mi-off', '앞 상자 다시 고르기');
-      if (pk || l.length === 1) { if (!pk) re.style.visibility = 'hidden'; re.addEventListener('click', repick); s.m.appendChild(re); }
+      if (!room && (pk || l.length === 1)) { if (!pk) re.style.visibility = 'hidden'; re.addEventListener('click', repick); s.m.appendChild(re); }
     }
     function openList() {
       check();
@@ -226,7 +246,7 @@
     return {
       line: line, has: function () { check(); return H.prog().days > 0 && !!ready().length; }, wish: wish, asking: function () { return asking; }, boxes: function () { return boxes().length; }, state: function () { return st; },
       setWish: function (id) { st.wish = id && it(id) && it(id).mile && !own(id) ? id : ''; save(); H.redraw(); },   // 집 구경 카드에서 찜(12/26 azit-rooms.js)
-      open: function () { if (boxes().length) return openBox(); var r = ready(); if (r.length) return claim(r[0]); },
+      open: function () { if (boxes().length) return H.room.on() ? H.room.open(openBox) : openBox(); var r = ready(); if (r.length) return claim(r[0]); },
       moved: function (id) { if (st.end || st.done.move || st.mv.indexOf(id) >= 0) return; st.mv.push(id); save(); H.redraw(); },
       changed: function () { if (check()) H.redraw(); }
     };
