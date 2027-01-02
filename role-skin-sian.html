@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>역할극 시안 — 우리 개가 그 역할로 산다</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<meta name="theme-color" content="#f6efe6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Poor+Story&display=swap">
+<style>
+  /* 역할극 시안(2027-01-02 가르시아 "옷을 입히는 게 아니라 역할극 스킨이 맞지 않을까? 저거 입히면 안 맞아서 어차피 다시 그려야 할걸?" → "그렇게 해줘").
+     같은 날 옷장 시안(wardrobe-sian.html — 모자·나비넥타이를 머리·목 자리에 붙임)을 번복: 붙이는 건 정면 앉은 그림에서만 맞고 몸에 입는 옷은 못 붙인다.
+     파는 것 = 역할 한 벌: 그 옷을 입은 우리 개 움직임 아홉 컷(앉기·걷기 둘·그 역할이 하는 일 셋·표정 셋) + 그 역할 말투(azit-role.js).
+     흐름: 역할 고르기(견본 개가 그 역할로 사는 모습) → 우리 개로 한 컷 맛보기(무료) → 안 닮으면 다시 그리기(무료 — 12/22 결정) → 한 벌 갖기 → 우리 개가 그 역할로 삶 → 자랑 카드.
+     보려는 것: ① 견본만 보고 "우리 개로 보고 싶다"가 드나 ② 한 컷을 본 뒤 돈 내는 자리가 어색하지 않나 ③ 가진 뒤 바로 자랑으로 이어지나.
+     그림은 있는 것만: 12월에 받은 직업 판(sian-ref/job — 도트, 초록 바탕 3×3). 이 화면이 초록을 걷어 내고 아홉 칸으로 자른다(그림 파일은 그대로).
+       진짜로는 카툰 그림체로 우리 개 사진에서 그린다 — 여기서는 같은 역할의 다른 견종 판을 '우리 개'로 보여 준다(라이더는 판이 하나라 같은 개).
+     그리는 시간도 흉내(2초) — 진짜는 바로 그리기 20~40초, 손으로 그리면 하루 안(12/22 그림 룰).
+     돈은 오가지 않는다 — [갖기]는 이 휴대폰에 적기만(localStorage walson_roleskin_sian). 어디로도 안 보낸다. 사용 통계도 안 붙임.
+     값 3,900원은 Claude가 넣은 임시 숫자 — 정한 것 아님(아래 시안 메모). */
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body { font-family: 'Gowun Dodum', system-ui, sans-serif; font-size: 16px; line-height: 1.5; background: #f6efe6; color: #3a2e2a; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .app { max-width: 480px; margin: 0 auto; min-height: 100vh; padding-bottom: 120px; }
+  .top { display: flex; align-items: center; gap: 4px; padding: 6px 8px 4px; }
+  .top a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: #6a574d; text-decoration: none; font-size: 16px; }
+  .top h1 { margin: 0; font-size: 20px; }
+
+  .roles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0 12px 10px; }
+  .role { display: flex; flex-direction: column; align-items: center; gap: 0; min-height: 104px; padding: 6px 2px 7px; border: 2px solid transparent; border-radius: 16px; background: #fff; font-size: 14px; line-height: 1.25; }
+  .role canvas { width: 58px; height: 58px; image-rendering: pixelated; }
+  .role small { font-size: 12px; color: #8a766b; }
+  .role.on { border-color: #c98a4b; background: #fff8ee; }
+  .role .mine { color: #43683a; }
+
+  .stage { position: relative; margin: 0 12px; height: 330px; border-radius: 22px; overflow: hidden;
+    background: #efe2d0 url(icons/soft/room/room_empty.webp) 50% 78% / 250% auto no-repeat; }
+  .who { position: absolute; left: 10px; top: 10px; padding: 3px 11px; border-radius: 999px; background: rgba(255, 255, 255, .88); font-size: 13px; color: #6a574d; }
+  .dog { position: absolute; bottom: 26px; width: 190px; height: 190px; margin-left: -95px; padding: 0; border: 0; background: none; transition: left 0s linear; }
+  .dog canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+  .dog.flip canvas { transform: scaleX(-1); }
+  .dog.hop canvas { animation: hop .45s ease-out; }
+  .dog.flip.hop canvas { animation: hopf .45s ease-out; }
+  @keyframes hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-20px); } }
+  @keyframes hopf { 0%, 100% { transform: scaleX(-1) translateY(0); } 50% { transform: scaleX(-1) translateY(-20px); } }
+  .shadow { position: absolute; bottom: 30px; width: 120px; height: 18px; margin-left: -60px; border-radius: 50%; background: rgba(90, 60, 40, .18); }
+  .say { position: absolute; left: 50%; top: 40px; translate: -50% 0; width: max-content; max-width: 86%; padding: 8px 16px 6px; border-radius: 18px;
+    background: #fff; font-family: 'Poor Story', 'Gowun Dodum', cursive; font-size: 20px; line-height: 1.25; text-align: center; word-break: keep-all;
+    box-shadow: 0 2px 0 rgba(90, 60, 40, .12); opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .say.on { opacity: 1; }
+  .draw { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(246, 239, 230, .94); font-size: 17px; }
+  .draw i { width: 150px; height: 8px; border-radius: 999px; background: #e6d8c6; overflow: hidden; }
+  .draw i::after { content: ''; display: block; width: 40%; height: 100%; border-radius: 999px; background: #c98a4b; animation: slide 1s ease-in-out infinite alternate; }
+  @keyframes slide { from { transform: translateX(0); } to { transform: translateX(150%); } }
+
+  .acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 12px 0; }
+  .act { min-height: 46px; padding: 4px 6px; border: 0; border-radius: 14px; background: #fff; font-size: 15px; }
+  .act:disabled { opacity: .45; }
+  .redo { display: block; margin: 6px auto 0; min-height: 44px; padding: 0 14px; border: 0; background: none; color: #6a574d; font-size: 15px; text-decoration: underline; }
+  .seg { display: flex; gap: 4px; margin: 10px 12px 0; padding: 4px; border-radius: 999px; background: #eadfce; }
+  .seg button { flex: 1; min-height: 40px; border: 0; border-radius: 999px; background: none; font-size: 15px; }
+  .seg button.on { background: #fff; }
+
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, #f6efe6 26%); }
+  .bar .in { max-width: 456px; margin: 0 auto; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; border-radius: 999px; background: #fff; box-shadow: 0 4px 18px rgba(90, 60, 40, .18); }
+  .bar .txt { flex: 1; min-width: 0; font-size: 15px; line-height: 1.25; }
+  .bar .txt small { display: block; font-size: 13px; color: #8a766b; }
+  .go { min-height: 48px; padding: 0 20px; border: 0; border-radius: 999px; background: #3a2e2a; color: #fff; font-size: 16px; white-space: nowrap; }
+  .go.sub { background: #f1e6d8; color: #3a2e2a; }
+
+  .dim { position: fixed; inset: 0; z-index: 10; background: rgba(40, 28, 22, .45); display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { width: 100%; max-width: 480px; padding: 20px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: #fffdf9; animation: up .22s ease-out; max-height: 94vh; overflow: auto; }
+  @keyframes up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .sheet h3 { margin: 0 0 4px; font-size: 20px; }
+  .sheet p { margin: 0 0 12px; font-size: 15px; color: #6a574d; word-break: keep-all; }
+  .sheet .nine { display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px; margin: 0 0 12px; padding: 6px; border-radius: 14px; background: #f3e9db; }
+  .sheet .nine canvas { width: 100%; height: auto; image-rendering: pixelated; }
+  .sheet .price { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; background: #fbf4ea; font-size: 16px; }
+  .sheet .price b { font-size: 22px; }
+  .sheet .btns { display: flex; gap: 8px; }
+  .sheet .btns .go { flex: 1; }
+  .sheet canvas.card { display: block; width: 100%; max-width: 300px; height: auto; margin: 0 auto 14px; border-radius: 16px; box-shadow: 0 4px 18px rgba(90, 60, 40, .18); }
+  .note { font-size: 13px; color: #8a766b; text-align: center; margin: 10px 0 0 !important; }
+
+  details.memo { margin: 26px 12px 0; padding: 10px 14px; border-radius: 14px; background: #efe6da; font-size: 14px; color: #5a4a42; }
+  details.memo summary { cursor: pointer; min-height: 28px; }
+  details.memo ul { margin: 8px 0 10px; padding-left: 18px; }
+  details.memo li { margin-bottom: 5px; word-break: keep-all; }
+  @media (prefers-reduced-motion: reduce) { .dog.hop canvas, .dog.flip.hop canvas, .sheet, .draw i::after { animation: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><a href="azit.html" aria-label="아지트로 돌아가기">‹ 아지트</a><h1>역할극</h1></div>
+
+  <div class="roles" id="roles"></div>
+
+  <div class="stage" id="stage">
+    <span class="who" id="who"></span>
+    <div class="shadow" id="shadow"></div>
+    <button type="button" class="dog" id="dog" aria-label="강아지 쓰다듬기"><canvas id="cv" width="400" height="400"></canvas></button>
+    <div class="say" id="say" aria-live="polite"></div>
+    <div class="draw" id="draw" hidden><span id="draw-t"></span><i></i></div>
+  </div>
+
+  <div class="seg" id="seg" hidden>
+    <button type="button" id="seg-mine">우리 개 한 컷</button>
+    <button type="button" id="seg-demo">견본 다시 보기</button>
+  </div>
+  <div class="acts" id="acts"></div>
+  <button type="button" class="redo" id="redo" hidden>안 닮았어요 · 다시 그리기</button>
+
+  <details class="memo">
+    <summary>시안 메모</summary>
+    <ul>
+      <li>돈은 오가지 않아요. [갖기]를 누르면 이 휴대폰에만 가진 것으로 적어요.</li>
+      <li>값 3,900원은 임시 숫자예요. 정한 것이 아니에요.</li>
+      <li>그림은 12월에 받은 도트 판이에요. 진짜로는 카툰 그림체로 우리 개 사진에서 그려요.</li>
+      <li>'우리 개'는 같은 역할의 다른 견종 판으로 대신 보여 줘요. 그리는 시간 2초도 흉내예요.</li>
+      <li>정할 것: ① 한 컷 맛보기를 모두에게 열지(한 컷마다 그림 비용) ② 지금 무료인 역할 옷 두 번을 어떻게 할지 ③ 다시 그리기 횟수 ④ 친구 개에게 선물하기.</li>
+    </ul>
+    <button type="button" class="go sub" id="reset">처음으로 되돌리기</button>
+  </details>
+</div>
+
+<div class="bar" id="bar"><div class="in">
+  <div class="txt"><span id="bar-t"></span><small id="bar-s"></small></div>
+  <button type="button" class="go" id="bar-go"></button>
+</div></div>
+
+<div class="dim" id="dim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+
+<script src="site-config.js"></script>
+<script src="azit-role.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = 'walson_roleskin_sian', PRICE = 3900, NAME = '왈슨', CELL = 400;
+  var RL = window.WalsonAzitRole || null;
+
+  // 역할 — demo = 견본 개 판, mine = '우리 개'로 보여 줄 판(sian-ref/job/job_역할_견종.webp). acts = 둘째 줄 세 컷, faces = 셋째 줄 세 컷
+  var ROLES = [
+    { id: 'boss', name: '사장님', title: NAME + ' 사장님', demo: ['maltipoo', '말티푸'], mine: 'pom',
+      acts: [['서류 보기', '이 보고서, 간식 얘기가 없네.'], ['도장 찍기', '결재. 산책은 승인이다.'], ['전화 받기', '여보세요. 간식 창고죠?']],
+      faces: ['좋아. 아주 잘하고 있어.', '앗, 서류가!', '…회의 중이다. 눈 감고.'],
+      idle: ['오늘 안건은 간식이다.', '퇴근은 내가 정한다.'] },
+    { id: 'chef', name: '요리사', title: NAME + ' 요리사', demo: ['dachs', '닥스훈트'], mine: 'bordercollie',
+      acts: [['간 보기', '음, 조금 더 끓이자.'], ['볶기', '불 조심! 뒤로 물러나.'], ['냄비 들기', '다 됐다. 뜨거우니까 불어 먹어.']],
+      faces: ['맛은 내가 먼저 본다.', '앗, 밀가루!', '오늘도 잘 먹었다.'],
+      idle: ['오늘 메뉴는 간식이다.', '주방은 내 구역이야.'] },
+    { id: 'housewife', name: '살림꾼', title: NAME + ' 살림꾼', demo: ['bichon', '비숑'], mine: 'beagle',
+      acts: [['빨래 개기', '양말 한 짝 어디 갔어.'], ['청소기', '발 들어. 지나간다.'], ['장 보기', '대파가 싸더라.']],
+      faces: ['집이 반짝반짝하지?', '으악, 청소기가!', '오늘 살림 끝. 건드리지 마.'],
+      idle: ['벗은 옷은 바구니에.', '밥은 먹고 다녀.'] },
+    { id: 'rider', name: '라이더', title: NAME + ' 라이더', demo: ['frenchie', '프렌치불독'], mine: 'frenchie',
+      acts: [['출발', '간식 배달 갑니다!'], ['달리기', '식기 전에 간다!'], ['벨 누르기', '배달 왔습니다. 문 열어 주세요.']],
+      faces: ['배달 완료!', '어? 주소가 여기 아닌가?', '퇴근길은 천천히.'],
+      idle: ['오늘 주문 많네.', '헬멧은 꼭 써야 해.'] }
+  ];
+  function roleOf(id) { return ROLES.filter(function (r) { return r.id === id; })[0] || ROLES[0]; }
+
+  var st = load();
+  function load() {
+    var s = null;
+    try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (!s || typeof s !== 'object') s = {};
+    var ids = ROLES.map(function (r) { return r.id; }), ok = function (a) { return Array.isArray(a) ? a.filter(function (x) { return ids.indexOf(x) >= 0; }) : []; };
+    return { own: ok(s.own), taste: ok(s.taste), cur: ids.indexOf(s.cur) >= 0 ? s.cur : 'boss' };
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function won(n) { return n.toLocaleString('ko-KR') + '원'; }
+  function has(a, id) { return a.indexOf(id) >= 0; }
+
+  // ── 그림 판 → 아홉 칸(초록 걷어 내기) ──
+  var sheets = {};   // '역할_견종' → [canvas × 9] | 'wait'
+  var waiters = {};
+  function frames(role, breed, cb) {
+    var k = role + '_' + breed;
+    if (sheets[k] && sheets[k] !== 'wait') return cb(sheets[k]);
+    (waiters[k] = waiters[k] || []).push(cb);
+    if (sheets[k] === 'wait') return;
+    sheets[k] = 'wait';
+    var im = new Image();
+    im.onload = function () {
+      var S = CELL * 3, c = document.createElement('canvas'); c.width = S; c.height = S;
+      var g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, S, S);
+      var d = g.getImageData(0, 0, S, S), p = d.data, i, r, gr, b;
+      for (i = 0; i < p.length; i += 4) {
+        r = p[i]; gr = p[i + 1]; b = p[i + 2];
+        if (gr > 110 && gr > r * 1.35 && gr > b * 1.35) p[i + 3] = 0;                       // 초록 바탕
+        else if (gr > r * 1.12 && gr > b * 1.12) { p[i + 1] = Math.round((r + b) / 2 + 12); }   // 가장자리에 밴 초록 기운
+      }
+      g.putImageData(d, 0, 0);
+      g.clearRect(S * 0.955, S * 0.925, S * 0.045, S * 0.075);   // 오른쪽 아래 만든 도구 표시(✦)
+      var out = [];
+      for (i = 0; i < 9; i++) {
+        var f = document.createElement('canvas'); f.width = CELL; f.height = CELL;
+        f.getContext('2d').drawImage(c, (i % 3) * CELL, Math.floor(i / 3) * CELL, CELL, CELL, 0, 0, CELL, CELL);
+        out.push(f);
+      }
+      sheets[k] = out;
+      (waiters[k] || []).forEach(function (fn) { fn(out); }); waiters[k] = [];
+    };
+    im.src = 'sian-ref/job/job_' + role + '_' + breed + '.webp?v=3';
+  }
+
+  // ── 무대 ──
+  // mode: demo(견본이 사는 모습) · cut(우리 개 한 컷 — 가만히) · live(가진 역할 — 우리 개가 사는 모습)
+  var mode = 'demo', view = '';   // view: 한 컷을 본 뒤 '견본 다시 보기'를 골랐으면 'demo'
+  var F = null, fr = 0, x = 50, tx = 50, holdT = 0, walkT = 0, tapN = 0, loopT = 0, sayT = 0, busy = false;
+  function cur() { return roleOf(st.cur); }
+  function paint() {
+    var g = $('cv').getContext('2d'); g.clearRect(0, 0, CELL, CELL);
+    if (F) g.drawImage(F[fr], 0, 0);
+    $('dog').style.left = x + '%'; $('shadow').style.left = x + '%';
+  }
+  function say(t, ms) {
+    var el = $('say'); el.textContent = t; el.classList.add('on');
+    clearTimeout(sayT); sayT = setTimeout(function () { el.classList.remove('on'); }, ms || 3000);
+  }
+  function hop() { var d = $('dog'); d.classList.remove('hop'); void d.offsetWidth; d.classList.add('hop'); }
+  function pose(i, t, ms) { fr = i; holdT = Date.now() + (ms || 2600); paint(); if (t) say(t, ms); }
+  function tick() {
+    if (!F || mode === 'cut' || busy || !$('dim').hidden) return;
+    var now = Date.now();
+    if (now < holdT) return;
+    if (Math.abs(tx - x) > 1.5) {            // 걷기 — 두 컷을 번갈아
+      var dir = tx > x ? 1 : -1; x += dir * 1.6;
+      $('dog').classList.toggle('flip', dir < 0);
+      if (now - walkT > 170) { walkT = now; fr = fr === 1 ? 2 : 1; }
+      paint(); return;
+    }
+    if (fr !== 0) { fr = 0; paint(); holdT = now + 1400; return; }   // 도착 — 앉기
+    var n = Math.random();
+    if (n < 0.5) tx = 22 + Math.random() * 56;
+    else if (n < 0.8) { var a = Math.floor(Math.random() * 3); pose(3 + a, cur().acts[a][1]); }
+    else pose(0, pick(cur().idle), 2400);
+  }
+
+  function show() {
+    var r = cur(), own = has(st.own, r.id), tasted = has(st.taste, r.id);
+    mode = own ? 'live' : tasted && view !== 'demo' ? 'cut' : 'demo';
+    var breed = mode === 'demo' ? r.demo[0] : r.mine;
+    F = null; paint(); $('say').classList.remove('on');
+    frames(r.id, breed, function (out) {
+      if (cur() !== r || (mode === 'demo' ? r.demo[0] : r.mine) !== breed) return;
+      F = out; fr = 0; x = 50; tx = 50; tapN = 0; holdT = Date.now() + 900; $('dog').classList.remove('flip'); paint();
+      if (mode === 'cut') say('…어때? 나 같아?', 4000);
+    });
+    $('who').textContent = mode === 'demo' ? '견본 · ' + r.demo[1] : mode === 'cut' ? NAME + ' · 한 컷' : r.title;
+    // 역할 줄
+    var box = $('roles'); box.textContent = '';
+    ROLES.forEach(function (o) {
+      var b = el('button', '', 'role' + (o.id === r.id ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-pressed', o.id === r.id ? 'true' : 'false');
+      var c = document.createElement('canvas'); c.width = c.height = CELL; b.appendChild(c);
+      frames(o.id, has(st.own, o.id) ? o.mine : o.demo[0], function (out) { c.getContext('2d').drawImage(out[0], 0, 0); });
+      b.appendChild(el('span', o.name));
+      b.appendChild(el('small', has(st.own, o.id) ? '가진 역할' : won(PRICE), has(st.own, o.id) ? 'mine' : ''));
+      b.addEventListener('click', function () { st.cur = o.id; view = ''; save(); show(); });
+      box.appendChild(b);
+    });
+    // 하는 일 셋
+    var acts = $('acts'); acts.textContent = '';
+    r.acts.forEach(function (a, i) {
+      var b = el('button', a[0], 'act'); b.type = 'button'; b.disabled = mode === 'cut';
+      b.addEventListener('click', function () { tx = x; pose(3 + i, a[1]); hop(); });
+      acts.appendChild(b);
+    });
+    $('seg').hidden = !(tasted && !own);
+    $('seg-mine').className = mode === 'cut' ? 'on' : ''; $('seg-demo').className = mode === 'demo' ? 'on' : '';
+    $('redo').hidden = mode !== 'cut';
+    // 아래 줄
+    if (own) { $('bar-t').textContent = r.title; $('bar-s').textContent = ''; $('bar-go').textContent = '자랑하기'; $('bar-go').onclick = bragSheet; }
+    else if (tasted) { $('bar-t').textContent = r.name + ' 한 벌'; $('bar-s').textContent = '움직임 아홉 컷과 말투'; $('bar-go').textContent = won(PRICE) + '에 갖기'; $('bar-go').onclick = buySheet; }
+    else { $('bar-t').textContent = NAME + '도 ' + r.name + ' 될 수 있어요'; $('bar-s').textContent = '한 컷은 그냥 그려 드려요'; $('bar-go').textContent = '우리 개로 보기'; $('bar-go').onclick = taste; }
+  }
+
+  $('dog').addEventListener('click', function () {
+    var r = cur(); hop(); tx = x;
+    if (mode === 'cut') { say(pick(['얼른 한 벌 다 그려 줘.', '이 옷, 마음에 들어.', '어때, 잘 어울리지?'])); return; }
+    tapN++;
+    if (tapN % 4 === 0) { pose(6 + Math.floor(Math.random() * 3), ''); say(r.faces[fr - 6], 2600); return; }
+    var t = RL && RL.ROLES[r.id] ? RL.tapFor(r.id, 'tsun', tapN).say : pick(r.idle);
+    pose(0, t, 2600);
+  });
+  $('seg-mine').addEventListener('click', function () { view = ''; show(); });
+  $('seg-demo').addEventListener('click', function () { view = 'demo'; show(); });
+
+  // 그리는 중(흉내)
+  function drawing(text, ms, done) {
+    busy = true; $('draw-t').textContent = text; $('draw').hidden = false; $('say').classList.remove('on');
+    setTimeout(function () { busy = false; $('draw').hidden = true; done(); }, ms);
+  }
+  function taste() {
+    var r = cur(); frames(r.id, r.mine, function () {});
+    drawing(NAME + '에게 ' + r.name + ' 옷을 입히는 중', 2000, function () { if (!has(st.taste, r.id)) st.taste.push(r.id); view = ''; save(); show(); });
+  }
+  $('redo').addEventListener('click', function () {
+    drawing('다시 그리는 중', 2000, function () { show(); say('이번엔 어때?', 3500); });
+  });
+
+  // ── 판 ──
+  function el(tag, text, cls) { var n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; }
+  function btn(text, cls, fn) { var b = el('button', text, cls); b.type = 'button'; b.addEventListener('click', fn); return b; }
+  function openSheet(build) { var sh = $('sheet'); sh.textContent = ''; build(sh); $('dim').hidden = false; var f = sh.querySelector('button'); if (f) f.focus(); }
+  function closeSheet() { $('dim').hidden = true; }
+  $('dim').addEventListener('click', function (e) { if (e.target === $('dim')) closeSheet(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
+
+  function buySheet() {
+    var r = cur();
+    openSheet(function (sh) {
+      sh.appendChild(el('h3', r.title + ' 한 벌'));
+      sh.appendChild(el('p', '앉기 · 걷기 · ' + r.acts.map(function (a) { return a[0]; }).join(' · ') + ' · 표정 셋, 그리고 ' + r.name + ' 말투.'));
+      var nine = el('div', '', 'nine');
+      frames(r.id, r.demo[0], function (out) { out.forEach(function (f) { var c = document.createElement('canvas'); c.width = c.height = 100; c.getContext('2d').drawImage(f, 0, 0, 100, 100); nine.appendChild(c); }); });
+      sh.appendChild(nine);
+      var pr = el('div', '', 'price'); pr.appendChild(el('span', '한 번만 내요')); pr.appendChild(el('b', won(PRICE))); sh.appendChild(pr);
+      var bs = el('div', '', 'btns');
+      bs.appendChild(btn('더 보기', 'go sub', closeSheet));
+      bs.appendChild(btn('갖기', 'go', function () {
+        closeSheet();
+        drawing('나머지 여덟 컷을 그리는 중', 2400, function () {
+          st.own.push(r.id); save(); show();
+          setTimeout(function () { hop(); pose(6, '이제 진짜 ' + r.name + '이다!', 3200); }, 950);
+        });
+      }));
+      sh.appendChild(bs);
+      sh.appendChild(el('p', '안 닮으면 돈 안 받고 다시 그려요', 'note'));
+    });
+  }
+
+  // ── 자랑 카드 — 밖으로 나가는 그림이라 왈슨 두 줄(site-config brand) ──
+  function loadImg(src) { return new Promise(function (ok) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = src; }); }
+  function card(r, cut) {
+    var W = 1080, H = 1350;
+    return loadImg('icons/soft/room/room_empty.webp').then(function (room) {
+      var c = document.createElement('canvas'); c.width = W; c.height = H; c.className = 'card'; var g = c.getContext('2d');
+      g.fillStyle = '#efe2d0'; g.fillRect(0, 0, W, H);
+      if (room) { var rw = W * 2.5, rh = rw * room.height / room.width; g.drawImage(room, (W - rw) / 2, (H * 0.86 - rh) * 0.78 + 60, rw, rh); }
+      g.fillStyle = 'rgba(90,60,40,.18)'; g.beginPath(); g.ellipse(W / 2, 1010, 250, 34, 0, 0, Math.PI * 2); g.fill();
+      if (F) { g.imageSmoothingEnabled = false; g.drawImage(F[3 + cut], (W - 760) / 2, 290, 760, 760); g.imageSmoothingEnabled = true; }
+      var line = r.acts[cut][1];
+      g.font = '62px "Poor Story", "Gowun Dodum", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      var tw = Math.min(W - 120, g.measureText(line).width + 110), bx = (W - tw) / 2, by = 110, bh = 124;
+      g.fillStyle = '#fff'; g.beginPath(); g.roundRect(bx, by, tw, bh, 50); g.fill();
+      g.beginPath(); g.moveTo(W / 2 - 24, by + bh - 2); g.lineTo(W / 2 + 24, by + bh - 2); g.lineTo(W / 2, by + bh + 28); g.fill();
+      g.fillStyle = '#3a2e2a'; g.fillText(line, W / 2, by + bh / 2 + 4, tw - 60);
+      var br = (window.WALSON_CONFIG && window.WALSON_CONFIG.brand) || {};
+      g.fillStyle = '#fffdf9'; g.fillRect(0, H - 230, W, 230);
+      g.fillStyle = '#3a2e2a'; g.textAlign = 'left'; g.font = '60px "Gowun Dodum", sans-serif'; g.fillText(r.title, 70, H - 150);
+      g.font = '38px "Gowun Dodum", sans-serif'; g.fillStyle = '#8a766b'; g.fillText(r.acts[cut][0] + ' 중', 70, H - 84);
+      g.textAlign = 'right'; g.fillStyle = '#3a2e2a'; g.font = '700 44px system-ui, sans-serif'; g.fillText(br.name || '', W - 70, H - 150);
+      g.font = '34px "Gowun Dodum", sans-serif'; g.fillStyle = '#8a766b'; g.fillText(br.tagline || '', W - 70, H - 88);
+      return c;
+    });
+  }
+  function bragSheet() {
+    var r = cur(), cut = fr >= 3 && fr <= 5 ? fr - 3 : 1;
+    var fonts = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('62px "Poor Story"'), document.fonts.load('60px "Gowun Dodum"')]).catch(function () {}) : Promise.resolve();
+    function build() {
+      fonts.then(function () { return card(r, cut); }).then(function (c) {
+        openSheet(function (sh) {
+          sh.appendChild(c);
+          var pk = el('div', '', 'btns'); pk.style.marginBottom = '8px';
+          r.acts.forEach(function (a, i) { pk.appendChild(btn(a[0], 'go sub', function () { cut = i; build(); })); });
+          sh.appendChild(pk);
+          var bs = el('div', '', 'btns');
+          bs.appendChild(btn('닫기', 'go sub', closeSheet));
+          bs.appendChild(btn('보내기', 'go', function () {
+            c.toBlob(function (b) {
+              if (!b) return;
+              var f = new File([b], 'walson-' + r.id + '.png', { type: 'image/png' });
+              if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f] }).catch(function () {}); return; }
+              var u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+              setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+            }, 'image/png');
+          }));
+          sh.appendChild(bs);
+        });
+      });
+    }
+    build();
+  }
+
+  $('reset').addEventListener('click', function () { try { localStorage.removeItem(KEY); } catch (e) {} st = load(); view = ''; show(); });
+
+  show();
+  loopT = setInterval(tick, 60);
+})();
+</script>
+</body>
+</html>
