@@ -1,33 +1,45 @@
-// 첫 환영 장면과 이사 상자 창이 겹치지 않는지 — NODE_PATH=$(npm root -g) node _dev/movein-tour-test.js (약 40초)
-//   ① 환영 도중 방 아래 [열기](0.3초·3초 뒤) ② 기다렸다가 카드의 [상자 열어 보기] — 어느 쪽이든 창은 하나, 상자 셋 뒤 '첫 산책 나가기' 카드가 한 번
+// 첫날 이사 상자 흐름 — NODE_PATH=$(npm root -g) node _dev/movein-tour-test.js (약 50초, SHOT=폴더면 화면도)
+//   방 안의 상자를 누름 · 환영 도중 [열기] · 건너뛴 뒤 · 다시 고르기 · 고르다 닫고 다시 · 다시 연 사람(상자 둘 남음 — 예전 판) · 작은 화면 · 동작 줄이기
+//   어느 쪽이든: 창은 늘 하나, 고른 소품 셋이 방에, 상자가 방에 안 남음, 끝나면 '첫 산책 나가기' 카드 한 번
 const { chromium, devices } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), T = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', webp: 'image/webp', png: 'image/png', woff2: 'font/woff2' };
 const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': T[f.split('.').pop()] || 'application/octet-stream' }); r.end(b); }); });
 (async () => {
   await new Promise(ok => srv.listen(0, ok)); const base = 'http://localhost:' + srv.address().port, b = await chromium.launch(); let bad = 0;
-  async function one(name, wait) {
-    const c = await b.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1, defaultBrowserType: undefined }), errs = [], say = [];
+  async function one(name, how, opt) {
+    opt = opt || {};
+    const c = await b.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1, defaultBrowserType: undefined, ...opt }), errs = [], say = [], t0 = Date.now(); let n = 0;
     await c.route('**/*', r => r.request().url().startsWith(base) || /^(data|blob):/.test(r.request().url()) ? r.continue() : r.abort());
     await c.addInitScript(() => { if (!localStorage.getItem('petwalk_profile')) localStorage.setItem('petwalk_profile', JSON.stringify({ name: '보리', breed: '', starter: 2 })); });
     const p = await c.newPage(); p.on('pageerror', e => errs.push(String(e).slice(0, 160)));
-    const n = s => p.locator(s).count(), ok = (v, t) => { if (!v) say.push(t); };
+    const cnt = s => p.locator(s).count(), ok = (v, t) => { if (!v) say.push(t); }, shot = async () => { if (process.env.SHOT) await p.screenshot({ path: path.join(process.env.SHOT, name + String(n++).padStart(2, '0') + '.png') }).catch(() => {}); };
+    const step = i => p.getByText('이사 상자 ' + i + ' / 3').waitFor({ timeout: 12000 }), pick = async k => { await p.waitForTimeout(450); await shot(); await p.locator('.mi-card').nth(k).click(); };
+    const ids = []; const got = () => p.evaluate(() => JSON.parse(localStorage.getItem('petwalk_gift_v1') || '{"got":[]}').got);
     try {
       await p.goto(base + '/azit.html?tour=1', { waitUntil: 'domcontentloaded' });
-      if (wait == null) await p.getByText('상자 열어 보기').click({ timeout: 30000 });
-      else { await p.locator('#wl-open:visible').waitFor({ timeout: 20000 }); await p.waitForTimeout(wait); ok(!await n('.tr-endbg'), '누르기 전에 카드가 이미 뜸'); await p.locator('#wl-open').click({ timeout: 4000 }); }
-      await p.locator('.mi-back').waitFor({ timeout: 4000 });
-      for (let i = 0; i < 24; i++) { if (await n('.tr-endbg')) { ok(false, '고르는 창 위에 카드가 겹침(' + i * .5 + '초 뒤)'); break; } await p.waitForTimeout(500); }
-      ok(!await n('.tr-skip') , '[건너뛰기]가 남음');
-      if (!say.length) {
-        for (let i = 1; i <= 3; i++) { await p.getByText('이사 상자 ' + i + ' / 3').waitFor({ timeout: 4000 }); await p.waitForTimeout(400); await p.locator('.mi-card').first().click(); }
-        await p.getByText('첫 산책 나가기').waitFor({ timeout: 20000 }); ok(await n('.tr-endbg') === 1 && !await n('.mi-back'), '끝 카드가 하나가 아님');
-        await p.getByText('다음 산책 때').click(); await p.waitForTimeout(4000); ok(!await n('.tr-endbg'), '끝 카드가 다시 뜸');
+      if (how === 'early') { await p.locator('#wl-open:visible').waitFor({ timeout: 20000 }); await p.waitForTimeout(2500); await p.evaluate(() => document.getElementById('wl-open').click()); }
+      else if (how === 'skip') { await p.waitForTimeout(3500); await p.locator('.tr-skip').click(); await p.waitForTimeout(1500); await shot(); await p.locator('#mbbtn').click({ timeout: 5000 }); }
+      else { if (how === 'box') { for (let i = 0; i < 4; i++) { await p.waitForTimeout(1700); await shot(); } } await p.locator('#mbtip:visible').waitFor({ timeout: 25000 }); say.ms = Date.now() - t0; ok(!await cnt('.tr-endbg'), '상자를 누르기 전에 카드가 뜸'); await p.waitForTimeout(500); await shot(); await p.locator('#mbbtn').click({ timeout: 4000 }); }
+      if (how === 'reload') { await step(1); await pick(0); await step(2); await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForTimeout(3500); ok(!await p.locator('#mbbtn:visible').count(), '다시 열었는데 상자 누르는 칸이 남음'); await p.locator('#wl-open').click({ timeout: 5000 }); await p.getByText('이사 상자 2 / 3').waitFor({ timeout: 5000 }); await pick(0); await p.waitForTimeout(500); await pick(0); await p.locator('.mi-back').waitFor({ state: 'detached', timeout: 6000 }); await p.waitForTimeout(3000); await shot(); ok((await got()).length === 3, '소품이 셋이 아님'); }
+      else {
+        for (let i = 1; i <= 3; i++) {
+          await step(i); ok(!await cnt('.tr-endbg'), '고르는 창 위에 카드가 겹침');
+          if (how === 'close' && i === 2) { await p.locator('.mi-x').click(); await p.waitForTimeout(1500); await shot(); await p.locator('#mbbtn').click({ timeout: 4000 }); await step(2); }
+          await pick(how === 'again' ? 0 : i % 3);
+          if (how === 'again' && i === 1) { const a = (await p.waitForTimeout(700), await got())[0]; await p.locator('#mbre').click({ timeout: 6000 }); await step(1); ok((await got()).length === 0, '다시 고르기 뒤 앞 소품이 남음'); await pick(1); await p.waitForTimeout(600); ok(a !== (await got())[0], '다시 골랐는데 같은 소품'); }
+          if (how === 'box' || how === 'small') { await p.waitForTimeout(2600); await shot(); }
+        }
+        await p.getByText('첫 산책 나가기').waitFor({ timeout: 20000 }); await p.waitForTimeout(600); await shot();
+        ok(await cnt('.tr-endbg') === 1 && !await cnt('.mi-back'), '끝 카드가 하나가 아님'); ok((await got()).length === 3, '소품이 셋이 아님: ' + await got());
+        say.end = Date.now() - t0; await p.getByText('다음 산책 때').click(); await p.waitForTimeout(3000); ok(!await cnt('.tr-endbg'), '끝 카드가 다시 뜸');
+        ok(!await p.evaluate(() => document.body.classList.contains('mb-play')) && !await p.locator('#mbbtn:visible, #mbtip:visible, #mbre:visible').count(), '상자 장면이 안 끝남'); await shot();
       }
-    } catch (e) { say.push(String(e.message).split('\n')[0]); }
+    } catch (e) { say.push(String(e.message).split('\n')[0]); await shot(); }
     if (errs.length) say.push('오류 ' + errs.join(' | '));
-    if (process.env.SHOT) await p.screenshot({ path: path.join(process.env.SHOT, name + '.png') }).catch(() => {});
-    if (say.length) bad++; console.log((say.length ? '실패 ' : '통과 ') + name + (say.length ? ' — ' + say.join(' · ') : '')); await c.close();
+    if (say.length) bad++; console.log((say.length ? '실패 ' : '통과 ') + name + (say.ms ? ' · 상자까지 ' + (say.ms / 1000).toFixed(1) + '초' : '') + (say.end ? ' · 끝 ' + (say.end / 1000).toFixed(1) + '초' : '') + (say.length ? ' — ' + say.join(' · ') : '')); await c.close();
   }
-  await Promise.all([one('바로 누름', 300), one('환영 도중 누름', 3000), one('카드로 엶', null)]);
+  const A = [['a상자', 'box'], ['b환영중', 'early'], ['c건너뜀', 'skip'], ['d다시고르기', 'again']], B = [['e닫기', 'close'], ['f다시열기', 'reload'], ['g작은화면', 'small', { viewport: { width: 320, height: 568 } }], ['h동작줄이기', 'calm', { reducedMotion: 'reduce' }]];
+  const P = (process.env.PART || 'AB').split('').map(x => x === 'A' ? A : B);
+  for (const L of P) await Promise.all(L.map(a => one(...a)));
   await b.close(); srv.close(); process.exit(bad ? 1 : 0);
 })();
