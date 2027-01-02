@@ -26,7 +26,12 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
           await step(i); ok(!await cnt('.tr-endbg'), '고르는 창 위에 카드가 겹침');
           if (how === 'close' && i === 2) { await p.locator('.mi-x').click(); await p.waitForTimeout(1500); await shot(); await p.locator('#mbbtn').click({ timeout: 4000 }); await step(2); }
           await pick(how === 'again' ? 0 : i % 3);
-          if (how === 'again' && i === 1) { const a = (await p.waitForTimeout(700), await got())[0]; await p.locator('#mbre').click({ timeout: 6000 }); await step(1); ok((await got()).length === 0, '다시 고르기 뒤 앞 소품이 남음'); await pick(1); await p.waitForTimeout(600); ok(a !== (await got())[0], '다시 골랐는데 같은 소품'); }
+          if (how === 'again') {   // 상자 셋 모두 — 앞에 고른 것이 방·받은 목록에서 사라지고 카드는 처음 셋 그대로
+            const inRoom = () => p.evaluate(() => window.__azit.roomIds()), kept = () => p.evaluate(() => JSON.parse(localStorage.getItem('petwalk_azit_kept_v1') || '[]'));
+            await p.waitForTimeout(700); const a = (await got()).slice(-1)[0]; await p.locator('#mbre').click({ timeout: 6000 }); await step(i); await p.waitForTimeout(300);
+            ok(!(await got()).includes(a) && !(await kept()).includes(a) && !(await inRoom()).includes(a), i + '번 상자: 다시 고르기 뒤 앞 소품이 남음 ' + a); ok(await cnt('.mi-card') === 3, i + '번 상자: 다시 고를 카드가 셋이 아님');
+            await pick(1); await p.waitForTimeout(900); const z = (await got()).slice(-1)[0], r = await inRoom(); ok(a !== z && r.includes(z) && !r.includes(a), i + '번 상자: 다시 고른 것이 방에 없음'); await shot();
+          }
           if (how === 'box' || how === 'small') { await p.waitForTimeout(2600); await shot(); }
         }
         await p.getByText('첫 산책 나가기').waitFor({ timeout: 20000 }); await p.waitForTimeout(600); await shot();
