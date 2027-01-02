@@ -343,8 +343,15 @@
     g.save(); if (low > .02) { g.beginPath(); g.rect(XS, 200, XE - XS, 241); g.clip(); } g.translate(527 + dx, 441 + dy + low * 120); g.scale(k * (1 + sq), k * (1 + br - sq - nod * .012)); g.drawImage(shaded('barista', '#dcb49c'), i * 280, 0, 280, 290, -140, -245, 280, 290); g.restore();
   }
   var dim = {};
-  function shaded(k, tint) { var id = k + tint; if (!dim[id]) { var im = art(k), c = can(im.width, im.height); c.getContext('2d').drawImage(im, 0, 0); shadeIn(c, tint); dim[id] = c; } return dim[id]; }
-  function stick(k, tint, x, y, w, a) { var im = shaded(k, tint), h = w * im.height / im.width; g.save(); g.translate(x, y); g.rotate(a); g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); }   // 가운데를 잡고 돌려 그린다
+  function shaded(k, tint, w) { var near = k === 'foil' && w > 100, id = k + tint + (near ? '+' : ''); if (!dim[id]) { var im = art(k), c = can(im.width, im.height); c.getContext('2d').drawImage(im, 0, 0); shadeIn(c, tint); if (SOFT[k]) c = soften(c, near ? 178 : SOFT[k]); dim[id] = c; } return dim[id]; }
+  // 장작·고구마는 화면에 그리는 폭(값)에 견줘 그림이 너무 촘촘해 방보다 쨍하다 — 그 폭 언저리로 줄였다 늘려 붓 자국을 뭉개고, 방 색을 얇게 덮어 명암을 누른다
+  var SOFT = { logs: 108, yams: 108, log: 66, ember: 66, pile: 112, foil: 56, h_raw: 130, h_good: 130, h_crust: 130, h_coal: 130, bite: 30 };
+  function soften(c, w) {
+    var q = Math.min(1, w * 1.9 / c.width), a = c; while (a.width * .5 > c.width * q) { var b = can(Math.round(a.width / 2), Math.round(a.height / 2)); b.getContext('2d').drawImage(a, 0, 0, b.width, b.height); a = b; }
+    var s = can(Math.max(8, Math.round(c.width * q)), Math.max(8, Math.round(c.height * q))), x = s.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(a, 0, 0, s.width, s.height); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(112,66,48,.22)'; x.fillRect(0, 0, s.width, s.height);
+    var o = can(c.width, c.height), y = o.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(s, 0, 0, o.width, o.height); return o;
+  }
+  function stick(k, tint, x, y, w, a) { var im = shaded(k, tint, w), h = w * im.height / im.width; g.save(); g.translate(x, y); g.rotate(a); g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); }   // 가운데를 잡고 돌려 그린다
   // 벽난로 위 고양이 — 0 잠 · 1 한쪽 눈 · 2 기지개 · 3 내려다보기. 선반 아래로 늘어진 꼬리만 흔들린다
   var KT = { k: 0, t: 30, pop: 0 };
   function catStep(dt) {
