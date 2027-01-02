@@ -98,3 +98,10 @@ H, W = n.shape[:2]
 yy, xx = np.mgrid[:H, :W]
 d = np.minimum(np.minimum(xx, W - 1 - xx), np.minimum(yy, H - 1 - yy)) / 50
 Image.fromarray(np.dstack([n, np.clip(d, 0, 1) * 255]).astype('uint8'), 'RGBA').save(os.path.join(OUT, 'room_near.webp'), quality=86, method=6)
+# 장작·고구마 아홉 칸(프롬프트 ㉘) — 반쪽 네 장은 같은 자리로 잘라 서로 바꿔 끼울 수 있게
+a = key('fire')
+a[1830:, 1830:] = 0                                              # 생성기 표시 ✦
+for i, k in enumerate(['log', 'ember', 'pile', 'foil', 'h_raw', 'h_good', 'h_crust', 'h_coal', 'bite']):
+    c, r = i % 3, i // 3
+    x0, y0 = round(c * 2000 / 3), round(r * 2000 / 3)
+    save(cell(a, c, r, 3, 3), k, {'bite': 90}.get(k, 220), (x0 + 60, y0 + 150, x0 + 612, y0 + 525) if k[:2] == 'h_' else None)
