@@ -289,10 +289,10 @@
   var POOL = Object.keys(D.breeds).filter(function (b) { return ['beagle', 'corgi', 'maltese', 'schnauzer', 'sketch'].indexOf(b) < 0; });   // 불 앞 개들·바리스타와 겹치지 않게
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var k = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[k]; a[k] = t; } return a; }
   var SIDEB = ['shiba', 'dachs', 'jindo', 'husky', 'spitz', 'minpin', 'greyhound', 'bedlington'];   // 서고 걷는 그림이 옆을 보는 견종
-  var SHUT = SIDEB.concat(['pom', 'bichon', 'poodle', 'frenchie', 'shihtzu', 'sheltie']), STARE = ['cocker', 'shihtzu', 'yorkie', 'frenchie', 'bordercollie'];   // 배 보일 때 눈을 감는 견종 · 고개를 숙여도 이쪽을 보는 견종
+  var STARE = ['cocker', 'shihtzu', 'yorkie', 'frenchie', 'bordercollie'];   // 고개를 숙여도 이쪽을 보는 견종. 배 보이는 그림은 모두 활짝 웃고 있어 손님에게는 쓰지 않는다
   function sideOnly(a) { return a.filter(function (d) { return SIDEB.indexOf(d.b || d) >= 0; }); }
   function guest(b, seat) {
-    var all = shuffle(['sleep', 'sleep'].concat(SHUT.indexOf(b) >= 0 ? ['belly'] : [], !seat.on && STARE.indexOf(b) < 0 ? ['sniff', 'sniff'] : [])), ps = seat.ps || [all[0]].concat(all.filter(function (k) { return k !== all[0]; }).slice(0, 1)), sz = clamp(D.breeds[b].size, .84, 1.08), d = { b: b, seat: seat, sz: sz, ps: ps, toy: ['bone', 'chick', 'ball'][Math.floor(Math.random() * 3)], i: 0, ph: R() * 9, pop: 0, roll: 0, t: 0 };
+    var all = shuffle(['sleep', 'sleep'].concat(!seat.on && STARE.indexOf(b) < 0 ? ['sniff', 'sniff'] : [])), ps = seat.ps || [all[0]].concat(all.filter(function (k) { return k !== all[0]; }).slice(0, 1)), sz = clamp(D.breeds[b].size, .84, 1.08), d = { b: b, seat: seat, sz: sz, ps: ps, toy: ['bone', 'chick', 'ball'][Math.floor(Math.random() * 3)], i: 0, ph: R() * 9, pop: 0, roll: 0, t: 0 };
     home1(d); walkIm(b); return d;
   }
   function home1(d) { var a = d.seat.at; d.x = d.hx = a[0]; d.y = d.hy = a[1]; d.z = a[2]; d.h = a[3] * d.sz; d.flip = a[4]; d.force = ''; d.pop = 1; }
@@ -305,11 +305,11 @@
   function pickOne(a) { return a[Math.floor(R() * a.length)]; }
   function oneMoves() {   // 한 번에 한 마리. 방금 움직인 개는 쉰다
     if (story) return; var all = REST.concat(HOST), d; if (all.some(function (q) { return q.act || q.roll > 0; })) return; d = all.filter(function (q) { return lastMv.indexOf(q) < 0; }); d = pickOne(d.length ? d : all); lastMv.push(d); if (lastMv.length > Math.min(2, REST.length - 1)) lastMv.shift();
-    var k = d.ps[d.i]; if (d.ps.length > 1 && R() < .22) { d.i = 1 - d.i; d.pop = 1; } else act(d, k === 'belly' ? 'rock' : k === 'sniff' ? 'nose' : pickOne(HABIT[k === 'sleep' ? 1 : 0])); moveT = rr(3.5, 7);
+    var k = d.ps[d.i]; if (d.ps.length > 1 && R() < .22) { d.i = 1 - d.i; d.pop = 1; } else act(d, k === 'sniff' ? 'nose' : pickOne(HABIT[k === 'sleep' ? 1 : 0])); moveT = rr(3.5, 7);
   }
   function heardBell() { HOST.at0 = 0; HOST.idle = rr(5, 8); if (calm) return; REST.concat(HOST).filter(function (d) { var k = restNow(d); return (k === 'sit' || k === 'lie') && !(d.roll > 0) && !d.go; }).sort(function () { return R() - .5; }).slice(0, 2).forEach(function (d, i) { act(d, 'look', d.flip ? 1 : -1); d.at = -.35 * (i + 1); }); moveT = 5; }
   function rest(d, dt) { d.t += dt; if (d.go) { stroll(d, dt); return; } d.pop = Math.max(0, d.pop - dt * 2.4); if (d.act) { d.at += dt; if (d.at >= d.len) d.act = ''; } if (d.roll > 0) { d.roll -= dt; if (d.roll <= 0) d.pop = 1; } }
-  function restNow(d) { return d.force ? d.force : d.roll > 0 ? (d === HOST || SHUT.indexOf(d.b) >= 0 ? 'belly' : d.ps[d.i]) : d.ps[d.i]; }
+  function restNow(d) { return d.force ? d.force : d.ps[d.i]; }
   function drawRest(d) {
     if (d.go) { var wp = pose(d.b, 'w' + Math.floor(d.t * 8) % 6), ws = d.h / 212; if (!wp) return; g.save(); g.translate(d.x, d.y); g.fillStyle = 'rgba(28,12,12,.34)'; g.beginPath(); g.ellipse(0, -3, wp.c.width * ws * .44, d.h * .07, 0, 0, TAU); g.fill(); g.translate(0, -Math.abs(Math.sin(d.t * 12.5)) * 2); g.scale((d.dir < 0 ? -1 : 1) * ws, ws); g.drawImage(wp.c, -wp.c.width / 2, -wp.c.height); if (d.carry) basketAt(wp.c, d.b, 8); g.restore(); return; }
     var k = restNow(d), P = pose(d.b, k); if (!P) return; var q = d.h / 206, sl = k === 'sleep', br = Math.sin(T * (sl ? 1.2 : 1.7) + d.ph) * (sl ? .018 : .008), sq = Math.sin(d.pop * Math.PI * 2) * .05 * d.pop;
@@ -423,7 +423,7 @@
         d.flip = side > 0 ? 1 : 0; d.force = 'sniff'; if (DOG) DOG.play('sniff2', { v: .14 }); later(1.6, function () { t.act = ''; t.roll = 0; t.force = 'sniff'; t.flip = side > 0 ? 0 : 1; t.pop = 1; }); later(3, function () { d.force = 'bow'; d.pop = 1; }); later(4, function () { d.pop = 1; act(t, 'nose'); });
         later(6.4, function () { d.force = 'stand'; send(d, into(s), function () { t.force = ''; t.flip = t.seat.at[4]; t.pop = 1; fin(d); }); }); }); });
     },
-    stretch: function () { var d = pickOne(sideOnly(REST).filter(function (q) { return !q.seat.on && restNow(q) !== 'belly'; })); if (!d) return false; d.act = ''; d.roll = 0; d.force = 'bow'; d.pop = 1; later(1.1, function () { act(d, 'sigh'); }); later(3.2, function () { d.force = 'stand'; d.pop = 1; }); later(4.6, function () { d.act = ''; if (d.ps.length > 1) d.i = 1 - d.i; fin(d); }); },
+    stretch: function () { var d = pickOne(sideOnly(REST).filter(function (q) { return !q.seat.on; })); if (!d) return false; d.act = ''; d.roll = 0; d.force = 'bow'; d.pop = 1; later(1.1, function () { act(d, 'sigh'); }); later(3.2, function () { d.force = 'stand'; d.pop = 1; }); later(4.6, function () { d.act = ''; if (d.ps.length > 1) d.i = 1 - d.i; fin(d); }); },
     arrive: function () {
       var s = shuffle(PLACES).filter(function (q) { return !REST.some(function (d) { return d.seat === q; }); })[0], b = shuffle(SIDEB).filter(function (q) { return !REST.some(function (d) { return d.b === q; }) && !folk.concat(PAIR).some(function (f) { return f.k === q; }); })[0]; if (!s || !b || REST.length >= LIM[1]) return false;
       var d = guest(b, s); later(1.5, function () { bell(-1); d.x = DOOR.x; d.y = d.z = DOOR.y; d.h = hC(d.y) * d.sz; REST.push(d); act(HOST, 'nod'); send(d, into(s, true), function () { fin(d); }); });
@@ -784,7 +784,7 @@
   $('fast').addEventListener('click', function () { fast = !fast; $('fast').setAttribute('aria-pressed', String(fast)); $('fast').textContent = fast ? '빨리 감는 중' : '빨리 감기'; poke(); tell('fast', { on: fast }); });
   function at(e) { var r = cv.getBoundingClientRect(); if (CAFE) { var V = view(), q = V.w / r.width; return { x: V.x + (e.clientX - r.left) * q, y: V.y + (e.clientY - r.top) * q }; } return { x: (e.clientX - r.left) * VW / r.width, y: (e.clientY - r.top) * VH / r.height - OY }; }
   $('view').addEventListener('click', function () { poke(); goView(zoomTo ? 0 : 1, 2.4); });
-  function tapHall(p) { if (p.x > 480 && p.x < 590 && p.y > 350 && p.y < 545) { order(); return; } if (!story && PAIR.some(function (q) { return Math.abs(p.x - q.x) < 60 && p.y < q.y && p.y > q.y - q.h; })) { sweet(); return; } var d = REST.filter(function (q) { if (q.go || q.force) return false; var P = pose(q.b, restNow(q)), k = q.h / 206; return P && Math.abs(p.x - q.x) < P.c.width * k * .45 && p.y < q.y && p.y > q.y - P.c.height * k; }).sort(function (a, b) { return b.z - a.z; })[0]; if (d) { d.act = ''; d.roll = rr(4, 6); d.pop = 1; if (DOG) DOG.play('sniff1', { v: .22, pan: clamp((p.x - 222) / 390, -.7, .7) }); } else if (Math.abs(p.x - FX) < 215 && p.y > 300 && p.y < 800) goView(1, 2.4); }
+  function tapHall(p) { if (p.x > 480 && p.x < 590 && p.y > 350 && p.y < 545) { order(); return; } if (!story && PAIR.some(function (q) { return Math.abs(p.x - q.x) < 60 && p.y < q.y && p.y > q.y - q.h; })) { sweet(); return; } var d = REST.filter(function (q) { if (q.go || q.force) return false; var P = pose(q.b, restNow(q)), k = q.h / 206; return P && Math.abs(p.x - q.x) < P.c.width * k * .45 && p.y < q.y && p.y > q.y - P.c.height * k; }).sort(function (a, b) { return b.z - a.z; })[0]; if (d) { act(d, restNow(d) === 'sniff' ? 'nose' : pickOne(HABIT[1])); d.pop = 1; if (DOG) DOG.play('sniff1', { v: .22, pan: clamp((p.x - 222) / 390, -.7, .7) }); } else if (Math.abs(p.x - FX) < 215 && p.y > 300 && p.y < 800) goView(1, 2.4); }
   // 바구니 — 끌어서 불 쪽으로 놓거나, 톡 누르면 던진다
   [['log', addLog, LB], ['yam', addYam, YB]].forEach(function (b) {
     var el = $(b[0]), toss = function (x, y) { if (b[0] === 'yam' && yam) takeYam(); else b[1](x, y); };
