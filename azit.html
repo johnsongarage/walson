@@ -4329,6 +4329,7 @@
   function hexOk(c) { return /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#e8b77a'; }
   // 직접 고르기 전에는 열 때마다 견종 → (지난번 털색) → 크기로 다시 고르고, 아래에서 사진 털색으로 한 번 더(11/23 — 나중에 견종을 적어도 따라가게)
   if (!state.dog || state.dogAuto) { state.dog = AZ.myDog(state, null); state.dogAuto = true; }
+  var tourBox = null;   // 첫 환영 도중 이사 상자를 여는 길(1/2) — 환영을 마무리하고 엶. 환영이 없으면 null
   var boxEnd = null;   // 이사 상자를 다 놓은 뒤 한 번 할 일(첫 소개 끝 카드 — endCard)
   var MI = null;   // 이사 상자·집들이 할 일(12/23 azit-movein.js) — 내 방에서만, 아래 giftBtn() 앞에서 켬
   function save() { if (!AZ.saveState(state)) toast('저장하지 못했어요. 저장 공간을 확인해 주세요.'); histPush(); if (standBy) standChat(); if (MI) MI.changed(); }
@@ -14093,7 +14094,7 @@
   }
   function lineNow(n) { return n || MI && (MI.boxes() || MI.has()) ? null : lineAsk(); }   // 이사 상자·선물 상자·받을 소품이 있으면 그것부터
   $('wl-x').addEventListener('click', function () { var o = lineNow(0); if (o) lineNo(o); });
-  $('wl-open').addEventListener('click', function () { var o = lineNow(window.WalsonGift && !HE ? WalsonGift.pending() : 0); if (o) return lineGo(o); if (MI && MI.line(window.WalsonGift && !HE ? WalsonGift.pending() : 0)) MI.open(); else giftOpenNow(); });
+  $('wl-open').addEventListener('click', function () { var o = lineNow(window.WalsonGift && !HE ? WalsonGift.pending() : 0); if (o) return lineGo(o); if (tourBox && MI && MI.boxes()) return tourBox(); if (MI && MI.line(window.WalsonGift && !HE ? WalsonGift.pending() : 0)) MI.open(); else giftOpenNow(); });
   $('wl-house').addEventListener('click', houseOpen);
   if (window.WalsonGift) {
     // 12/22 획득 연출의 글씨 판(말풍선·팻말·판넬 — SIGN_TEXT)이 빈 판으로 나오던 것: 방과 같은 글씨를 얹은 그림으로
@@ -14623,7 +14624,7 @@
       var gb = document.querySelector('.tr-go'); if (gb) gb.remove();
       var tc = document.querySelector('.tr-cap3'); if (tc) tc.remove();
       var en = document.querySelector('.tr-endbg'); if (en) en.remove();
-      window.__azitTourEv = null; TOUR_ON = false;
+      window.__azitTourEv = null; TOUR_ON = false; tourBox = null;
       freeze(false); ui();
       try { history.replaceState(null, '', location.pathname); } catch (e) { /* 그대로 */ }
     }
@@ -14916,6 +14917,9 @@
     }
 
     // ⑤ 끝 카드 — [지금 산책 나가기] go.html · [다음 산책 때] 창밖 첫 별 자리가 깜빡이고 홈 화면 두기를 한 번(first-star에서 옮김)
+    // 상자 열기는 한 길로 — 카드 [상자 열어 보기]도, 환영 도중 방 아래 [열기]도(1/2 — 환영이 계속 돌다 고르는 창 위에 카드를 또 띄웠다)
+    function openBoxes() { track('end', 'box'); setS('done'); cleanup(); giftBtn(); boxEnd = endCard; MI.open(); }
+    tourBox = openBoxes;
     function endCard(plain) {
       window.__azitTourEv = null; blockOn(false); freeze(false); if (skipBtn) skipBtn.hidden = true;
       if (document.querySelector('.tr-endbg')) return;
@@ -14937,7 +14941,7 @@
       now.type = later.type = 'button';
       if (mb) {
         var bx = el2('button', 'main', '상자 열어 보기'); bx.type = 'button';
-        bx.addEventListener('click', function () { track('end', 'box'); setS('done'); bg.remove(); cleanup(); giftBtn(); boxEnd = endCard; MI.open(); });
+        bx.addEventListener('click', openBoxes);
         row.appendChild(bx); now = later = null;   // 12/24 가르시아 "3개 다 주고 묻는지 체크해" — 상자 셋을 다 놓은 뒤 이 카드가 다시 떠서 산책·사진을 물음
       }
       if (now) { now.id = 'tr-now'; c.appendChild(el2('div', 'sub', '앱을 안 켜고 걸었어도, 다녀와서 적으면 와요')); }   // 12/25 가르시아 "산책 후 기록용으로 써도 좋다는걸 강조" — 집에서 열어 본 사람에게도 할 일이 있게
