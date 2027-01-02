@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """강아지 소리 자르기 (2026-12-29) — 가르시아가 구해 온 Pixabay 소리 24개(16 + 저녁에 5 + 밤에 3) → sounds/dog/<이름>.mp3
 
-저장소 맨 위에서:  python3 _dev/dog-sound-cut.py <원본 mp3가 있는 폴더>
+저장소 맨 위에서:  python3 _dev/dog-sound-cut.py <원본 mp3가 있는 폴더> [이름 …]
 원본은 저장소에 두지 않는다(통째로 다시 나눠 주는 꼴이 됨) — 파일 이름 끝의 번호가 Pixabay 번호라 다시 받을 수 있다.
 한 줄: 이름, 원본 이름의 한 토막, 시작초, 끝초, 맞출 꼭대기 크기(dB). 쓰는 쪽은 dog-sound.js.
 """
@@ -43,10 +43,18 @@ CUTS = [
     ('bird6',  'birds-19624',                   66.84,  70.14, -8, 'highpass=f=1200'),
     ('yawn1',  'a-yawn-7011',                   2.0,   2.85, -6, 'aresample=44100,asetrate=44100*1.5,aresample=44100,atempo=0.7,highpass=f=150', 1.5 * 0.7),    # 하품 — 올라갔다 내려오는 높은 소리(1.5배 높게)
     ('yawn2',  'male-yawn-effect-376879',       0.2,   1.5,  -6, 'aresample=44100,asetrate=44100*1.9,aresample=44100,atempo=0.8,highpass=f=150', 1.9 * 0.8),    # 하품 둘 — 내려가는 소리(1.9배 높게)
+    # 1/2 만지기 시안(touch-sian.html) — 가르시아가 더 받은 Pixabay 셋. 쓰는 소리는 붓질 녹음, 코 고는 숨은 한 번씩 잘라 배가 부풀 때 낸다
+    ('stroke', 'slowpaintstrokes_1-2-91568',    0.1,    3.66, -8, 'highpass=f=180,lowpass=f=6500'),
+    ('snore1', 'sleeping-dog-2-19073',         16.3,   17.65, -8, 'highpass=f=110'),
+    ('snore2', 'sleeping-dog-2-19073',         19.55,  20.95, -8, 'highpass=f=110'),
+    ('snore3', 'sleeping-dog-2-19073',         23.1,   24.55, -8, 'highpass=f=110'),
+    ('snore4', 'sleeping-dog-2-19073',         26.35,  27.85, -8, 'highpass=f=110'),
+    ('snort',  'dog-snoring-82371',             4.66,   5.62, -8, 'highpass=f=110'),   # 드르렁 — 몇 번에 한 번
 ]
-src = sys.argv[1]
+src, only = sys.argv[1], sys.argv[2:]   # 뒤에 이름을 적으면 그것만 자른다
 os.makedirs(os.path.join(ROOT, 'sounds/dog'), exist_ok=True)
 for name, key, a, b, peak, *more in CUTS:
+    if only and name not in only: continue
     m = [f for f in glob.glob(os.path.join(src, '*.mp3')) if key in f]
     assert len(m) == 1, (key, m)
     d = b - a
