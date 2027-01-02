@@ -36,7 +36,7 @@
   .bask { position: absolute; display: flex; align-items: flex-end; justify-content: center; padding: 0; background: none; border-radius: 18px; touch-action: none; opacity: 0; pointer-events: none; transition: opacity .8s; }
   .bask.on { opacity: 1; pointer-events: auto; } .bask span { padding: 3px 11px; border-radius: 12px; background: rgba(38, 22, 18, .8); font-size: 14px; font-weight: 700; color: #ffe2b8; transition: opacity 1.5s; }
   #stage.quiet .bask span { opacity: .45; }
-  #bar > div { display: flex; gap: 6px; }
+  #bar > div { display: flex; gap: 6px; } #bar [hidden] { display: none; } #snr[aria-pressed="false"] { color: rgba(255, 244, 226, .55); text-decoration: line-through; }
   #bar { position: absolute; left: 12px; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 10px); display: flex; justify-content: space-between; transition: opacity 1.5s; }
   .chip { height: 44px; padding: 0 14px; border-radius: 22px; background: rgba(38, 22, 18, .72); font-size: 14px; font-weight: 700; color: #fff4e2; display: flex; align-items: center; text-decoration: none; }
   #cap { position: absolute; left: 50%; transform: translateX(-50%); width: max-content; max-width: 92%; padding: 5px 14px; border-radius: 16px; background: rgba(26, 14, 11, .74); top: calc(env(safe-area-inset-top, 0px) + 64px); text-align: center; font-size: 16px; font-weight: 700; opacity: 0; transition: opacity 1.4s; pointer-events: none; text-shadow: 0 1px 8px #1a0e0b, 0 0 2px #1a0e0b; }
@@ -84,7 +84,7 @@
 <body>
 <div id="stage">
   <canvas id="cv" role="img" aria-label="눈 오는 밤 카페. 개가 벽난로 앞에 등을 보이고 앉아 불을 보고 있다"></canvas>
-  <div id="bar"><a class="chip" id="back" href="sian.html">‹ 시안</a><div><button class="chip" id="fast" type="button" aria-pressed="false">빨리 감기</button><button class="chip" id="snd" type="button">소리 켬</button></div></div>
+  <div id="bar"><a class="chip" id="back" href="sian.html">‹ 시안</a><div><button class="chip" id="fast" type="button" aria-pressed="false">빨리 감기</button><button class="chip" id="snr" type="button" aria-pressed="true" hidden>코골이</button><button class="chip" id="snd" type="button">소리 켬</button></div></div>
   <div id="cap" aria-live="polite"></div>
   <div id="may" role="group" aria-labelledby="mayq" hidden><span id="mayq" aria-live="polite"></span><div><button id="yes" type="button">쓰다듬어도 돼요</button><button id="no" type="button"></button></div></div>
   <button class="bask" id="log" type="button" aria-label="장작 넣기"><span>장작</span></button>
@@ -280,7 +280,7 @@
   function restNow(d) { return d.force ? d.force : d.roll > 0 ? (d.ps[d.i] === 'sleep' ? 'lie' : 'belly') : d.ps[d.i]; }
   function drawRest(d) {
     if (d.go) { var wp = pose(d.b, 'w' + Math.floor(d.t * 8) % 6), ws = d.h / 212; if (!wp) return; g.save(); g.translate(d.x, d.y); g.fillStyle = 'rgba(28,12,12,.34)'; g.beginPath(); g.ellipse(0, -3, wp.c.width * ws * .44, d.h * .07, 0, 0, TAU); g.fill(); g.translate(0, -Math.abs(Math.sin(d.t * 12.5)) * 2); g.scale((d.dir < 0 ? -1 : 1) * ws, ws); g.drawImage(wp.c, -wp.c.width / 2, -wp.c.height); if (d.carry) basketAt(wp.c); g.restore(); return; }
-    var k = restNow(d), P = pose(d.b, k); if (!P) return; var q = d.h / 206, sl = k === 'sleep', br = Math.sin(T * (sl ? 1.2 : 1.7) + d.ph) * (sl ? .018 : .008), sq = Math.sin(d.pop * Math.PI * 2) * .05 * d.pop;
+    var k = restNow(d), P = pose(d.b, k); if (!P) return; var q = d.h / 206, sl = k === 'sleep', br = Math.sin(T * (sl ? 1.2 : 1.7) + d.ph) * (sl ? (sno && sno.d === d ? .032 : .018) : .008), sq = Math.sin(d.pop * Math.PI * 2) * .05 * d.pop;
     var a = d.at > 0 ? d.act : '', e = a ? ease(d.at / .6) * ease((d.len - d.at) / .7) : 0, ang = 0, lx = 0, nod = 0, rot = 0, sx = 0, up = 0, u = d.at / d.len;
     if (a === 'tilt') ang = d.side * .15 * e; else if (a === 'look') { lx = d.side * 9 * e; ang = d.side * .05 * e; } else if (a === 'hop') { ang = d.side * .08 * e; up = Math.abs(Math.sin(clamp(d.at - .5, 0, .9) / .9 * TAU)) * 5; }
     else if (a === 'doze') { nod = (u < .8 ? ease(u / .8) : 1 - ease((u - .8) / .06)) * 13; ang = d.side * .05 * nod / 13; } else if (a === 'nod') nod = Math.sin(clamp(u, 0, 1) * Math.PI) * 15; else if (a === 'nose') sx = Math.sin(d.at * 10) * 1.3 * e; else if (a === 'sigh') br += Math.sin(clamp(u, 0, 1) * Math.PI) * .045; else if (a === 'dream') sx = Math.sin(d.at * 34) * .7 * e * (Math.sin(d.at * 5) > 0 ? 1 : 0); else if (a === 'rock') rot = Math.sin(d.at * 2.8) * .05 * e;
@@ -478,7 +478,7 @@
       var fr = bakeWalk(d.k); if (fr) { var c = fr[Math.floor(d.t * 8 * (d.run ? 1.7 : 1)) % 6], s = d.h / 212; g.translate(x, y - Math.abs(Math.sin(d.t * 12.5)) * 2); if (d.dir < 0) g.scale(-1, 1); g.drawImage(c, -c.width * s / 2, -c.height * s, c.width * s, c.height * s); if (d.carry) { g.scale(s, s); basketAt(c); } } g.restore(); return;
     }
     if (d.show) {
-      var sp = poseK(d.k, d.show); if (!sp) { g.restore(); return; } var sq2 = d.h / 206 * (d.show === 'sleep' ? 1.08 : 1), lk = d.lick ? (Math.sin(T * 12) + 1) / 2 : 0, sb = Math.sin(T * (d.show === 'sleep' ? 1.2 : 1.7) + d.ph) * (d.show === 'sleep' ? .02 : .007) - lk * .035 + Math.sin(d.pop * Math.PI * 2) * .04 * d.pop;
+      var sp = poseK(d.k, d.show); if (!sp) { g.restore(); return; } var sq2 = d.h / 206 * (d.show === 'sleep' ? 1.08 : 1), lk = d.lick ? (Math.sin(T * 12) + 1) / 2 : 0, sb = Math.sin(T * (d.show === 'sleep' ? 1.2 : 1.7) + d.ph) * (d.show === 'sleep' ? (sno && sno.d === d ? .032 : .02) : .007) - lk * .035 + Math.sin(d.pop * Math.PI * 2) * .04 * d.pop;
       g.translate(x, y); g.scale((d.show === 'sleep' && d.flip ? -1 : 1) * sq2, sq2 * (1 + sb)); g.drawImage(sp.c, -sp.c.width / 2, -sp.c.height); g.globalCompositeOperation = 'lighter'; g.globalAlpha = clamp(.45 * glow, 0, 1); g.drawImage(sp.r, -sp.c.width / 2, -sp.c.height); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
       if (d.carry) basketAt(sp.c); if (d.lick) { var ln = LICK[KIND[d.k].src], lx = ln[0] - sp.c.width / 2 - 5, ly = ln[1] + 8 - sp.c.height + 8; var tl = 7 + lk * 13; g.fillStyle = '#f07f88'; g.strokeStyle = OUT; g.lineWidth = 1.8; g.beginPath(); g.moveTo(lx - 7, ly - 4); g.bezierCurveTo(lx - 7, ly + tl * .6, lx - 1, ly + tl, lx + 6, ly + tl); g.bezierCurveTo(lx + 14, ly + tl, lx + 11, ly + tl * .4, lx + 5, ly - 4); g.closePath(); g.fill(); g.stroke(); } g.restore(); return;
     }
@@ -597,6 +597,23 @@
     if (!ac || ac.state !== 'running') return; [0, .17, .41].forEach(function (at, n) { [2093, 2794, 4186].forEach(function (fr, i) { var t = ac.currentTime + at, o = ac.createOscillator(), a = ac.createGain(); o.frequency.value = fr * (1 + n * .012); a.gain.setValueAtTime(.0001, t); a.gain.exponentialRampToValueAtTime(.045 / (i + 1) / (n * .5 + 1), t + .006); a.gain.exponentialRampToValueAtTime(.0001, t + .9); var p = ac.createStereoPanner ? ac.createStereoPanner() : null; o.connect(a); if (p) { p.pan.value = side * .6; a.connect(p); p.connect(bus); } else a.connect(bus); o.start(t); o.stop(t + 1); }); });
   }
 
+  // ── 코골이(넓은 카페) ── 1/2 가르시아 "카페에서 개들이 코고는 소리 나면 그거 들으러 오는 사람도 있을것같다" → "카페에 코골이 넣기"
+  // 화면에 보이는 개가 먼저(세 번에 한 번은 화면 밖에서도). 한 번에 한 마리만 네댓 번 골고 쉰다. 배가 부풀기 시작할 때마다 한 숨(몸 움직임 sin(T * 1.2 + ph)과 같은 박자). 큰 개는 낮게 · 작은 개는 높고 작게, 화면 밖이면 작게 [높낮이, 크기]
+  var SNR = { golden: [.8, .3], pom: [1.32, .17], shiba: [1.02, .24], brown: [.95, .24] }, SNAMES = ['snore1', 'snore2', 'snore3', 'snore4', 'snort'], sno = null, snoGap = 5, snoOn = true, snoLast = null, snoN = 0;
+  if (CAFE && DOG) { SNAMES.forEach(function (n) { DOG.list[n] = {}; }); $('snr').hidden = false; }
+  function snoozing(d) { return d.b ? !d.go && restNow(d) === 'sleep' : d.st === 'sit' && d.show === 'sleep'; }
+  function breathN(d) { return Math.floor((T * 1.2 + d.ph + Math.PI / 2 - .5) / (Math.PI * 2)); }
+  function snoreStep(dt) {
+    if (!snoOn || mode !== 'sit') { sno = null; return; }
+    if (!sno) { snoGap -= dt; if (snoGap > 0) return; var all = REST.concat(folk).filter(function (d) { return SNR[d.b || d.k] && snoozing(d); }), V0 = view(), see = all.filter(function (d) { return d.x > V0.x - 10 && d.x < V0.x + V0.w + 10 && d.y < V0.y + V0.w * VH / VW; }), l = (see.length && snoN % 3 !== 2 ? see : all).filter(function (d) { return d !== snoLast; }), d = (l.length ? l : all)[Math.floor(R() * (l.length || all.length))]; if (!d) { snoGap = 3; return; } snoN++; sno = { d: d, left: 4 + Math.floor(R() * 3), b: breathN(d), big: snoN % 3 === 0 }; snoLast = d; }
+    if (!snoozing(sno.d)) { sno = null; snoGap = rr(6, 12); return; }   // 깨우면 뚝 그친다
+    var n = breathN(sno.d); if (n === sno.b) return; sno.b = n; sno.left--;
+    var q = SNR[sno.d.b || sno.d.k], V = view(), px = (sno.d.x - V.x) / V.w * 2 - 1, far = Math.abs(px) > 1.1 || (sno.d.y > V.y + V.w * VH / VW * 1.05), last = sno.left <= 0, v = q[1] * (far ? .45 : 1), k = last && sno.big ? 'snort' : SNAMES[Math.floor(R() * 4)];
+    if (DOG) DOG.play(k, { v: v, r: q[0] * rr(.97, 1.03), pan: clamp(px * .7, -.75, .75) }); if (k === 'snort') sno.d.pop = 1;   // 제 소리에 움찔
+    if (last) { sno = null; snoGap = rr(9, 20); }
+  }
+  $('snr').addEventListener('click', function () { snoOn = !snoOn; $('snr').setAttribute('aria-pressed', String(snoOn)); if (snoOn) snoGap = 1.5; poke(); });
+
   // ── 흐름 ──
   function addLog(x, y) {
     if (mode !== 'sit' || logs.some(function (l) { return l.t < 1; })) return;
@@ -647,7 +664,7 @@
   }
   function poke() { quietT = 0; $('stage').classList.remove('quiet'); }
   function step(dt) {
-    T += dt; if (CAFE) cafeStep(dt); if (NT && mode === 'sit') nightStep(dt); if (mode === 'sit') cam = calm ? 0 : Math.max(0, cam - dt / 2.6); var n = Math.sin(T * 7.3) * .3 + Math.sin(T * 12.7 + 1) * .2 + Math.sin(T * 3.1 + 2) * .3; flick += (.72 + n * (calm ? .07 : .3) - flick) * Math.min(1, dt * 12);
+    T += dt; if (CAFE) { cafeStep(dt); snoreStep(dt); } if (NT && mode === 'sit') nightStep(dt); if (mode === 'sit') cam = calm ? 0 : Math.max(0, cam - dt / 2.6); var n = Math.sin(T * 7.3) * .3 + Math.sin(T * 12.7 + 1) * .2 + Math.sin(T * 3.1 + 2) * .3; flick += (.72 + n * (calm ? .07 : .3) - flick) * Math.min(1, dt * 12);
     heat += (.95 - heat) * dt * .05;   // 안 넣어도 여기서 더 안 줄어든다 — 불은 안 꺼진다
     if (R() < dt * 2.2 * heat) spark(1);
     sparks = sparks.filter(function (p) { p.life -= dt; p.x += (p.vx + Math.sin(T * 6 + p.r * 9) * 12) * dt; p.y += p.vy * dt; return p.life > 0; });
@@ -703,7 +720,7 @@
 
   function pickWho(k) { who = k; $('who').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.d === k)); }); makeMe(); if (ROOM) seatMe(); else folk = []; if (CAFE) { come(true); come(true); me.st = 'walk'; me.wx = DOOR.x; me.wy = DOOR.y; me.dir = 1; me.h = hAt(DOOR.y); me.hold = true; } }
   $('who').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) pickWho(b.dataset.d); });
-  function begin() { if (NT) { mode = 'sit'; sound(); if (DOG) DOG.unlock(['sniff1', 'sniff2', 'lick', 'whine1', 'yawn1', 'yawn2']); $('start').classList.add('off'); $('nights').hidden = false; poke(); nightGo(NT); return; } if (ROOM) seatMe(); mode = 'sit'; sound(); if (DOG) DOG.unlock(['yawn1', 'yawn2', 'sniff1', 'sniff2', 'lick', 'whine1']); $('start').classList.add('off'); sat = 0; poke(); foot(); if (Q.get('cook')) { yam = { t: 1, cook: +Q.get('cook'), told: 'raw' }; foot(); } if (CAFE) { own = $('dn').value.trim(); me.told = true; later(7, foot); me.hold = false; bell(-1); if (CUP) treat(); else goView(1, 4.2, .9); } else say('등을 쓸어 주거나, 러그를 눌러 옮겨 보세요', 7); if (ROOM) { tagT = 6; satAt = T; hello(); awake(); return; } for (var i = 0; i < clamp(+Q.get('n') || 0, 0, SPOTS.length); i++) come(true); }
+  function begin() { if (NT) { mode = 'sit'; sound(); if (DOG) DOG.unlock(['sniff1', 'sniff2', 'lick', 'whine1', 'yawn1', 'yawn2']); $('start').classList.add('off'); $('nights').hidden = false; poke(); nightGo(NT); return; } if (ROOM) seatMe(); mode = 'sit'; sound(); if (DOG) DOG.unlock(['yawn1', 'yawn2', 'sniff1', 'sniff2', 'lick', 'whine1'].concat(CAFE ? SNAMES : [])); $('start').classList.add('off'); sat = 0; poke(); foot(); if (Q.get('cook')) { yam = { t: 1, cook: +Q.get('cook'), told: 'raw' }; foot(); } if (CAFE) { own = $('dn').value.trim(); me.told = true; later(7, foot); me.hold = false; bell(-1); if (CUP) treat(); else goView(1, 4.2, .9); } else say('등을 쓸어 주거나, 러그를 눌러 옮겨 보세요', 7); if (ROOM) { tagT = 6; satAt = T; hello(); awake(); return; } for (var i = 0; i < clamp(+Q.get('n') || 0, 0, SPOTS.length); i++) come(true); }
   $('go').addEventListener('click', function () { if (WK) WalsonCafe.dog(who); begin(); });
   if (WK) {   // 이름·견종은 주민증에서. 그림이 셋뿐이라 다른 견종은 닮은 개를 한 번만 고른다
     var pf = WalsonStore.profile() || {}, bd = String(pf.breed || ''), nm = String(pf.name || '').trim().slice(0, 8), kd = WalsonCafe.dog() || (/비글/.test(bd) ? 'beagle' : /코기/.test(bd) ? 'corgi' : /말티즈/.test(bd) ? 'maltese' : '');
@@ -896,7 +913,7 @@
   if (CAFE) { $('duo').hidden = true; $('duo').style.display = 'none'; if (!(WK && $('dn').value)) $('dn').hidden = false; $('dn').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); this.blur(); } }); KIND.apricot = { src: 'maltese', cut: KIND.maltese.cut, px: KIND.maltese.px, dye: [238, 196, 150] }; KIND.smoke = { src: 'corgi', cut: KIND.corgi.cut, px: KIND.corgi.px, dye: [104, 94, 98] }; PAIR = [dog('apricot', { x: 396, y: 1086, h: 216 }), dog('smoke', { x: 556, y: 1090, h: 216, flip: true })]; if (!WK) $('note').textContent = '시안이라 다른 개들은 진짜 손님이 아니에요'; Object.keys(PROP).forEach(prop); REST.concat(HOST).forEach(function (d) { walkIm(d.b); }); }
   if (NT) { who = 'beagle'; $('stage').classList.add('nt'); $('ask').textContent = '아무것도 안 해도 돼요'; $('note').textContent = '아래에서 밤을 넘겨 볼 수 있어요'; }
   sndLabel(); pickWho(who); if (NT) setNight(NT); fit(); if (Q.get('auto') === '1') begin();
-  window.__bul = { state: function () { return { mode: mode, n: folk.length, sitting: folk.filter(function (d) { return d.st === 'sit'; }).length, heat: heat, logs: logs.length, flat: me.flat, me: [Math.round(me.x), Math.round(me.y), me.st], pet: me.pet, face: sitters().filter(function (d) { return d.face > 0; }).length, cook: yam && yam.cook, hand: hand && hand.st + ':' + hand.k, audio: ac && ac.state, room: ROOM, zoom: zoom, story: story, ord: ord, night: nt.n + nt.ph, still: nt.still, h: Math.round(me.h), show: me.show || '', naps: folk.filter(function (d) { return d.show === 'sleep'; }).length, mugs: mugs.length, foam: foam, buy: $('buy').hidden ? '' : $('buy').textContent, rest: REST.map(restNow), acts: REST.concat(HOST).filter(function (d) { return d.act; }).map(function (d) { return d.b + ':' + d.act; }), own: own, folk: folk.map(function (d) { return [d.k, Math.round(d.bx), d.y, d.st]; }), net: netOk, peers: folk.filter(function (d) { return d.id; }).map(function (d) { return [d.k, Math.round(d.x), Math.round(d.y), d.st, +d.pet.toFixed(1), d.face > 0, !!d.zz]; }), cap: $('cap').textContent, may: may ? $('mayq').textContent : null }; }, pose1: function (b, a, at) { REST.concat(HOST).forEach(function (d) { d.act = ''; if (d.b === b) { act(d, a, 1); d.at = at; } }); moveT = 99; }, skip: function (s) { for (var i = 0; i < s * 30; i++) step(1 / 30); } };
+  window.__bul = { snore: function () { return sno && { d: sno.d.b || sno.d.k, left: sno.left }; }, wakeOne: function () { if (sno && sno.d.b) sno.d.force = 'lie'; }, state: function () { return { mode: mode, n: folk.length, sitting: folk.filter(function (d) { return d.st === 'sit'; }).length, heat: heat, logs: logs.length, flat: me.flat, me: [Math.round(me.x), Math.round(me.y), me.st], pet: me.pet, face: sitters().filter(function (d) { return d.face > 0; }).length, cook: yam && yam.cook, hand: hand && hand.st + ':' + hand.k, audio: ac && ac.state, room: ROOM, zoom: zoom, story: story, ord: ord, night: nt.n + nt.ph, still: nt.still, h: Math.round(me.h), show: me.show || '', naps: folk.filter(function (d) { return d.show === 'sleep'; }).length, mugs: mugs.length, foam: foam, buy: $('buy').hidden ? '' : $('buy').textContent, rest: REST.map(restNow), acts: REST.concat(HOST).filter(function (d) { return d.act; }).map(function (d) { return d.b + ':' + d.act; }), own: own, folk: folk.map(function (d) { return [d.k, Math.round(d.bx), d.y, d.st]; }), net: netOk, peers: folk.filter(function (d) { return d.id; }).map(function (d) { return [d.k, Math.round(d.x), Math.round(d.y), d.st, +d.pet.toFixed(1), d.face > 0, !!d.zz]; }), cap: $('cap').textContent, may: may ? $('mayq').textContent : null }; }, pose1: function (b, a, at) { REST.concat(HOST).forEach(function (d) { d.act = ''; if (d.b === b) { act(d, a, 1); d.at = at; } }); moveT = 99; }, skip: function (s) { for (var i = 0; i < s * 30; i++) step(1 / 30); } };
   requestAnimationFrame(frame);
 })();
 </script>
